@@ -1,19 +1,7 @@
 import { factories } from '@strapi/strapi'
+import { stripNulls } from '../../../utils/strip-nulls'
 
 const UID = 'api::measurement.measurement' as const
-
-/**
- * Strip top-level null scalars so domain decoders receive `undefined` for
- * absent optional fields. `parseEntryBase` expects `note === undefined ||
- * typeof note === 'string'` and throws on `null`.
- */
-function stripNulls(row: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(row)) {
-    if (v !== null) out[k] = v
-  }
-  return out
-}
 
 export default factories.createCoreController(UID, ({ strapi }) => {
   const query = () => strapi.db.query(UID)
