@@ -22,7 +22,7 @@ input {
   inline-size: 100%;
   transition: border-color var(--dur-fast) var(--ease-out);
 }
-input[type="number"], input[type="date"] {
+input[type="number"], input[type="date"], input[type="datetime-local"] {
   font-family: var(--font-mono);
 }
 input:hover { border-color: var(--color-muted); }

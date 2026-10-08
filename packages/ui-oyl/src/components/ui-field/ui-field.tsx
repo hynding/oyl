@@ -1,6 +1,6 @@
 import { AttachInternals, Component, Event, Prop, Watch, h, type EventEmitter } from '@stencil/core'
 
-export type FieldType = 'text' | 'email' | 'password' | 'number' | 'date'
+export type FieldType = 'text' | 'email' | 'password' | 'number' | 'date' | 'datetime-local'
 
 let nextId = 0
 
