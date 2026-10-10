@@ -12,6 +12,7 @@
 #   PROD_API_ROOT    the api's root (optional) — refused if it overlaps PROD_WWW_ROOT (--delete)
 #   PROD_FIRST_DEPLOY=1  publish into a root that is neither empty nor a previous deploy (once)
 #   PROD_WWW_SRC     app source dir (default apps/vanilla-oyl; a test seam)
+#   PROD_HTACCESS_TEMPLATE  the app's htaccess.template (default apps/vanilla-oyl/deploy/htaccess.template)
 #
 # Usage: publish-www.sh [--dry-run]
 set -euo pipefail
@@ -33,6 +34,7 @@ PROD_SSH="${PROD_SSH:-}"; PROD_WWW_ROOT="${PROD_WWW_ROOT:-}"; PROD_API_BASE="${P
 PROD_SITE_URL="${PROD_SITE_URL:-}"; PROD_API_ROOT="${PROD_API_ROOT:-}"; PROD_FIRST_DEPLOY="${PROD_FIRST_DEPLOY:-}"
 CSP_HEADER="${PROD_CSP_HEADER:-Content-Security-Policy}"
 SRC="${PROD_WWW_SRC:-$REPO_ROOT/apps/vanilla-oyl}"
+TEMPLATE="${PROD_HTACCESS_TEMPLATE:-$REPO_ROOT/apps/vanilla-oyl/deploy/htaccess.template}"
 missing=()
 if [[ -z "$PROD_SSH" ]]; then missing+=(PROD_SSH); fi
 if [[ -z "$PROD_WWW_ROOT" ]]; then missing+=(PROD_WWW_ROOT); fi
@@ -65,6 +67,10 @@ fi
 # Trim trailing slashes — config.js normalizes too, but the shipped HTML should already be clean.
 while [[ "$PROD_API_BASE" == */ ]]; do PROD_API_BASE="${PROD_API_BASE%/}"; done
 
+if [[ ! -f "$TEMPLATE" ]]; then
+  echo "publish-www: htaccess template $TEMPLATE not found." >&2
+  exit 1
+fi
 if [[ ! -f "$SRC/index.html" ]]; then
   echo "publish-www: $SRC/index.html not found." >&2
   exit 1
@@ -107,7 +113,7 @@ node -e '
 
 API_ORIGIN="$(node -e 'console.log(new URL(process.argv[1]).origin)' "$PROD_API_BASE")"
 echo "==> Rendering .htaccess ($CSP_HEADER; connect-src $API_ORIGIN)"
-node "$REPO_ROOT/apps/vanilla-oyl/scripts/render-htaccess.mjs" \
+node "$REPO_ROOT/scripts/deploy/render-htaccess.mjs" --template "$TEMPLATE" \
   --html "$STAGE/index.html" --api-origin "$API_ORIGIN" --csp-header "$CSP_HEADER" --out "$STAGE/.htaccess"
 
 printf 'sha=%s\ndeployed_utc=%s\n' "$(git -C "$REPO_ROOT" rev-parse HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STAGE/DEPLOYED"
