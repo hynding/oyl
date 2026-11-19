@@ -227,7 +227,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - Strapi code must not import `@oyl/all-of-oyl` at runtime; it is a devDependency there. `import type` is fine.
 - **Schema change ⇒ Strapi sync before PHP deploy** (Task 6).
 - **Gates per task.** Run the touched package's tests and typecheck:
-  - all-of-oyl: `pnpm all-of typecheck:src` and `pnpm all-of build`.
+  - all-of-oyl: `pnpm all-of typecheck:src` and `pnpm all-of build`, plus `pnpm vanilla test` and `pnpm vanilla typecheck`. The frozen vanilla-oyl still runs in CI and resolves all-of-oyl's source, so Tasks 6–8 must keep it green.
   - strapi: `pnpm strapi-app build` before its tests or `tsc`.
   - PHP: `pnpm php-app test` (overlay `php -l`).
   - Run the stencil e2e projects on both backends in Task 11 (`PW_CHROMIUM_PATH`, `--workers=4`, ports 1341/1342/8043 freed, kill :1341 when switching backends).
@@ -461,7 +461,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - more nutrients (extend `NUTRIENTS` in `nutrient-registry.ts` first);
   - ranking tuning beyond bm25 + name length;
   - a Status-screen "Food database" card.
-- **Unchanged here:** editing or deleting catalog items (still deferred, per `createConsumablesStore`), private copies (decided 2026-11-17: copies stay public for now; `visibility` in the domain is a later change, mainly for hand-added items), vanilla-oyl (retiring), a server rate limiter, and automated pin bumps.
+- **Unchanged here:** editing or deleting catalog items (still deferred, per `createConsumablesStore`), private copies (decided 2026-11-17: copies stay public for now; `visibility` in the domain is a later change, mainly for hand-added items), vanilla-oyl (frozen legacy since the 2026-10-09 cutover: no search UI there, but see the all-of-oyl gate), a server rate limiter, and automated pin bumps.
 
 ## Open questions
 
