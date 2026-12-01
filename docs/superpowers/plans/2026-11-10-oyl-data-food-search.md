@@ -330,7 +330,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `apps/strapi-oyl/src/api/food-db/routes/food-db.ts`, `apps/strapi-oyl/src/api/food-db/controllers/food-db.ts` (handlers `status`, `search`, `findOne`, `barcode`), `apps/strapi-oyl/src/index.ts` (grants), `apps/strapi-oyl/test/boot.ts` (point `OYL_DATA_SQLITE` at the fixture unless already set; build it if missing), `apps/strapi-oyl/test/food-db.test.ts`, `apps/strapi-oyl/test/food-db-unavailable.test.ts` (pattern: `google-unconfigured.test.ts`)
 
-- [ ] **Step 1: failing boot tests.**
+- [x] **Step 1: failing boot tests.**
   - `status` is 200 both without a token and with one.
   - `search`, `foods/:id` and `barcodes/:code` are 401/403 without a JWT.
   - With a JWT, each D2 status code and body appears, including the 400s.
@@ -338,10 +338,18 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - `Cache-Control` headers are set.
   - **Unavailable** (`OYL_DATA_SQLITE=/nonexistent`): `status` gives `{available:false}` and `search` gives 503 with a Strapi error envelope.
   - The bodies for `search?q=banana`, `search?q=051500241288`, `foods/off%3A00051500241288` and `foods/fdc%3A173944` are compared to golden files in `apps/strapi-oyl/test/fixtures/oyl-data/golden/*.json`, written by this step. Task 5 holds PHP to the same files.
-- [ ] **Step 2: implement.** The routes look like `google.ts`. Grants:
+- [x] **Step 2: implement.** The routes look like `google.ts`. Grants:
   - `api::food-db.food-db.status` to **public and authenticated** (`grantRoleActions`);
   - `search`, `findOne` and `barcode` to authenticated.
-- [ ] **Step 3: gate + commit.** Commit as `feat(strapi-oyl): /food-db status, search, food and barcode endpoints`.
+- [x] **Step 3: gate + commit.** Commit as `feat(strapi-oyl): /food-db status, search, food and barcode endpoints`.
+
+  Done 2026-12-01. **Contract details for the PHP port (Task 5):**
+  - Params are validated before availability is checked: a bad request is 400 even when the DB is unavailable.
+  - A malformed food id (not `^(off|fdc|manual):[A-Za-z0-9_-]{1,64}$`) is 404. A malformed barcode (not 8–14 digits) is **400**, an unknown one 404.
+  - 503 body: `{ data: null, error: { status: 503, name: 'ServiceUnavailableError', message: 'Food database unavailable', details: {} } }`. It never contains the path.
+  - `status` has no `Cache-Control`. Search sends `private, max-age=300`; foods and barcodes send `private, max-age=86400`.
+  - The goldens emit keys in D2 order. Comparisons are structural; under `CI` a missing golden fails instead of being written (`UPDATE_GOLDEN=1` rewrites them).
+  - `boot.ts` points `OYL_DATA_SQLITE` at the fixture (building it if missing) unless a test set it.
 
 ## Task 5: PHP overlay parity
 

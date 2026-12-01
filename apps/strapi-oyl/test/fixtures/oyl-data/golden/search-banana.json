@@ -1,0 +1,23 @@
+{
+  "data": [
+    {
+      "id": "fdc:173944",
+      "kind": "generic",
+      "name": "Bananas, raw",
+      "basis": "100g",
+      "per100": {
+        "carbohydrate": 22.84,
+        "energy": 89,
+        "fat": 0.33,
+        "protein": 1.09
+      },
+      "source": "fdc"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 20,
+    "hasMore": false,
+    "release": "fixture"
+  }
+}

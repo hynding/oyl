@@ -1,0 +1,164 @@
+{
+  "data": {
+    "id": "fdc:173944",
+    "kind": "generic",
+    "name": "Bananas, raw",
+    "basis": "100g",
+    "source": "fdc",
+    "allergens": [],
+    "categories": [
+      "fruit"
+    ],
+    "nutrients": {
+      "energy": {
+        "per100": 89
+      },
+      "fat": {
+        "per100": 0.33
+      },
+      "fat_saturated": {
+        "per100": 0.112
+      },
+      "fat_trans": {
+        "per100": 0
+      },
+      "fat_polyunsaturated": {
+        "per100": 0.073
+      },
+      "fat_monounsaturated": {
+        "per100": 0.032
+      },
+      "cholesterol": {
+        "per100": 0
+      },
+      "sodium": {
+        "per100": 1
+      },
+      "carbohydrate": {
+        "per100": 22.84
+      },
+      "fiber": {
+        "per100": 2.6
+      },
+      "sugars": {
+        "per100": 12.23
+      },
+      "protein": {
+        "per100": 1.09
+      },
+      "vitamin_d": {
+        "per100": 0
+      },
+      "calcium": {
+        "per100": 5
+      },
+      "iron": {
+        "per100": 0.26
+      },
+      "potassium": {
+        "per100": 358
+      },
+      "vitamin_a": {
+        "per100": 3
+      },
+      "vitamin_c": {
+        "per100": 8.7
+      },
+      "vitamin_e": {
+        "per100": 0.1
+      },
+      "vitamin_k": {
+        "per100": 0.5
+      },
+      "thiamin": {
+        "per100": 0.031
+      },
+      "riboflavin": {
+        "per100": 0.073
+      },
+      "niacin": {
+        "per100": 0.665
+      },
+      "vitamin_b6": {
+        "per100": 0.367
+      },
+      "folate": {
+        "per100": 20
+      },
+      "vitamin_b12": {
+        "per100": 0
+      },
+      "pantothenic_acid": {
+        "per100": 0.334
+      },
+      "phosphorus": {
+        "per100": 22
+      },
+      "magnesium": {
+        "per100": 27
+      },
+      "zinc": {
+        "per100": 0.15
+      },
+      "selenium": {
+        "per100": 1
+      },
+      "copper": {
+        "per100": 0.078
+      },
+      "manganese": {
+        "per100": 0.27
+      },
+      "choline": {
+        "per100": 9.8
+      },
+      "water": {
+        "per100": 74.91
+      },
+      "caffeine": {
+        "per100": 0
+      },
+      "alcohol": {
+        "per100": 0
+      }
+    },
+    "portions": [
+      {
+        "description": "cup, mashed",
+        "grams": 225
+      },
+      {
+        "description": "cup, sliced",
+        "grams": 150
+      },
+      {
+        "description": "extra small (less than 6\" long)",
+        "grams": 81
+      },
+      {
+        "description": "small (6\" to 6-7/8\" long)",
+        "grams": 101
+      },
+      {
+        "description": "medium (7\" to 7-7/8\" long)",
+        "grams": 118
+      },
+      {
+        "description": "large (8\" to 8-7/8\" long)",
+        "grams": 136
+      },
+      {
+        "description": "extra large (9\" or longer)",
+        "grams": 152
+      },
+      {
+        "description": "NLEA serving",
+        "grams": 126
+      }
+    ],
+    "sourceRef": {
+      "id": "173944",
+      "url": "https://fdc.nal.usda.gov/food-details/173944/nutrients"
+    }
+  }
+}
