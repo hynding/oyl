@@ -3,6 +3,7 @@ import { makeRepositories, createFlusher, PATH_BY_COLLECTION, fallbackId, decode
 import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey, User, Activity } from '../../index.js'
 import type { ApiClient } from '../../index.js'
 import { OUTBOX_KEY } from './keys.js'
+import { createWriteOutbox } from '../../core/write-outbox.js'
 import { memoryStorage } from './memory-storage-fake.js'
 
 const fakeStorage = () => memoryStorage()
@@ -415,5 +416,61 @@ describe('createFlusher', () => {
       { op: 'remove', path: 'notes', id: 'rec-1' },
     ])
     expect(outbox.size()).toBe(0)
+  })
+
+  describe('across tabs (one shared outbox, one flusher per tab)', () => {
+    /** A serializing in-process mutex — what navigator.locks does per origin across tabs. */
+    function memLock() {
+      let chain: Promise<unknown> = Promise.resolve()
+      const names: string[] = []
+      return {
+        names,
+        runExclusive: (name: string, fn: () => Promise<void>) => {
+          names.push(name)
+          const p = chain.then(() => fn())
+          chain = p.catch(() => {})
+          return p
+        },
+      }
+    }
+    /** Two "tabs": same localStorage-backed outbox, same slow server, a flusher each. */
+    function twoTabs(lock?: ReturnType<typeof memLock>) {
+      const storage = fakeStorage()
+      const puts: string[] = []
+      const api: any = { update: async (_path: string, id: string) => { puts.push(id); await new Promise((r) => setTimeout(r, 5)) } }
+      let n = 0
+      const outboxOf = () => createWriteOutbox(storage, OUTBOX_KEY, () => new Date(0), () => `m${++n}`)
+      const a = outboxOf()
+      a.enqueue({ entity: 'plans', op: 'save', payload: { id: 'rec-1' }, baseUpdatedAt: null })
+      a.enqueue({ entity: 'plans', op: 'save', payload: { id: 'rec-2' }, baseUpdatedAt: null })
+      const flushA = createFlusher(a, api, manualConnectivity(true), lock)
+      const flushB = createFlusher(outboxOf(), api, manualConnectivity(true), lock)
+      return { puts, flushA, flushB, outbox: a }
+    }
+
+    it('without a lock, two tabs draining at once send every write twice (the race)', async () => {
+      const { puts, flushA, flushB } = twoTabs()
+      await Promise.all([flushA(), flushB()])
+      expect(puts).toEqual(['rec-1', 'rec-1', 'rec-2', 'rec-2'])
+    })
+
+    it('with the cross-tab lock, each queued write reaches the server exactly once', async () => {
+      const lock = memLock()
+      const { puts, flushA, flushB, outbox } = twoTabs(lock)
+      await Promise.all([flushA(), flushB()])
+      expect(puts).toEqual(['rec-1', 'rec-2'])
+      expect(outbox.size()).toBe(0)
+      expect(lock.names).toContain('oyl-flush')
+    })
+
+    it('offline: the lock is never requested', async () => {
+      const lock = memLock()
+      const storage = fakeStorage()
+      const outbox = createWriteOutbox(storage, OUTBOX_KEY, () => new Date(0), () => 'm1')
+      outbox.enqueue({ entity: 'plans', op: 'save', payload: { id: 'rec-1' }, baseUpdatedAt: null })
+      await createFlusher(outbox, fakeApi(), manualConnectivity(false), lock)()
+      expect(lock.names).toEqual([])
+      expect(outbox.size()).toBe(1)
+    })
   })
 })
