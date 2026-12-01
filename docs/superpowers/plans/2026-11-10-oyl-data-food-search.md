@@ -304,7 +304,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `apps/strapi-oyl/config/oyl-data.ts` (`sqlite: env('OYL_DATA_SQLITE', path.join(__dirname, '..', '..', '..', '..', '.cache', 'oyl-data', 'current', 'oyl-data.sqlite'))`. Compiled config runs from `dist/config/`; `config/database.ts` resolves two levels up to the app dir, so verify four levels reach the repo root.) `apps/strapi-oyl/src/utils/oyl-data.ts`, `apps/strapi-oyl/test/oyl-data-util.test.ts`, `apps/strapi-oyl/test/oyl-data-real.test.ts`
 
-- [ ] **Step 1: failing unit tests** (no Strapi boot; like `nutrition-facts-util.test.ts`):
+- [x] **Step 1: failing unit tests** (no Strapi boot; like `nutrition-facts-util.test.ts`):
   - `toMatchExpression('Peanut  Butt')` gives `{name brand description}: "peanut" "butt"*`; punctuation and quotes are stripped; 9 tokens are truncated to 8; an all-symbol input gives `null`.
   - `parseSearchParams` defaults and caps per D2 return typed errors.
   - `openOylData(path)`:
@@ -321,8 +321,10 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - `getFood` and `getByBarcode` return the D2 `SeedFood` shape (portions, allergens, nutrients with `perServing` for the Jif creamy), and an unknown id gives `undefined`.
   - `SUPPORTED_SCHEMA.nutrition` equals `OYL_DATA_SCHEMA_VERSION` parsed from `scripts/oyl-data/release.env`.
   - `oyl-data-real.test.ts` is `describe.skipIf(!existsSync(<repo>/.cache/oyl-data/current/oyl-data.sqlite))`. It runs the same queries against the real file to catch drift when the pin is bumped.
-- [ ] **Step 2: implement** pure functions over a `Database`, plus a memoized `getOylData(strapi)` that reads `strapi.config.get('oyl-data.sqlite')` and logs one `strapi.log.warn` when unavailable.
-- [ ] **Step 3: gate + commit.** `pnpm strapi-app build && pnpm --filter @oyl/strapi-oyl-app test`. Commit as `feat(strapi-oyl): read-only oyl-data access layer`.
+- [x] **Step 2: implement** pure functions over a `Database`, plus a memoized `getOylData(strapi)` that reads `strapi.config.get('oyl-data.sqlite')` and logs one `strapi.log.warn` when unavailable.
+- [x] **Step 3: gate + commit.** `pnpm strapi-app build && pnpm --filter @oyl/strapi-oyl-app test`. Commit as `feat(strapi-oyl): read-only oyl-data access layer`.
+
+  Done 2026-12-01. `openOylData` returns `{ ok, handle | reason }`, and the reason only goes to the log. An unreleased file (no `meta.release`) counts as unavailable, so **Task 12's dev note must say to build a sibling oyl-data with `OYL_DATA_RELEASE=dev`** before pointing `OYL_DATA_SQLITE` at it. `kind`/`category` filters also apply to barcode-shaped queries. Ordering ties break on `length(name)`, then `id`, so results are deterministic; the PHP port must match. strapi-oyl compiles with `strict: false`, where `!res.ok` doesn't narrow a union, so test `'handle' in res`. A real Strapi boot exposes the config as `oyl-data.sqlite`, and from `dist/config` it resolves to `<repo>/.cache/…`. On the real release, `banana` returns 20 results with generic foods first, in a few ms.
 
 ## Task 4: Strapi `food-db` API
 
