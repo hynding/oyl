@@ -16,6 +16,7 @@ import { createAccountsStore } from './stores/accounts.js'
 import { createConsumablesStore } from './stores/consumables.js'
 import { createActivitiesStore } from './stores/activities.js'
 import { createWorkoutRoutinesStore } from './stores/workout-routines.js'
+import { createMealTemplatesStore } from './stores/meal-templates.js'
 import { createConsumableProductsStore } from './stores/consumable-products.js'
 
 export interface DataStateOptions {
@@ -71,6 +72,7 @@ export function createDataState<TTheme = unknown>(
   const consumables = createConsumablesStore(repos.consumables)
   const activities = createActivitiesStore(repos.activities)
   const workoutRoutines = createWorkoutRoutinesStore(repos.workoutRoutines)
+  const mealTemplates = createMealTemplatesStore(repos.mealTemplates)
   const consumableProducts = createConsumableProductsStore(repos.consumableProducts)
 
   /**
@@ -118,6 +120,7 @@ export function createDataState<TTheme = unknown>(
         goals.hydrate(lists.goals), budgets.hydrate(lists.budgets), accounts.hydrate(lists.accounts),
         consumables.hydrate(lists.consumables), consumableProducts.hydrate(lists.consumableProducts),
         activities.hydrate(lists.activities), workoutRoutines.hydrate(lists.workoutRoutines),
+        mealTemplates.hydrate(lists.mealTemplates),
       ])
       lifeAreas = lists.lifeAreas; projects = lists.projects
       storageEstimate.set(await readStorageEstimate())
@@ -129,7 +132,7 @@ export function createDataState<TTheme = unknown>(
     // without the endpoint — read each collection individually.
     const tasks = [
       journal.hydrate(), planner.hydrate(), vault.hydrate(), goals.hydrate(), budgets.hydrate(), accounts.hydrate(), consumables.hydrate(), consumableProducts.hydrate(),
-      repos.lifeAreas.list(), activities.hydrate(), workoutRoutines.hydrate(), repos.projects.list(), readStorageEstimate(), collectionCounts(repos),
+      repos.lifeAreas.list(), activities.hydrate(), workoutRoutines.hydrate(), repos.projects.list(), readStorageEstimate(), collectionCounts(repos), mealTemplates.hydrate(),
     ]
     const results = await Promise.allSettled(tasks)
     const failure = results.find((r) => r.status === 'rejected')
@@ -191,7 +194,7 @@ export function createDataState<TTheme = unknown>(
     return charge
   }
 
-  return { repos, counts, schema, refresh, readDiagnostics, journal, planner, vault, goals, reviewOn, budgets, renewSubscription, accounts, consumables, consumableProducts, activities, workoutRoutines, pending, refreshPending }
+  return { repos, counts, schema, refresh, readDiagnostics, journal, planner, vault, goals, reviewOn, budgets, renewSubscription, accounts, consumables, consumableProducts, activities, workoutRoutines, mealTemplates, pending, refreshPending }
 }
 
 export type DataState = ReturnType<typeof createDataState>

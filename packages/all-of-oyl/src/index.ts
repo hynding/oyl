@@ -77,6 +77,10 @@ export {
   nutrientsToJSON,
 } from './nutrition/nutrients.js'
 export { Consumption } from './nutrition/consumption.js'
+export { type MealItem, type MealType, MEAL_TYPES, parseMealItem, mealItemToJSON, assertMealType, stepServings } from './nutrition/meal-item.js'
+export { MealTemplate } from './nutrition/meal-template.js'
+export { mealNutrients } from './nutrition/meal-totals.js'
+export { starterConsumables, starterMealTemplates } from './nutrition/starter-meals.js'
 export { sumNutrients } from './nutrition/totals.js'
 export { Account } from './finance/account.js'
 export { Transaction, type TransactionDirection } from './finance/transaction.js'
