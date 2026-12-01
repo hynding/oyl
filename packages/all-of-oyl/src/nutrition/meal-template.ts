@@ -1,7 +1,7 @@
 import { DomainError } from '../core/domain-error.js'
 import { Id } from '../core/id.js'
 import { type PersistedMeta, metaFromJSON, metaToJSON } from '../core/persisted-meta.js'
-import { assertSlug } from '../core/slug.js'
+import { NAME_MAX, assertSlug } from '../core/slug.js'
 import { type MealItem, type MealType, assertMealType, mealItemToJSON, parseMealItem } from './meal-item.js'
 
 /**
@@ -25,6 +25,7 @@ export class MealTemplate {
     extra: Record<string, unknown> = {},
   ) {
     if (props.name.trim() === '') throw new DomainError('INVALID_QUANTITY', 'a meal template needs a name')
+    if (props.name.trim().length > NAME_MAX || props.slug.length > NAME_MAX) throw new DomainError('INVALID_QUANTITY', `a meal name can be at most ${NAME_MAX} characters`)
     if (props.items.length === 0) throw new DomainError('INVALID_QUANTITY', 'a meal template needs at least one item')
     this.id = props.id ?? Id.create()
     this.name = props.name.trim()

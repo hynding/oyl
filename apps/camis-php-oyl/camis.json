@@ -395,6 +395,74 @@
       }
     },
     {
+      "name": "MealTemplate",
+      "kind": "collection",
+      "names": {
+        "display": "Meal template",
+        "plural": "MealTemplates",
+        "collection": "meal_templates"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "slug",
+          "required": true
+        },
+        {
+          "type": "enumeration",
+          "name": "mealType",
+          "values": [
+            "breakfast",
+            "lunch",
+            "dinner",
+            "snack"
+          ],
+          "default": "lunch"
+        },
+        {
+          "type": "json",
+          "name": "items",
+          "required": true
+        },
+        {
+          "type": "text",
+          "name": "notes"
+        },
+        {
+          "type": "relation",
+          "name": "creator",
+          "relationKind": "manyToOne",
+          "target": "User"
+        },
+        {
+          "type": "enumeration",
+          "name": "visibility",
+          "values": [
+            "private",
+            "public"
+          ],
+          "default": "private"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
       "name": "GoogleAccount",
       "kind": "collection",
       "names": {
