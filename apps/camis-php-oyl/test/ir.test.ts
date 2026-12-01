@@ -34,6 +34,8 @@ const BACKED = [
   "Measurement",
   "ActivitySession",
   "Goal",
+  "Plan",
+  "Profile",
 ]
 const CATALOG = ["Activity", "Consumable", "ConsumableProduct"]
 

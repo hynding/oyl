@@ -74,3 +74,12 @@ test('meals are scoped to their day and mark the week strip', async ({ page, sig
   await page.locator('oyl-nutrition ui-button[data-nav="next"] button').click()
   await expect(rowsWith(page, 'Today lunch')).toHaveCount(1)
 })
+
+test('the water quick-add logs ml into the water tile', async ({ page, signIn }) => {
+  await signIn('/nutrition')
+  await page.locator('oyl-water-log button.preset', { hasText: '+250 ml' }).click()
+  await page.locator('oyl-water-log ui-field[name="water"] input').fill('100')
+  await page.locator('oyl-water-log ui-button[type="submit"] button').click()
+  await expect.poll(() => totals(page)).toContain('350ml water')
+  await expect(rowsWith(page, 'Water')).toHaveCount(2)
+})

@@ -4,7 +4,7 @@ import {
   createRouteState, createDataState, createAuthState, createAccessState, googleErrorMessage, createGoogleStore,
   createNoticeState, createBrowserConnectivity, makeRepositories, createProfileStore, resolveTimezone,
   shouldRedirectToLogin, tzNeedsReload, seedAccount,
-  isOylKey, SETTINGS_KEY, AUTH_KEY, TZ_RELOADED_KEY, OUTBOX_KEY,
+  isOylKey, SETTINGS_KEY, AUTH_KEY, TZ_RELOADED_KEY, OUTBOX_KEY, PATH_BY_COLLECTION, claimOutbox,
   getApiBaseUrl, getStorageMode, setApiBaseUrl, setStorageMode, defaultApiBaseUrl,
   defaultTimezone, now,
 } from '@oyl/all-of-oyl/client'
@@ -57,14 +57,33 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   const connectivity = createBrowserConnectivity(win)
   const ports = browserDataPorts(deps.globals ?? (win as unknown as GlobalLike))
   const { repos, outbox, flush } = makeRepositories(storage, { api, connectivity, newId: ports.newId })
+  // The outbox is per browser: writes another account queued must never flush into this one.
   const profileStore = createProfileStore(repos, storage)
-  await profileStore.load()
+  // A different account taking over also drops the last one's profile snapshot (before restore()).
+  const claim = () => { const user = authState.session.get()?.user; if (user) claimOutbox(outbox, storage, user.id, () => profileStore.clear()) }
+  claim()
+  // A profile save still in the outbox is newer than the server copy: keep the local one
+  // (adopting would revert the form, and the next save would build on the reverted copy).
+  const profileSavePending = () => outbox.peekAll().some((m) => m.entity === PATH_BY_COLLECTION.users)
+  // The profile is server-backed (/profiles) and rides the one /bootstrap request. Boot builds
+  // with the last snapshot (no request); the bootstrap copy is adopted below, and a device
+  // whose snapshot was stale or missing reloads once (see the tz/units check after refresh).
+  if (authState.session.get()) profileStore.restore()
   const browserTz = defaultTimezone()
   const tz = resolveTimezone(profileStore.profile.get(), browserTz)
+  const bootUnits = profileStore.profile.get()?.units ?? 'metric'
+  let profileAdopted = false
   // refresh() boots from ONE GET /bootstrap (all collections in a single round trip);
   // it falls back to per-collection reads if the backend lacks the endpoint.
   const dataState = createDataState(storage, themeState, {
-    repos, outbox, timezone: tz, bootstrap: () => api.bootstrap(), estimateStorage: ports.estimateStorage, build: ports.build,
+    repos, outbox, timezone: tz, bootstrap: () => api.bootstrap(),
+    // An older backend's payload has no `profiles` key: that is "unknown", not "no profile" —
+    // leave the snapshot alone and read /profiles on its own below.
+    onBootstrap: (lists, payload) => {
+      if (!(PATH_BY_COLLECTION.users in payload)) return
+      if (!profileSavePending()) profileStore.adopt(lists.users)
+      profileAdopted = true
+    }, estimateStorage: ports.estimateStorage, build: ports.build,
   })
 
   // Theme applied reactively (the inline head script already set the first paint).
@@ -92,6 +111,7 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
    * flags a re-pass — see createFlusher), so completion is observed through the outbox size:
    * wait until it is empty, giving up after `stallMs` without progress or `maxMs` overall (a
    * stuck op waits for its retry trigger; a dead backend must not hang the caller).
+   * Resolves true when every queued write reached the server.
    */
   const flushThenRefresh = async ({ stallMs = 5000, maxMs = 90_000 } = {}) => {
     await flush().catch(() => {})
@@ -103,9 +123,11 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
       const size = outbox.size()
       if (size !== last) { last = size; lastChange = Date.now() }
     }
+    const drained = outbox.size() === 0
     dataState.refreshPending()
     await dataState.refresh().catch(() => {})
     bump()
+    return drained
   }
 
   const hasSession = !!authState.session.get()
@@ -115,9 +137,13 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
     try {
       await dataState.refresh()
       bump()
-      // New-device correction: if the pulled profile tz differs from what we built with, reload once.
-      await profileStore.load()
-      if (tzNeedsReload(tz, profileStore.profile.get(), browserTz) && !session.getItem(TZ_RELOADED_KEY)) {
+      // Older backend without /bootstrap: read the profile on its own.
+      if (!profileAdopted && !profileSavePending()) await profileStore.load()
+      // New-device correction: if the server profile's tz or units differ from what this boot
+      // was built with (a stale or missing snapshot), reload once.
+      const pulled = profileStore.profile.get()
+      const stale = tzNeedsReload(tz, pulled, browserTz) || (pulled?.units ?? 'metric') !== bootUnits
+      if (stale && !session.getItem(TZ_RELOADED_KEY)) {
         session.setItem(TZ_RELOADED_KEY, '1')
         win.location.reload()
       }
@@ -149,8 +175,8 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   let wasSignedIn = !!authState.session.get()
   effect(() => {
     const signedIn = !!authState.session.get()
-    if (signedIn && !wasSignedIn) flushAndRefresh()
-    if (!signedIn && wasSignedIn) accessState.clear()
+    if (signedIn && !wasSignedIn) { claim(); flushAndRefresh() }
+    if (!signedIn && wasSignedIn) { accessState.clear(); profileStore.clear() }
     wasSignedIn = signedIn
     if (shouldRedirectToLogin(mode, authState.session.get(), routeState.route.get())) {
       // Deferred: this effect deliberately tracks the route (it guards every navigation),
@@ -221,7 +247,8 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
  */
 export function accountIsEmpty(dataState: { counts: { get(): Record<string, number> } }): boolean {
   const counts = dataState.counts.get()
-  return entitiesByKind('personal').every((name) => (counts[name] ?? 0) === 0)
+  // The profile (users) is settings, not data: saving it first must not block ?seed.
+  return entitiesByKind('personal').every((name) => name === 'users' || (counts[name] ?? 0) === 0)
 }
 
 function debounce(fn: () => void, ms: number): () => void {

@@ -85,4 +85,8 @@ describe('Appointment', () => {
     }
     expect((caught as DomainError)?.code).toBe('MALFORMED_JSON')
   })
+
+  it('rejects a fractional duration (the server stores whole minutes)', () => {
+    expect(() => new Appointment({ title: 'Call', startsAt: new Date(), tz: 'UTC', durationMinutes: 30.5 })).toThrow(/whole number/)
+  })
 })

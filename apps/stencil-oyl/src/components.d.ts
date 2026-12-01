@@ -7,12 +7,13 @@
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AccountsWriter } from "./components/oyl-account-form/oyl-account-form";
 import { AuthSession, ProfilePatch, Signal } from "@oyl/all-of-oyl/client";
+import { ActivitiesStore, SessionWriter } from "./components/oyl-activity-form/oyl-activity-form";
+import { Consumable, Consumption, DayKey, DayRange, Entry, Exercise, Id, MealItem, Plan, Review, Units, User } from "@oyl/all-of-oyl";
 import { App, BootWindow, ConnectionSettings } from "./boot/types.js";
 import { AuthApi } from "./components/oyl-auth-form/oyl-auth-form";
 import { BudgetsWriter } from "./components/oyl-budget-form/oyl-budget-form";
 import { ConsumablesWriter } from "./components/oyl-consumable-form/oyl-consumable-form";
 import { ContactsWriter } from "./components/oyl-contact-form/oyl-contact-form";
-import { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, User } from "@oyl/all-of-oyl";
 import { DocumentsWriter } from "./components/oyl-document-form/oyl-document-form";
 import { AccountsStore, BudgetsStore, FinanceReader } from "./components/oyl-finance/oyl-finance";
 import { GiftIdeasWriter } from "./components/oyl-gift-idea-form/oyl-gift-idea-form";
@@ -23,8 +24,11 @@ import { JournalReader } from "./components/oyl-journal/oyl-journal";
 import { JournalWriter } from "./components/oyl-log-form/oyl-log-form";
 import { AuthApi as AuthApi1 } from "./components/oyl-auth-form/oyl-auth-form.js";
 import { ConsumableProductsReader, ConsumablesReader, MealWriter } from "./components/oyl-meal-form/oyl-meal-form";
-import { ConsumablesStore, NutritionReader } from "./components/oyl-nutrition/oyl-nutrition";
-import { ConsumableProductsReader as ConsumableProductsReader1 } from "./components/oyl-meal-form/oyl-meal-form.js";
+import { MealTemplatesStore } from "./components/oyl-meal-planner/oyl-meal-planner";
+import { ConsumableProductsReader as ConsumableProductsReader1, ConsumablesReader as ConsumablesReader1, MealWriter as MealWriter1 } from "./components/oyl-meal-form/oyl-meal-form.js";
+import { PlanWriter, RoutinesStore } from "./components/oyl-workout-planner/oyl-workout-planner.js";
+import { ConsumablesStore, MealPlanner, NutritionReader } from "./components/oyl-nutrition/oyl-nutrition";
+import { MealTemplatesStore as MealTemplatesStore1 } from "./components/oyl-meal-planner/oyl-meal-planner.js";
 import { PlannerWriter } from "./components/oyl-plan-composer/oyl-plan-composer";
 import { PlannerReader } from "./components/oyl-planner/oyl-planner";
 import { PossessionsWriter } from "./components/oyl-possession-form/oyl-possession-form";
@@ -36,16 +40,20 @@ import { Diagnostics } from "./components/oyl-status/oyl-status";
 import { StatusActions } from "./boot/data-tools.js";
 import { SubscriptionsWriter } from "./components/oyl-subscription-form/oyl-subscription-form";
 import { ThemeState } from "./boot/theme.js";
+import { TrainingReader, WorkoutPlanner } from "./components/oyl-training/oyl-training";
+import { ActivitiesStore as ActivitiesStore1 } from "./components/oyl-activity-form/oyl-activity-form.js";
 import { AccountsReader, Direction, TransactionWriter } from "./components/oyl-transaction-form/oyl-transaction-form";
 import { VaultStore } from "./components/oyl-vault/oyl-vault";
+import { PlanWriter as PlanWriter1, RoutinesStore as RoutinesStore1 } from "./components/oyl-workout-planner/oyl-workout-planner";
 export { AccountsWriter } from "./components/oyl-account-form/oyl-account-form";
 export { AuthSession, ProfilePatch, Signal } from "@oyl/all-of-oyl/client";
+export { ActivitiesStore, SessionWriter } from "./components/oyl-activity-form/oyl-activity-form";
+export { Consumable, Consumption, DayKey, DayRange, Entry, Exercise, Id, MealItem, Plan, Review, Units, User } from "@oyl/all-of-oyl";
 export { App, BootWindow, ConnectionSettings } from "./boot/types.js";
 export { AuthApi } from "./components/oyl-auth-form/oyl-auth-form";
 export { BudgetsWriter } from "./components/oyl-budget-form/oyl-budget-form";
 export { ConsumablesWriter } from "./components/oyl-consumable-form/oyl-consumable-form";
 export { ContactsWriter } from "./components/oyl-contact-form/oyl-contact-form";
-export { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, User } from "@oyl/all-of-oyl";
 export { DocumentsWriter } from "./components/oyl-document-form/oyl-document-form";
 export { AccountsStore, BudgetsStore, FinanceReader } from "./components/oyl-finance/oyl-finance";
 export { GiftIdeasWriter } from "./components/oyl-gift-idea-form/oyl-gift-idea-form";
@@ -56,8 +64,11 @@ export { JournalReader } from "./components/oyl-journal/oyl-journal";
 export { JournalWriter } from "./components/oyl-log-form/oyl-log-form";
 export { AuthApi as AuthApi1 } from "./components/oyl-auth-form/oyl-auth-form.js";
 export { ConsumableProductsReader, ConsumablesReader, MealWriter } from "./components/oyl-meal-form/oyl-meal-form";
-export { ConsumablesStore, NutritionReader } from "./components/oyl-nutrition/oyl-nutrition";
-export { ConsumableProductsReader as ConsumableProductsReader1 } from "./components/oyl-meal-form/oyl-meal-form.js";
+export { MealTemplatesStore } from "./components/oyl-meal-planner/oyl-meal-planner";
+export { ConsumableProductsReader as ConsumableProductsReader1, ConsumablesReader as ConsumablesReader1, MealWriter as MealWriter1 } from "./components/oyl-meal-form/oyl-meal-form.js";
+export { PlanWriter, RoutinesStore } from "./components/oyl-workout-planner/oyl-workout-planner.js";
+export { ConsumablesStore, MealPlanner, NutritionReader } from "./components/oyl-nutrition/oyl-nutrition";
+export { MealTemplatesStore as MealTemplatesStore1 } from "./components/oyl-meal-planner/oyl-meal-planner.js";
 export { PlannerWriter } from "./components/oyl-plan-composer/oyl-plan-composer";
 export { PlannerReader } from "./components/oyl-planner/oyl-planner";
 export { PossessionsWriter } from "./components/oyl-possession-form/oyl-possession-form";
@@ -69,8 +80,11 @@ export { Diagnostics } from "./components/oyl-status/oyl-status";
 export { StatusActions } from "./boot/data-tools.js";
 export { SubscriptionsWriter } from "./components/oyl-subscription-form/oyl-subscription-form";
 export { ThemeState } from "./boot/theme.js";
+export { TrainingReader, WorkoutPlanner } from "./components/oyl-training/oyl-training";
+export { ActivitiesStore as ActivitiesStore1 } from "./components/oyl-activity-form/oyl-activity-form.js";
 export { AccountsReader, Direction, TransactionWriter } from "./components/oyl-transaction-form/oyl-transaction-form";
 export { VaultStore } from "./components/oyl-vault/oyl-vault";
+export { PlanWriter as PlanWriter1, RoutinesStore as RoutinesStore1 } from "./components/oyl-workout-planner/oyl-workout-planner";
 export namespace Components {
     /**
      * Add an account: a name and its currency.
@@ -83,6 +97,24 @@ export namespace Components {
      */
     interface OylAccountMenu {
         "session": Signal<object | null>;
+    }
+    /**
+     * The activity logger: pick an activity from the catalog (or name a new one, created in
+     * the catalog on submit), minutes, optional distance and note, and a `when` prefilled to
+     * the shown day. Logs one ActivitySession with `minutes`/`km` quantities.
+     */
+    interface OylActivityForm {
+        "activities": ActivitiesStore;
+        /**
+          * The day new sessions default to (the screen's shown day).
+         */
+        "day": DayKey;
+        "store": SessionWriter;
+        /**
+          * Display/entry units (distance typed in mi when imperial; stored in km).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The composition root element. Boots the app state (createApp) and renders the shell:
@@ -123,6 +155,11 @@ export namespace Components {
      */
     interface OylConsumableForm {
         "store": ConsumablesWriter;
+        /**
+          * Display/entry units (water typed in fl oz when imperial; stored in ml).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * Add a contact: name, optional birthday (a yearly occasion) and last-contacted day.
@@ -164,6 +201,11 @@ export namespace Components {
      */
     interface OylEntryRow {
         "entry": Entry;
+        /**
+          * Display units for convertible measurements (weight).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The month's finances: spent/income/net tiles per currency, the composer, the ledger with
@@ -267,6 +309,11 @@ export namespace Components {
           * @default 'UTC'
          */
         "tz": string;
+        /**
+          * Display/entry units from the profile.
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The journal composer: a note (text + tags) or a measurement (metric + value), with a
@@ -279,6 +326,11 @@ export namespace Components {
          */
         "day": DayKey;
         "store": JournalWriter;
+        /**
+          * Display/entry units; storage stays SI (a weight typed in lb is saved in kg).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     interface OylLogin {
         "auth": AuthApi1;
@@ -298,6 +350,43 @@ export namespace Components {
          */
         "day": DayKey;
         "store": MealWriter;
+        /**
+          * Display/entry units (water typed in fl oz when imperial; stored in ml).
+          * @default 'metric'
+         */
+        "units": Units;
+    }
+    /**
+     * The foods of a meal, each with − / + servings (½ steps, never below ½), a swap picker
+     * over the consumables catalog and a remove button, plus an "Add food" picker. Purely
+     * controlled: emits the new item list. Native controls with one delegated click handler
+     * and one delegated change handler (rows carry data-index).
+     */
+    interface OylMealItemsEditor {
+        /**
+          * @default []
+         */
+        "catalog": readonly Consumable[];
+        /**
+          * @default []
+         */
+        "items": readonly MealItem[];
+    }
+    /**
+     * "Plan a meal": pick the meal slot, start from a library meal, one of your own or an empty
+     * plate, adjust servings (½ steps), swap or add foods, then add it to the shown day as a
+     * PlannedMeal snapshot — or keep the adjusted meal as your own. Live totals for the plate.
+     * Library entries never change from here.
+     */
+    interface OylMealPlanner {
+        "consumables": ConsumablesReader1;
+        "day": DayKey;
+        "planner": PlanWriter;
+        "templates": MealTemplatesStore;
+        /**
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * One logged meal: label + meta | inline Delete → Yes/No (native buttons, the shared
@@ -307,6 +396,11 @@ export namespace Components {
     interface OylMealRow {
         "consumption": Consumption;
         "label": string;
+        /**
+          * Display units for water in the meta line.
+          * @default 'metric'
+         */
+        "units": Units;
     }
     interface OylNav {
         /**
@@ -332,18 +426,29 @@ export namespace Components {
         "notice": Signal<string | null>;
     }
     /**
-     * The day-scoped nutrition screen: `oyl-day-nav` (dots on days with meals), five totals
-     * tiles, the meal composer, the day's meals newest first, and the shared consumables
-     * catalog with a collapsed add form. Same lists and totals as vanilla's screen.
+     * The day-scoped nutrition screen: `oyl-day-nav` (dots on days with meals or planned meals),
+     * five totals tiles, the day's planned meals by slot (planned vs logged calories; "Ate this"
+     * logs every food and completes the plan), "Plan a meal" from the meal library, the meal
+     * composer, the day's meals newest first, and the consumables catalog with an add form.
      */
     interface OylNutrition {
         "consumableProducts"?: ConsumableProductsReader1;
         "consumables": ConsumablesStore;
+        /**
+          * Plans (planned meals live there, and show in the Planner agenda too). Optional: no plan section without it.
+         */
+        "planner"?: MealPlanner;
         "store": NutritionReader;
+        "templates"?: MealTemplatesStore1;
         /**
           * @default 'UTC'
          */
         "tz": string;
+        /**
+          * Display/entry units from the profile (water in fl oz when imperial).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The planner composer: a task (title, due, optional repeat) or an appointment (title,
@@ -541,6 +646,30 @@ export namespace Components {
         "themeState": ThemeState;
     }
     /**
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
+     * workouts), the day's planned workouts (Mark done logs a "Workout" session and completes
+     * the plan with it), "Plan a workout" from the routine library, a day summary
+     * (sessions · minutes), the activity logger, and the day's sessions newest first.
+     */
+    interface OylTraining {
+        "activities": ActivitiesStore1;
+        /**
+          * Plans (planned workouts live there, and show in the Planner agenda too).
+         */
+        "planner": WorkoutPlanner;
+        "routines": RoutinesStore;
+        "store": TrainingReader;
+        /**
+          * @default 'UTC'
+         */
+        "tz": string;
+        /**
+          * Display/entry units from the profile (distance in mi when imperial).
+          * @default 'metric'
+         */
+        "units": Units;
+    }
+    /**
      * The finance composer: an expense or income with amount (+ currency unless an account is
      * chosen — the account's currency wins), account, category (per direction), date and note.
      * Vanilla's validation order (date, then amount) precedes the domain constructor. The
@@ -568,6 +697,52 @@ export namespace Components {
          */
         "tz": string;
     }
+    /**
+     * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
+     * amount. Each logs a "Water" Consumption carrying only `waterMl`, so it lands in the
+     * day's water tile and in Goals/Insights like any other nutrient.
+     */
+    interface OylWaterLog {
+        /**
+          * The day water is logged on (the screen's shown day, at the current clock time).
+         */
+        "day": DayKey;
+        "store": MealWriter1;
+        /**
+          * @default 'metric'
+         */
+        "units": Units;
+    }
+    /**
+     * The exercise list of a workout with − / + steppers per field: sets, the per-set target
+     * (reps, seconds or distance), load, and rest. Steps happen in the person's units (5 lb or
+     * 2.5 kg, 0.25 mi or 0.5 km) and are stored in SI. Purely controlled: emits the new list.
+     */
+    interface OylWorkoutEditor {
+        /**
+          * @default []
+         */
+        "exercises": readonly Exercise[];
+        /**
+          * @default 'metric'
+         */
+        "units": Units;
+    }
+    /**
+     * "Plan a workout": pick a routine from the library or your own, adjust its exercises
+     * with steppers (and "Apply progression" for the routine's built-in step), then add it to
+     * the shown day as a PlannedWorkout snapshot — or keep the adjusted version as your own
+     * routine. Library entries never change from here.
+     */
+    interface OylWorkoutPlanner {
+        "day": DayKey;
+        "planner": PlanWriter1;
+        "routines": RoutinesStore1;
+        /**
+          * @default 'metric'
+         */
+        "units": Units;
+    }
 }
 export interface OylAccountFormCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -576,6 +751,10 @@ export interface OylAccountFormCustomEvent<T> extends CustomEvent<T> {
 export interface OylAccountMenuCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylAccountMenuElement;
+}
+export interface OylActivityFormCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylActivityFormElement;
 }
 export interface OylAuthFormCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -629,6 +808,14 @@ export interface OylMealFormCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylMealFormElement;
 }
+export interface OylMealItemsEditorCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylMealItemsEditorElement;
+}
+export interface OylMealPlannerCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylMealPlannerElement;
+}
 export interface OylMealRowCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylMealRowElement;
@@ -673,6 +860,18 @@ export interface OylTransactionFormCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylTransactionFormElement;
 }
+export interface OylWaterLogCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylWaterLogElement;
+}
+export interface OylWorkoutEditorCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylWorkoutEditorElement;
+}
+export interface OylWorkoutPlannerCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylWorkoutPlannerElement;
+}
 declare global {
     interface HTMLOylAccountFormElementEventMap {
         "added": void;
@@ -713,6 +912,28 @@ declare global {
     var HTMLOylAccountMenuElement: {
         prototype: HTMLOylAccountMenuElement;
         new (): HTMLOylAccountMenuElement;
+    };
+    interface HTMLOylActivityFormElementEventMap {
+        "logged": void;
+    }
+    /**
+     * The activity logger: pick an activity from the catalog (or name a new one, created in
+     * the catalog on submit), minutes, optional distance and note, and a `when` prefilled to
+     * the shown day. Logs one ActivitySession with `minutes`/`km` quantities.
+     */
+    interface HTMLOylActivityFormElement extends Components.OylActivityForm, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylActivityFormElementEventMap>(type: K, listener: (this: HTMLOylActivityFormElement, ev: OylActivityFormCustomEvent<HTMLOylActivityFormElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylActivityFormElementEventMap>(type: K, listener: (this: HTMLOylActivityFormElement, ev: OylActivityFormCustomEvent<HTMLOylActivityFormElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylActivityFormElement: {
+        prototype: HTMLOylActivityFormElement;
+        new (): HTMLOylActivityFormElement;
     };
     /**
      * The composition root element. Boots the app state (createApp) and renders the shell:
@@ -1053,6 +1274,52 @@ declare global {
         prototype: HTMLOylMealFormElement;
         new (): HTMLOylMealFormElement;
     };
+    interface HTMLOylMealItemsEditorElementEventMap {
+        "itemsChange": MealItem[];
+    }
+    /**
+     * The foods of a meal, each with − / + servings (½ steps, never below ½), a swap picker
+     * over the consumables catalog and a remove button, plus an "Add food" picker. Purely
+     * controlled: emits the new item list. Native controls with one delegated click handler
+     * and one delegated change handler (rows carry data-index).
+     */
+    interface HTMLOylMealItemsEditorElement extends Components.OylMealItemsEditor, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylMealItemsEditorElementEventMap>(type: K, listener: (this: HTMLOylMealItemsEditorElement, ev: OylMealItemsEditorCustomEvent<HTMLOylMealItemsEditorElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylMealItemsEditorElementEventMap>(type: K, listener: (this: HTMLOylMealItemsEditorElement, ev: OylMealItemsEditorCustomEvent<HTMLOylMealItemsEditorElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylMealItemsEditorElement: {
+        prototype: HTMLOylMealItemsEditorElement;
+        new (): HTMLOylMealItemsEditorElement;
+    };
+    interface HTMLOylMealPlannerElementEventMap {
+        "planned": void;
+    }
+    /**
+     * "Plan a meal": pick the meal slot, start from a library meal, one of your own or an empty
+     * plate, adjust servings (½ steps), swap or add foods, then add it to the shown day as a
+     * PlannedMeal snapshot — or keep the adjusted meal as your own. Live totals for the plate.
+     * Library entries never change from here.
+     */
+    interface HTMLOylMealPlannerElement extends Components.OylMealPlanner, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylMealPlannerElementEventMap>(type: K, listener: (this: HTMLOylMealPlannerElement, ev: OylMealPlannerCustomEvent<HTMLOylMealPlannerElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylMealPlannerElementEventMap>(type: K, listener: (this: HTMLOylMealPlannerElement, ev: OylMealPlannerCustomEvent<HTMLOylMealPlannerElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylMealPlannerElement: {
+        prototype: HTMLOylMealPlannerElement;
+        new (): HTMLOylMealPlannerElement;
+    };
     interface HTMLOylMealRowElementEventMap {
         "remove": Id;
     }
@@ -1108,9 +1375,10 @@ declare global {
         new (): HTMLOylNoticeHostElement;
     };
     /**
-     * The day-scoped nutrition screen: `oyl-day-nav` (dots on days with meals), five totals
-     * tiles, the meal composer, the day's meals newest first, and the shared consumables
-     * catalog with a collapsed add form. Same lists and totals as vanilla's screen.
+     * The day-scoped nutrition screen: `oyl-day-nav` (dots on days with meals or planned meals),
+     * five totals tiles, the day's planned meals by slot (planned vs logged calories; "Ate this"
+     * logs every food and completes the plan), "Plan a meal" from the meal library, the meal
+     * composer, the day's meals newest first, and the consumables catalog with an add form.
      */
     interface HTMLOylNutritionElement extends Components.OylNutrition, HTMLStencilElement {
     }
@@ -1358,6 +1626,18 @@ declare global {
         prototype: HTMLOylThemePickerElement;
         new (): HTMLOylThemePickerElement;
     };
+    /**
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
+     * workouts), the day's planned workouts (Mark done logs a "Workout" session and completes
+     * the plan with it), "Plan a workout" from the routine library, a day summary
+     * (sessions · minutes), the activity logger, and the day's sessions newest first.
+     */
+    interface HTMLOylTrainingElement extends Components.OylTraining, HTMLStencilElement {
+    }
+    var HTMLOylTrainingElement: {
+        prototype: HTMLOylTrainingElement;
+        new (): HTMLOylTrainingElement;
+    };
     interface HTMLOylTransactionFormElementEventMap {
         "added": Direction;
     }
@@ -1394,9 +1674,77 @@ declare global {
         prototype: HTMLOylVaultElement;
         new (): HTMLOylVaultElement;
     };
+    interface HTMLOylWaterLogElementEventMap {
+        "logged": void;
+    }
+    /**
+     * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
+     * amount. Each logs a "Water" Consumption carrying only `waterMl`, so it lands in the
+     * day's water tile and in Goals/Insights like any other nutrient.
+     */
+    interface HTMLOylWaterLogElement extends Components.OylWaterLog, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylWaterLogElementEventMap>(type: K, listener: (this: HTMLOylWaterLogElement, ev: OylWaterLogCustomEvent<HTMLOylWaterLogElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylWaterLogElementEventMap>(type: K, listener: (this: HTMLOylWaterLogElement, ev: OylWaterLogCustomEvent<HTMLOylWaterLogElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylWaterLogElement: {
+        prototype: HTMLOylWaterLogElement;
+        new (): HTMLOylWaterLogElement;
+    };
+    interface HTMLOylWorkoutEditorElementEventMap {
+        "exercisesChange": Exercise[];
+    }
+    /**
+     * The exercise list of a workout with − / + steppers per field: sets, the per-set target
+     * (reps, seconds or distance), load, and rest. Steps happen in the person's units (5 lb or
+     * 2.5 kg, 0.25 mi or 0.5 km) and are stored in SI. Purely controlled: emits the new list.
+     */
+    interface HTMLOylWorkoutEditorElement extends Components.OylWorkoutEditor, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylWorkoutEditorElementEventMap>(type: K, listener: (this: HTMLOylWorkoutEditorElement, ev: OylWorkoutEditorCustomEvent<HTMLOylWorkoutEditorElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylWorkoutEditorElementEventMap>(type: K, listener: (this: HTMLOylWorkoutEditorElement, ev: OylWorkoutEditorCustomEvent<HTMLOylWorkoutEditorElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylWorkoutEditorElement: {
+        prototype: HTMLOylWorkoutEditorElement;
+        new (): HTMLOylWorkoutEditorElement;
+    };
+    interface HTMLOylWorkoutPlannerElementEventMap {
+        "planned": void;
+    }
+    /**
+     * "Plan a workout": pick a routine from the library or your own, adjust its exercises
+     * with steppers (and "Apply progression" for the routine's built-in step), then add it to
+     * the shown day as a PlannedWorkout snapshot — or keep the adjusted version as your own
+     * routine. Library entries never change from here.
+     */
+    interface HTMLOylWorkoutPlannerElement extends Components.OylWorkoutPlanner, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylWorkoutPlannerElementEventMap>(type: K, listener: (this: HTMLOylWorkoutPlannerElement, ev: OylWorkoutPlannerCustomEvent<HTMLOylWorkoutPlannerElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylWorkoutPlannerElementEventMap>(type: K, listener: (this: HTMLOylWorkoutPlannerElement, ev: OylWorkoutPlannerCustomEvent<HTMLOylWorkoutPlannerElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylWorkoutPlannerElement: {
+        prototype: HTMLOylWorkoutPlannerElement;
+        new (): HTMLOylWorkoutPlannerElement;
+    };
     interface HTMLElementTagNameMap {
         "oyl-account-form": HTMLOylAccountFormElement;
         "oyl-account-menu": HTMLOylAccountMenuElement;
+        "oyl-activity-form": HTMLOylActivityFormElement;
         "oyl-app": HTMLOylAppElement;
         "oyl-auth-form": HTMLOylAuthFormElement;
         "oyl-budget-form": HTMLOylBudgetFormElement;
@@ -1415,6 +1763,8 @@ declare global {
         "oyl-log-form": HTMLOylLogFormElement;
         "oyl-login": HTMLOylLoginElement;
         "oyl-meal-form": HTMLOylMealFormElement;
+        "oyl-meal-items-editor": HTMLOylMealItemsEditorElement;
+        "oyl-meal-planner": HTMLOylMealPlannerElement;
         "oyl-meal-row": HTMLOylMealRowElement;
         "oyl-nav": HTMLOylNavElement;
         "oyl-not-found": HTMLOylNotFoundElement;
@@ -1433,8 +1783,12 @@ declare global {
         "oyl-status": HTMLOylStatusElement;
         "oyl-subscription-form": HTMLOylSubscriptionFormElement;
         "oyl-theme-picker": HTMLOylThemePickerElement;
+        "oyl-training": HTMLOylTrainingElement;
         "oyl-transaction-form": HTMLOylTransactionFormElement;
         "oyl-vault": HTMLOylVaultElement;
+        "oyl-water-log": HTMLOylWaterLogElement;
+        "oyl-workout-editor": HTMLOylWorkoutEditorElement;
+        "oyl-workout-planner": HTMLOylWorkoutPlannerElement;
     }
 }
 declare namespace LocalJSX {
@@ -1459,6 +1813,28 @@ declare namespace LocalJSX {
          */
         "onLogout"?: (event: OylAccountMenuCustomEvent<void>) => void;
         "session": Signal<object | null>;
+    }
+    /**
+     * The activity logger: pick an activity from the catalog (or name a new one, created in
+     * the catalog on submit), minutes, optional distance and note, and a `when` prefilled to
+     * the shown day. Logs one ActivitySession with `minutes`/`km` quantities.
+     */
+    interface OylActivityForm {
+        "activities": ActivitiesStore;
+        /**
+          * The day new sessions default to (the screen's shown day).
+         */
+        "day": DayKey;
+        /**
+          * A session was logged through the store.
+         */
+        "onLogged"?: (event: OylActivityFormCustomEvent<void>) => void;
+        "store": SessionWriter;
+        /**
+          * Display/entry units (distance typed in mi when imperial; stored in km).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The composition root element. Boots the app state (createApp) and renders the shell:
@@ -1508,6 +1884,11 @@ declare namespace LocalJSX {
          */
         "onAdded"?: (event: OylConsumableFormCustomEvent<void>) => void;
         "store": ConsumablesWriter;
+        /**
+          * Display/entry units (water typed in fl oz when imperial; stored in ml).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * Add a contact: name, optional birthday (a yearly occasion) and last-contacted day.
@@ -1561,6 +1942,11 @@ declare namespace LocalJSX {
           * The user confirmed deletion of this entry.
          */
         "onRemove"?: (event: OylEntryRowCustomEvent<Id>) => void;
+        /**
+          * Display units for convertible measurements (weight).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The month's finances: spent/income/net tiles per currency, the composer, the ledger with
@@ -1680,6 +2066,11 @@ declare namespace LocalJSX {
           * @default 'UTC'
          */
         "tz"?: string;
+        /**
+          * Display/entry units from the profile.
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The journal composer: a note (text + tags) or a measurement (metric + value), with a
@@ -1696,6 +2087,11 @@ declare namespace LocalJSX {
          */
         "onLogged"?: (event: OylLogFormCustomEvent<void>) => void;
         "store": JournalWriter;
+        /**
+          * Display/entry units; storage stays SI (a weight typed in lb is saved in kg).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     interface OylLogin {
         "auth": AuthApi1;
@@ -1723,6 +2119,51 @@ declare namespace LocalJSX {
          */
         "onLogged"?: (event: OylMealFormCustomEvent<void>) => void;
         "store": MealWriter;
+        /**
+          * Display/entry units (water typed in fl oz when imperial; stored in ml).
+          * @default 'metric'
+         */
+        "units"?: Units;
+    }
+    /**
+     * The foods of a meal, each with − / + servings (½ steps, never below ½), a swap picker
+     * over the consumables catalog and a remove button, plus an "Add food" picker. Purely
+     * controlled: emits the new item list. Native controls with one delegated click handler
+     * and one delegated change handler (rows carry data-index).
+     */
+    interface OylMealItemsEditor {
+        /**
+          * @default []
+         */
+        "catalog"?: readonly Consumable[];
+        /**
+          * @default []
+         */
+        "items"?: readonly MealItem[];
+        /**
+          * detail = the item list after a change.
+         */
+        "onItemsChange"?: (event: OylMealItemsEditorCustomEvent<MealItem[]>) => void;
+    }
+    /**
+     * "Plan a meal": pick the meal slot, start from a library meal, one of your own or an empty
+     * plate, adjust servings (½ steps), swap or add foods, then add it to the shown day as a
+     * PlannedMeal snapshot — or keep the adjusted meal as your own. Live totals for the plate.
+     * Library entries never change from here.
+     */
+    interface OylMealPlanner {
+        "consumables": ConsumablesReader1;
+        "day": DayKey;
+        /**
+          * A meal was added to the plan.
+         */
+        "onPlanned"?: (event: OylMealPlannerCustomEvent<void>) => void;
+        "planner": PlanWriter;
+        "templates": MealTemplatesStore;
+        /**
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * One logged meal: label + meta | inline Delete → Yes/No (native buttons, the shared
@@ -1736,6 +2177,11 @@ declare namespace LocalJSX {
           * The user confirmed deletion of this meal.
          */
         "onRemove"?: (event: OylMealRowCustomEvent<Id>) => void;
+        /**
+          * Display units for water in the meta line.
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     interface OylNav {
         /**
@@ -1765,18 +2211,29 @@ declare namespace LocalJSX {
         "onDismiss"?: (event: OylNoticeHostCustomEvent<void>) => void;
     }
     /**
-     * The day-scoped nutrition screen: `oyl-day-nav` (dots on days with meals), five totals
-     * tiles, the meal composer, the day's meals newest first, and the shared consumables
-     * catalog with a collapsed add form. Same lists and totals as vanilla's screen.
+     * The day-scoped nutrition screen: `oyl-day-nav` (dots on days with meals or planned meals),
+     * five totals tiles, the day's planned meals by slot (planned vs logged calories; "Ate this"
+     * logs every food and completes the plan), "Plan a meal" from the meal library, the meal
+     * composer, the day's meals newest first, and the consumables catalog with an add form.
      */
     interface OylNutrition {
         "consumableProducts"?: ConsumableProductsReader1;
         "consumables": ConsumablesStore;
+        /**
+          * Plans (planned meals live there, and show in the Planner agenda too). Optional: no plan section without it.
+         */
+        "planner"?: MealPlanner;
         "store": NutritionReader;
+        "templates"?: MealTemplatesStore1;
         /**
           * @default 'UTC'
          */
         "tz"?: string;
+        /**
+          * Display/entry units from the profile (water in fl oz when imperial).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The planner composer: a task (title, due, optional repeat) or an appointment (title,
@@ -2013,6 +2470,30 @@ declare namespace LocalJSX {
         "themeState": ThemeState;
     }
     /**
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
+     * workouts), the day's planned workouts (Mark done logs a "Workout" session and completes
+     * the plan with it), "Plan a workout" from the routine library, a day summary
+     * (sessions · minutes), the activity logger, and the day's sessions newest first.
+     */
+    interface OylTraining {
+        "activities": ActivitiesStore1;
+        /**
+          * Plans (planned workouts live there, and show in the Planner agenda too).
+         */
+        "planner": WorkoutPlanner;
+        "routines": RoutinesStore;
+        "store": TrainingReader;
+        /**
+          * @default 'UTC'
+         */
+        "tz"?: string;
+        /**
+          * Display/entry units from the profile (distance in mi when imperial).
+          * @default 'metric'
+         */
+        "units"?: Units;
+    }
+    /**
      * The finance composer: an expense or income with amount (+ currency unless an account is
      * chosen — the account's currency wins), account, category (per direction), date and note.
      * Vanilla's validation order (date, then amount) precedes the domain constructor. The
@@ -2044,12 +2525,79 @@ declare namespace LocalJSX {
          */
         "tz"?: string;
     }
+    /**
+     * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
+     * amount. Each logs a "Water" Consumption carrying only `waterMl`, so it lands in the
+     * day's water tile and in Goals/Insights like any other nutrient.
+     */
+    interface OylWaterLog {
+        /**
+          * The day water is logged on (the screen's shown day, at the current clock time).
+         */
+        "day": DayKey;
+        /**
+          * Water was logged through the store.
+         */
+        "onLogged"?: (event: OylWaterLogCustomEvent<void>) => void;
+        "store": MealWriter1;
+        /**
+          * @default 'metric'
+         */
+        "units"?: Units;
+    }
+    /**
+     * The exercise list of a workout with − / + steppers per field: sets, the per-set target
+     * (reps, seconds or distance), load, and rest. Steps happen in the person's units (5 lb or
+     * 2.5 kg, 0.25 mi or 0.5 km) and are stored in SI. Purely controlled: emits the new list.
+     */
+    interface OylWorkoutEditor {
+        /**
+          * @default []
+         */
+        "exercises"?: readonly Exercise[];
+        /**
+          * detail = the exercise list after a step.
+         */
+        "onExercisesChange"?: (event: OylWorkoutEditorCustomEvent<Exercise[]>) => void;
+        /**
+          * @default 'metric'
+         */
+        "units"?: Units;
+    }
+    /**
+     * "Plan a workout": pick a routine from the library or your own, adjust its exercises
+     * with steppers (and "Apply progression" for the routine's built-in step), then add it to
+     * the shown day as a PlannedWorkout snapshot — or keep the adjusted version as your own
+     * routine. Library entries never change from here.
+     */
+    interface OylWorkoutPlanner {
+        "day": DayKey;
+        /**
+          * A workout was added to the plan.
+         */
+        "onPlanned"?: (event: OylWorkoutPlannerCustomEvent<void>) => void;
+        "planner": PlanWriter1;
+        "routines": RoutinesStore1;
+        /**
+          * @default 'metric'
+         */
+        "units"?: Units;
+    }
 
+    interface OylActivityFormAttributes {
+        "units": Units;
+    }
     interface OylAuthFormAttributes {
         "mode": 'login' | 'register';
     }
+    interface OylConsumableFormAttributes {
+        "units": Units;
+    }
     interface OylDayNavAttributes {
         "announcement": string;
+    }
+    interface OylEntryRowAttributes {
+        "units": Units;
     }
     interface OylFinanceAttributes {
         "tz": string;
@@ -2069,9 +2617,20 @@ declare namespace LocalJSX {
     }
     interface OylJournalAttributes {
         "tz": string;
+        "units": Units;
+    }
+    interface OylLogFormAttributes {
+        "units": Units;
+    }
+    interface OylMealFormAttributes {
+        "units": Units;
+    }
+    interface OylMealPlannerAttributes {
+        "units": Units;
     }
     interface OylMealRowAttributes {
         "label": string;
+        "units": Units;
     }
     interface OylNavAttributes {
         "orientation": 'top' | 'bottom';
@@ -2081,6 +2640,7 @@ declare namespace LocalJSX {
     }
     interface OylNutritionAttributes {
         "tz": string;
+        "units": Units;
     }
     interface OylPlanComposerAttributes {
         "tz": string;
@@ -2104,21 +2664,35 @@ declare namespace LocalJSX {
     interface OylShellAttributes {
         "docked": boolean;
     }
+    interface OylTrainingAttributes {
+        "tz": string;
+        "units": Units;
+    }
     interface OylVaultAttributes {
         "tz": string;
+    }
+    interface OylWaterLogAttributes {
+        "units": Units;
+    }
+    interface OylWorkoutEditorAttributes {
+        "units": Units;
+    }
+    interface OylWorkoutPlannerAttributes {
+        "units": Units;
     }
 
     interface IntrinsicElements {
         "oyl-account-form": OylAccountForm;
         "oyl-account-menu": OylAccountMenu;
+        "oyl-activity-form": Omit<OylActivityForm, keyof OylActivityFormAttributes> & { [K in keyof OylActivityForm & keyof OylActivityFormAttributes]?: OylActivityForm[K] } & { [K in keyof OylActivityForm & keyof OylActivityFormAttributes as `attr:${K}`]?: OylActivityFormAttributes[K] } & { [K in keyof OylActivityForm & keyof OylActivityFormAttributes as `prop:${K}`]?: OylActivityForm[K] };
         "oyl-app": OylApp;
         "oyl-auth-form": Omit<OylAuthForm, keyof OylAuthFormAttributes> & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes]?: OylAuthForm[K] } & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes as `attr:${K}`]?: OylAuthFormAttributes[K] } & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes as `prop:${K}`]?: OylAuthForm[K] };
         "oyl-budget-form": OylBudgetForm;
-        "oyl-consumable-form": OylConsumableForm;
+        "oyl-consumable-form": Omit<OylConsumableForm, keyof OylConsumableFormAttributes> & { [K in keyof OylConsumableForm & keyof OylConsumableFormAttributes]?: OylConsumableForm[K] } & { [K in keyof OylConsumableForm & keyof OylConsumableFormAttributes as `attr:${K}`]?: OylConsumableFormAttributes[K] } & { [K in keyof OylConsumableForm & keyof OylConsumableFormAttributes as `prop:${K}`]?: OylConsumableForm[K] };
         "oyl-contact-form": OylContactForm;
         "oyl-day-nav": Omit<OylDayNav, keyof OylDayNavAttributes> & { [K in keyof OylDayNav & keyof OylDayNavAttributes]?: OylDayNav[K] } & { [K in keyof OylDayNav & keyof OylDayNavAttributes as `attr:${K}`]?: OylDayNavAttributes[K] } & { [K in keyof OylDayNav & keyof OylDayNavAttributes as `prop:${K}`]?: OylDayNav[K] };
         "oyl-document-form": OylDocumentForm;
-        "oyl-entry-row": OylEntryRow;
+        "oyl-entry-row": Omit<OylEntryRow, keyof OylEntryRowAttributes> & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes]?: OylEntryRow[K] } & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes as `attr:${K}`]?: OylEntryRowAttributes[K] } & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes as `prop:${K}`]?: OylEntryRow[K] };
         "oyl-finance": Omit<OylFinance, keyof OylFinanceAttributes> & { [K in keyof OylFinance & keyof OylFinanceAttributes]?: OylFinance[K] } & { [K in keyof OylFinance & keyof OylFinanceAttributes as `attr:${K}`]?: OylFinanceAttributes[K] } & { [K in keyof OylFinance & keyof OylFinanceAttributes as `prop:${K}`]?: OylFinance[K] };
         "oyl-gift-idea-form": OylGiftIdeaForm;
         "oyl-goal-form": OylGoalForm;
@@ -2126,9 +2700,11 @@ declare namespace LocalJSX {
         "oyl-insights": Omit<OylInsights, keyof OylInsightsAttributes> & { [K in keyof OylInsights & keyof OylInsightsAttributes]?: OylInsights[K] } & { [K in keyof OylInsights & keyof OylInsightsAttributes as `attr:${K}`]?: OylInsightsAttributes[K] } & { [K in keyof OylInsights & keyof OylInsightsAttributes as `prop:${K}`]?: OylInsights[K] };
         "oyl-item-row": Omit<OylItemRow, keyof OylItemRowAttributes> & { [K in keyof OylItemRow & keyof OylItemRowAttributes]?: OylItemRow[K] } & { [K in keyof OylItemRow & keyof OylItemRowAttributes as `attr:${K}`]?: OylItemRowAttributes[K] } & { [K in keyof OylItemRow & keyof OylItemRowAttributes as `prop:${K}`]?: OylItemRow[K] } & OneOf<"itemId", OylItemRow["itemId"], OylItemRowAttributes["itemId"]> & OneOf<"label", OylItemRow["label"], OylItemRowAttributes["label"]>;
         "oyl-journal": Omit<OylJournal, keyof OylJournalAttributes> & { [K in keyof OylJournal & keyof OylJournalAttributes]?: OylJournal[K] } & { [K in keyof OylJournal & keyof OylJournalAttributes as `attr:${K}`]?: OylJournalAttributes[K] } & { [K in keyof OylJournal & keyof OylJournalAttributes as `prop:${K}`]?: OylJournal[K] };
-        "oyl-log-form": OylLogForm;
+        "oyl-log-form": Omit<OylLogForm, keyof OylLogFormAttributes> & { [K in keyof OylLogForm & keyof OylLogFormAttributes]?: OylLogForm[K] } & { [K in keyof OylLogForm & keyof OylLogFormAttributes as `attr:${K}`]?: OylLogFormAttributes[K] } & { [K in keyof OylLogForm & keyof OylLogFormAttributes as `prop:${K}`]?: OylLogForm[K] };
         "oyl-login": OylLogin;
-        "oyl-meal-form": OylMealForm;
+        "oyl-meal-form": Omit<OylMealForm, keyof OylMealFormAttributes> & { [K in keyof OylMealForm & keyof OylMealFormAttributes]?: OylMealForm[K] } & { [K in keyof OylMealForm & keyof OylMealFormAttributes as `attr:${K}`]?: OylMealFormAttributes[K] } & { [K in keyof OylMealForm & keyof OylMealFormAttributes as `prop:${K}`]?: OylMealForm[K] };
+        "oyl-meal-items-editor": OylMealItemsEditor;
+        "oyl-meal-planner": Omit<OylMealPlanner, keyof OylMealPlannerAttributes> & { [K in keyof OylMealPlanner & keyof OylMealPlannerAttributes]?: OylMealPlanner[K] } & { [K in keyof OylMealPlanner & keyof OylMealPlannerAttributes as `attr:${K}`]?: OylMealPlannerAttributes[K] } & { [K in keyof OylMealPlanner & keyof OylMealPlannerAttributes as `prop:${K}`]?: OylMealPlanner[K] };
         "oyl-meal-row": Omit<OylMealRow, keyof OylMealRowAttributes> & { [K in keyof OylMealRow & keyof OylMealRowAttributes]?: OylMealRow[K] } & { [K in keyof OylMealRow & keyof OylMealRowAttributes as `attr:${K}`]?: OylMealRowAttributes[K] } & { [K in keyof OylMealRow & keyof OylMealRowAttributes as `prop:${K}`]?: OylMealRow[K] } & OneOf<"label", OylMealRow["label"], OylMealRowAttributes["label"]>;
         "oyl-nav": Omit<OylNav, keyof OylNavAttributes> & { [K in keyof OylNav & keyof OylNavAttributes]?: OylNav[K] } & { [K in keyof OylNav & keyof OylNavAttributes as `attr:${K}`]?: OylNavAttributes[K] } & { [K in keyof OylNav & keyof OylNavAttributes as `prop:${K}`]?: OylNav[K] };
         "oyl-not-found": Omit<OylNotFound, keyof OylNotFoundAttributes> & { [K in keyof OylNotFound & keyof OylNotFoundAttributes]?: OylNotFound[K] } & { [K in keyof OylNotFound & keyof OylNotFoundAttributes as `attr:${K}`]?: OylNotFoundAttributes[K] } & { [K in keyof OylNotFound & keyof OylNotFoundAttributes as `prop:${K}`]?: OylNotFound[K] };
@@ -2147,8 +2723,12 @@ declare namespace LocalJSX {
         "oyl-status": OylStatus;
         "oyl-subscription-form": OylSubscriptionForm;
         "oyl-theme-picker": OylThemePicker;
+        "oyl-training": Omit<OylTraining, keyof OylTrainingAttributes> & { [K in keyof OylTraining & keyof OylTrainingAttributes]?: OylTraining[K] } & { [K in keyof OylTraining & keyof OylTrainingAttributes as `attr:${K}`]?: OylTrainingAttributes[K] } & { [K in keyof OylTraining & keyof OylTrainingAttributes as `prop:${K}`]?: OylTraining[K] };
         "oyl-transaction-form": OylTransactionForm;
         "oyl-vault": Omit<OylVault, keyof OylVaultAttributes> & { [K in keyof OylVault & keyof OylVaultAttributes]?: OylVault[K] } & { [K in keyof OylVault & keyof OylVaultAttributes as `attr:${K}`]?: OylVaultAttributes[K] } & { [K in keyof OylVault & keyof OylVaultAttributes as `prop:${K}`]?: OylVault[K] };
+        "oyl-water-log": Omit<OylWaterLog, keyof OylWaterLogAttributes> & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes]?: OylWaterLog[K] } & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes as `attr:${K}`]?: OylWaterLogAttributes[K] } & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes as `prop:${K}`]?: OylWaterLog[K] };
+        "oyl-workout-editor": Omit<OylWorkoutEditor, keyof OylWorkoutEditorAttributes> & { [K in keyof OylWorkoutEditor & keyof OylWorkoutEditorAttributes]?: OylWorkoutEditor[K] } & { [K in keyof OylWorkoutEditor & keyof OylWorkoutEditorAttributes as `attr:${K}`]?: OylWorkoutEditorAttributes[K] } & { [K in keyof OylWorkoutEditor & keyof OylWorkoutEditorAttributes as `prop:${K}`]?: OylWorkoutEditor[K] };
+        "oyl-workout-planner": Omit<OylWorkoutPlanner, keyof OylWorkoutPlannerAttributes> & { [K in keyof OylWorkoutPlanner & keyof OylWorkoutPlannerAttributes]?: OylWorkoutPlanner[K] } & { [K in keyof OylWorkoutPlanner & keyof OylWorkoutPlannerAttributes as `attr:${K}`]?: OylWorkoutPlannerAttributes[K] } & { [K in keyof OylWorkoutPlanner & keyof OylWorkoutPlannerAttributes as `prop:${K}`]?: OylWorkoutPlanner[K] };
     }
 }
 export { LocalJSX as JSX };
@@ -2163,6 +2743,12 @@ declare module "@stencil/core" {
              * Toolbar account menu: Profile link always; Log out when signed in, Sign in when not.
              */
             "oyl-account-menu": LocalJSX.IntrinsicElements["oyl-account-menu"] & JSXBase.HTMLAttributes<HTMLOylAccountMenuElement>;
+            /**
+             * The activity logger: pick an activity from the catalog (or name a new one, created in
+             * the catalog on submit), minutes, optional distance and note, and a `when` prefilled to
+             * the shown day. Logs one ActivitySession with `minutes`/`km` quantities.
+             */
+            "oyl-activity-form": LocalJSX.IntrinsicElements["oyl-activity-form"] & JSXBase.HTMLAttributes<HTMLOylActivityFormElement>;
             /**
              * The composition root element. Boots the app state (createApp) and renders the shell:
              * notice host, header with theme picker + account menu, nav, router. Owns the ≤640px media
@@ -2269,6 +2855,20 @@ declare module "@stencil/core" {
              */
             "oyl-meal-form": LocalJSX.IntrinsicElements["oyl-meal-form"] & JSXBase.HTMLAttributes<HTMLOylMealFormElement>;
             /**
+             * The foods of a meal, each with − / + servings (½ steps, never below ½), a swap picker
+             * over the consumables catalog and a remove button, plus an "Add food" picker. Purely
+             * controlled: emits the new item list. Native controls with one delegated click handler
+             * and one delegated change handler (rows carry data-index).
+             */
+            "oyl-meal-items-editor": LocalJSX.IntrinsicElements["oyl-meal-items-editor"] & JSXBase.HTMLAttributes<HTMLOylMealItemsEditorElement>;
+            /**
+             * "Plan a meal": pick the meal slot, start from a library meal, one of your own or an empty
+             * plate, adjust servings (½ steps), swap or add foods, then add it to the shown day as a
+             * PlannedMeal snapshot — or keep the adjusted meal as your own. Live totals for the plate.
+             * Library entries never change from here.
+             */
+            "oyl-meal-planner": LocalJSX.IntrinsicElements["oyl-meal-planner"] & JSXBase.HTMLAttributes<HTMLOylMealPlannerElement>;
+            /**
              * One logged meal: label + meta | inline Delete → Yes/No (native buttons, the shared
              * confirm cluster, so the e2e `inlineConfirm` helper applies). The screen resolves the
              * label (catalog name / note / "Meal" + servings) because only it sees the catalog.
@@ -2281,9 +2881,10 @@ declare module "@stencil/core" {
              */
             "oyl-notice-host": LocalJSX.IntrinsicElements["oyl-notice-host"] & JSXBase.HTMLAttributes<HTMLOylNoticeHostElement>;
             /**
-             * The day-scoped nutrition screen: `oyl-day-nav` (dots on days with meals), five totals
-             * tiles, the meal composer, the day's meals newest first, and the shared consumables
-             * catalog with a collapsed add form. Same lists and totals as vanilla's screen.
+             * The day-scoped nutrition screen: `oyl-day-nav` (dots on days with meals or planned meals),
+             * five totals tiles, the day's planned meals by slot (planned vs logged calories; "Ate this"
+             * logs every food and completes the plan), "Plan a meal" from the meal library, the meal
+             * composer, the day's meals newest first, and the consumables catalog with an add form.
              */
             "oyl-nutrition": LocalJSX.IntrinsicElements["oyl-nutrition"] & JSXBase.HTMLAttributes<HTMLOylNutritionElement>;
             /**
@@ -2370,6 +2971,13 @@ declare module "@stencil/core" {
              */
             "oyl-theme-picker": LocalJSX.IntrinsicElements["oyl-theme-picker"] & JSXBase.HTMLAttributes<HTMLOylThemePickerElement>;
             /**
+             * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
+             * workouts), the day's planned workouts (Mark done logs a "Workout" session and completes
+             * the plan with it), "Plan a workout" from the routine library, a day summary
+             * (sessions · minutes), the activity logger, and the day's sessions newest first.
+             */
+            "oyl-training": LocalJSX.IntrinsicElements["oyl-training"] & JSXBase.HTMLAttributes<HTMLOylTrainingElement>;
+            /**
              * The finance composer: an expense or income with amount (+ currency unless an account is
              * chosen — the account's currency wins), account, category (per direction), date and note.
              * Vanilla's validation order (date, then amount) precedes the domain constructor. The
@@ -2384,6 +2992,25 @@ declare module "@stencil/core" {
              * bundle signal so the effect re-computes the feed when it changes.
              */
             "oyl-vault": LocalJSX.IntrinsicElements["oyl-vault"] & JSXBase.HTMLAttributes<HTMLOylVaultElement>;
+            /**
+             * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
+             * amount. Each logs a "Water" Consumption carrying only `waterMl`, so it lands in the
+             * day's water tile and in Goals/Insights like any other nutrient.
+             */
+            "oyl-water-log": LocalJSX.IntrinsicElements["oyl-water-log"] & JSXBase.HTMLAttributes<HTMLOylWaterLogElement>;
+            /**
+             * The exercise list of a workout with − / + steppers per field: sets, the per-set target
+             * (reps, seconds or distance), load, and rest. Steps happen in the person's units (5 lb or
+             * 2.5 kg, 0.25 mi or 0.5 km) and are stored in SI. Purely controlled: emits the new list.
+             */
+            "oyl-workout-editor": LocalJSX.IntrinsicElements["oyl-workout-editor"] & JSXBase.HTMLAttributes<HTMLOylWorkoutEditorElement>;
+            /**
+             * "Plan a workout": pick a routine from the library or your own, adjust its exercises
+             * with steppers (and "Apply progression" for the routine's built-in step), then add it to
+             * the shown day as a PlannedWorkout snapshot — or keep the adjusted version as your own
+             * routine. Library entries never change from here.
+             */
+            "oyl-workout-planner": LocalJSX.IntrinsicElements["oyl-workout-planner"] & JSXBase.HTMLAttributes<HTMLOylWorkoutPlannerElement>;
         }
     }
 }

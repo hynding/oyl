@@ -19,7 +19,7 @@ const h = (jwt?: string) => ({ 'Content-Type': 'application/json', ...(jwt ? { A
 /** Every collection key the aggregate boot read must carry (Strapi REST plural paths). */
 const EXPECTED_KEYS = [
   'notes', 'consumptions', 'transactions', 'measurements', 'activity-sessions',
-  'accounts', 'budgets', 'goals',
+  'accounts', 'budgets', 'goals', 'plans', 'profiles',
   'activities', 'consumables', 'consumable-products',
 ]
 

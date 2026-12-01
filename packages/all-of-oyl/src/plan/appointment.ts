@@ -37,8 +37,10 @@ export class Appointment extends Plan {
     }
     super('appointment', { ...base, due: resolvedDue })
     if (durationMinutes !== undefined) {
-      if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) {
-        throw new DomainError('INVALID_QUANTITY', `durationMinutes must be positive, got ${durationMinutes}`)
+      // Whole minutes: the server stores an integer column (a fraction would be rejected by
+      // Postgres and wedge the outbox, or silently rounded by MySQL).
+      if (!Number.isInteger(durationMinutes) || durationMinutes <= 0) {
+        throw new DomainError('INVALID_QUANTITY', `durationMinutes must be a positive whole number, got ${durationMinutes}`)
       }
       this.durationMinutes = durationMinutes
     }

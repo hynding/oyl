@@ -114,6 +114,43 @@ export interface AdminApiTokenPermission extends Struct.CollectionTypeSchema {
   }
 }
 
+export interface AdminAuditLog extends Struct.CollectionTypeSchema {
+  collectionName: "strapi_audit_logs"
+  info: {
+    displayName: "Audit Log"
+    pluralName: "audit-logs"
+    singularName: "audit-log"
+  }
+  options: {
+    draftAndPublish: false
+    timestamps: false
+  }
+  pluginOptions: {
+    "content-manager": {
+      visible: false
+    }
+    "content-type-builder": {
+      visible: false
+    }
+  }
+  attributes: {
+    action: Schema.Attribute.String & Schema.Attribute.Required
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    date: Schema.Attribute.DateTime & Schema.Attribute.Required
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<"oneToMany", "admin::audit-log"> &
+      Schema.Attribute.Private
+    payload: Schema.Attribute.JSON
+    publishedAt: Schema.Attribute.DateTime
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    user: Schema.Attribute.Relation<"oneToOne", "admin::user">
+  }
+}
+
 export interface AdminPermission extends Struct.CollectionTypeSchema {
   collectionName: "admin_permissions"
   info: {
@@ -803,6 +840,52 @@ export interface ApiGoogleAccountGoogleAccount
   }
 }
 
+export interface ApiMealTemplateMealTemplate
+  extends Struct.CollectionTypeSchema {
+  collectionName: "meal_templates"
+  info: {
+    description: "Library of planned meals: consumables with servings. Public rows are the shared library (admins author them); private rows are a person's own."
+    displayName: "Meal template"
+    pluralName: "meal-templates"
+    singularName: "meal-template"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    creator: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    items: Schema.Attribute.JSON & Schema.Attribute.Required
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::meal-template.meal-template"
+    > &
+      Schema.Attribute.Private
+    mealType: Schema.Attribute.Enumeration<
+      ["breakfast", "lunch", "dinner", "snack"]
+    > &
+      Schema.Attribute.DefaultTo<"lunch">
+    name: Schema.Attribute.String & Schema.Attribute.Required
+    notes: Schema.Attribute.Text
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    slug: Schema.Attribute.String & Schema.Attribute.Required
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    visibility: Schema.Attribute.Enumeration<["private", "public"]> &
+      Schema.Attribute.DefaultTo<"private">
+  }
+}
+
 export interface ApiMeasurementMeasurement extends Struct.CollectionTypeSchema {
   collectionName: "measurements"
   info: {
@@ -876,6 +959,98 @@ export interface ApiNoteNote extends Struct.CollectionTypeSchema {
   }
 }
 
+export interface ApiPlanPlan extends Struct.CollectionTypeSchema {
+  collectionName: "plans"
+  info: {
+    displayName: "Plan"
+    pluralName: "plans"
+    singularName: "plan"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    cadence: Schema.Attribute.JSON
+    completedOn: Schema.Attribute.String
+    consumableId: Schema.Attribute.String
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    details: Schema.Attribute.JSON
+    due: Schema.Attribute.String
+    durationMinutes: Schema.Attribute.Integer
+    fulfilledBy: Schema.Attribute.JSON
+    kind: Schema.Attribute.Enumeration<
+      ["task", "appointment", "planned-meal", "planned-workout"]
+    > &
+      Schema.Attribute.Required
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<"oneToMany", "api::plan.plan"> &
+      Schema.Attribute.Private
+    owner: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    possessionId: Schema.Attribute.String
+    projectId: Schema.Attribute.String
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    servings: Schema.Attribute.Float
+    startsAt: Schema.Attribute.DateTime
+    status: Schema.Attribute.Enumeration<["open", "done", "canceled"]> &
+      Schema.Attribute.DefaultTo<"open">
+    title: Schema.Attribute.String & Schema.Attribute.Required
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+  }
+}
+
+export interface ApiProfileProfile extends Struct.CollectionTypeSchema {
+  collectionName: "profiles"
+  info: {
+    displayName: "Profile"
+    pluralName: "profiles"
+    singularName: "profile"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    birthday: Schema.Attribute.String
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    defaultCurrency: Schema.Attribute.String & Schema.Attribute.Required
+    displayName: Schema.Attribute.String & Schema.Attribute.Required
+    gender: Schema.Attribute.String
+    heightCm: Schema.Attribute.Float
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::profile.profile"
+    > &
+      Schema.Attribute.Private
+    location: Schema.Attribute.String
+    owner: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    timezone: Schema.Attribute.String & Schema.Attribute.Required
+    units: Schema.Attribute.Enumeration<["metric", "imperial"]>
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    weightKg: Schema.Attribute.Float
+  }
+}
+
 export interface ApiTransactionTransaction extends Struct.CollectionTypeSchema {
   collectionName: "transactions"
   info: {
@@ -916,6 +1091,52 @@ export interface ApiTransactionTransaction extends Struct.CollectionTypeSchema {
   }
 }
 
+export interface ApiWorkoutRoutineWorkoutRoutine
+  extends Struct.CollectionTypeSchema {
+  collectionName: "workout_routines"
+  info: {
+    description: "Library of workout routines. Public rows are the shared library (admins author them); private rows are a person's own copies."
+    displayName: "Workout routine"
+    pluralName: "workout-routines"
+    singularName: "workout-routine"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    category: Schema.Attribute.Enumeration<
+      ["strength", "cardio", "mobility", "hiit", "other"]
+    > &
+      Schema.Attribute.DefaultTo<"other">
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    creator: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    description: Schema.Attribute.Text
+    exercises: Schema.Attribute.JSON & Schema.Attribute.Required
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::workout-routine.workout-routine"
+    > &
+      Schema.Attribute.Private
+    name: Schema.Attribute.String & Schema.Attribute.Required
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    slug: Schema.Attribute.String & Schema.Attribute.Required
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    visibility: Schema.Attribute.Enumeration<["private", "public"]> &
+      Schema.Attribute.DefaultTo<"private">
+  }
+}
+
 export interface PluginContentReleasesRelease
   extends Struct.CollectionTypeSchema {
   collectionName: "strapi_releases"
@@ -943,6 +1164,9 @@ export interface PluginContentReleasesRelease
     createdAt: Schema.Attribute.DateTime
     createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
       Schema.Attribute.Private
+    failureReason: Schema.Attribute.Enumeration<
+      ["missed_schedule", "failed_before_upgrade"]
+    >
     locale: Schema.Attribute.String & Schema.Attribute.Private
     localizations: Schema.Attribute.Relation<
       "oneToMany",
@@ -951,13 +1175,21 @@ export interface PluginContentReleasesRelease
       Schema.Attribute.Private
     name: Schema.Attribute.String & Schema.Attribute.Required
     publishedAt: Schema.Attribute.DateTime
+    releaseCondition: Schema.Attribute.Enumeration<
+      ["all_or_nothing", "allow_partial"]
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<"all_or_nothing">
     releasedAt: Schema.Attribute.DateTime
     scheduledAt: Schema.Attribute.DateTime
     status: Schema.Attribute.Enumeration<
-      ["ready", "blocked", "failed", "done", "empty"]
+      ["ready", "blocked", "failed", "done", "partial", "empty"]
     > &
       Schema.Attribute.Required
     timezone: Schema.Attribute.String
+    totalPublishedEntries: Schema.Attribute.Integer
+    totalSkippedEntries: Schema.Attribute.Integer
+    totalUnpublishedEntries: Schema.Attribute.Integer
     updatedAt: Schema.Attribute.DateTime
     updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
       Schema.Attribute.Private
@@ -996,7 +1228,19 @@ export interface PluginContentReleasesReleaseAction
       "plugin::content-releases.release-action"
     > &
       Schema.Attribute.Private
+    outcome: Schema.Attribute.Enumeration<
+      [
+        "published",
+        "unpublished",
+        "skipped_invalid",
+        "skipped_not_approved",
+        "skipped_error",
+        "skipped_held",
+        "skipped_missed",
+      ]
+    >
     publishedAt: Schema.Attribute.DateTime
+    reason: Schema.Attribute.JSON
     release: Schema.Attribute.Relation<
       "manyToOne",
       "plugin::content-releases.release"
@@ -1421,6 +1665,7 @@ declare module "@strapi/strapi" {
     export interface ContentTypeSchemas {
       "admin::api-token": AdminApiToken
       "admin::api-token-permission": AdminApiTokenPermission
+      "admin::audit-log": AdminAuditLog
       "admin::permission": AdminPermission
       "admin::role": AdminRole
       "admin::session": AdminSession
@@ -1436,9 +1681,13 @@ declare module "@strapi/strapi" {
       "api::consumption.consumption": ApiConsumptionConsumption
       "api::goal.goal": ApiGoalGoal
       "api::google-account.google-account": ApiGoogleAccountGoogleAccount
+      "api::meal-template.meal-template": ApiMealTemplateMealTemplate
       "api::measurement.measurement": ApiMeasurementMeasurement
       "api::note.note": ApiNoteNote
+      "api::plan.plan": ApiPlanPlan
+      "api::profile.profile": ApiProfileProfile
       "api::transaction.transaction": ApiTransactionTransaction
+      "api::workout-routine.workout-routine": ApiWorkoutRoutineWorkoutRoutine
       "plugin::content-releases.release": PluginContentReleasesRelease
       "plugin::content-releases.release-action": PluginContentReleasesReleaseAction
       "plugin::i18n.locale": PluginI18NLocale

@@ -38,12 +38,16 @@ describe('oyl-profile-form', () => {
     expect(field(text.root, 'weight')!.hint).toBe('kg')
   })
 
-  it('units flip the hints without converting; gender Other reveals and hides the self-describe field', async () => {
-    const { root, waitForChanges } = await render(<oyl-profile-form value={{ units: 'metric', weightKg: 81.5 }} zones={ZONES} />)
+  it('units flip the hints and convert the shown weight/height (an untouched value keeps its meaning); gender Other reveals and hides the self-describe field', async () => {
+    const { root, waitForChanges } = await render(<oyl-profile-form value={{ units: 'metric', weightKg: 81.5, heightCm: 180 }} zones={ZONES} />)
     pick(root, 'units', 'imperial')
     await waitForChanges()
     expect(field(root, 'weight')!.hint).toBe('lb')
     expect(field(root, 'height')!.hint).toBe('in')
+    expect(field(root, 'weight')!.value).toBe('179.7')
+    expect(field(root, 'height')!.value).toBe('70.9')
+    pick(root, 'units', 'metric')
+    await waitForChanges()
     expect(field(root, 'weight')!.value).toBe('81.5')
     pick(root, 'gender', '__other__')
     await waitForChanges()
@@ -76,6 +80,19 @@ describe('oyl-profile-form', () => {
     submit(root)
     await flush(); await waitForChanges()
     expect(saved).toHaveBeenLastCalledWith({ timezone: 'UTC', units: 'imperial', birthday: '1990-06-15', weightKg: 81.6, heightCm: 177.8, gender: 'agender' })
+  })
+
+  it('a cleared field is sent as cleared (present but undefined), not left out', async () => {
+    const { root, waitForChanges } = await render(<oyl-profile-form value={{ timezone: 'UTC', weightKg: 80, location: 'Here' }} zones={ZONES} />)
+    const saved = vi.fn()
+    root.addEventListener('save', (e) => saved((e as CustomEvent).detail))
+    field(root, 'weight')!.value = ''
+    field(root, 'location')!.value = ''
+    submit(root)
+    await flush(); await waitForChanges()
+    const patch = saved.mock.calls[0][0]
+    expect('weightKg' in patch && patch.weightKg === undefined).toBe(true)
+    expect('location' in patch && patch.location === undefined).toBe(true)
   })
 
   it('a new value re-seeds (custom gender and another unlisted zone included); the same value leaves typing alone', async () => {

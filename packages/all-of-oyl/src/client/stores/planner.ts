@@ -16,9 +16,10 @@ export function createPlannerStore(plansRepo: PlansRepo) {
   let n = 0
   const revision = signal(0)
 
-  async function hydrate() {
+  /** Bootstrap-payload lists skip the repo read. */
+  async function hydrate(preloaded?: readonly Plan[]) {
     const fresh = new Planner()
-    for (const p of await plansRepo.list()) fresh.add(p)
+    for (const p of preloaded ?? (await plansRepo.list())) fresh.add(p)
     planner = fresh
     revision.set((n += 1))
   }
@@ -41,12 +42,13 @@ export function createPlannerStore(plansRepo: PlansRepo) {
     },
 
     /**
-     * Complete a plan; recurring tasks respawn a successor (domain). The completed plan
+     * Complete a plan (optionally fulfilled by an entry — a logged session or meal);
+     * recurring tasks respawn a successor (domain). The completed plan
      * and any successor are persisted ATOMICALLY via saveMany (both or neither). On a save
      * failure we re-hydrate (rollback to the persisted truth) and rethrow.
      */
-    async complete(id: Id, on: DayKey): Promise<Task | undefined> {
-      const successor = planner.complete(id, on)
+    async complete(id: Id, on: DayKey, entryId?: Id): Promise<Task | undefined> {
+      const successor = planner.complete(id, on, entryId)
       const completed = planner.get(id)
       const batch: Plan[] = []
       if (completed) batch.push(completed)

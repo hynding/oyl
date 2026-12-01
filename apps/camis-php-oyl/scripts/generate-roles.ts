@@ -51,9 +51,17 @@ const kebab = (s: string): string =>
   s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()
 const camel = (s: string): string =>
   s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
+/**
+ * REST paths whose client collection is named differently. The client's `users` (the
+ * profile) lives at /profiles, because Strapi's own /users belongs to users-permissions.
+ * Mirrors PATH_BY_COLLECTION in all-of-oyl's client/storage/bootstrap.ts.
+ */
+const KINDS_KEY_BY_PATH: Readonly<Record<string, string>> = { profiles: "users" }
 /** IR type → KINDS key: `ActivitySessions` → `activity-sessions` → `activitySessions`. */
-export const kindsKey = (ct: ContentType): string =>
-  camel(kebab(ct.names?.plural ?? `${ct.name}s`))
+export const kindsKey = (ct: ContentType): string => {
+  const path = kebab(ct.names?.plural ?? `${ct.name}s`)
+  return KINDS_KEY_BY_PATH[path] ?? camel(path)
+}
 /** IR type → REST plural path a client/route keys by: `ActivitySessions` → `activity-sessions`. */
 export const restPath = (ct: ContentType): string =>
   kebab(ct.names?.plural ?? `${ct.name}s`)
