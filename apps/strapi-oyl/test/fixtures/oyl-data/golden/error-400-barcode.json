@@ -1,0 +1,9 @@
+{
+  "data": null,
+  "error": {
+    "status": 400,
+    "name": "BadRequestError",
+    "message": "code must be 8–14 digits",
+    "details": {}
+  }
+}

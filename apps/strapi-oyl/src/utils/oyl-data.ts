@@ -1,3 +1,4 @@
+/// <reference path="./better-sqlite3.d.ts" />
 import Database from 'better-sqlite3'
 
 /**

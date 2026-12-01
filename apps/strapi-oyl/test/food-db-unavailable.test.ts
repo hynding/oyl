@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { boot } from './boot'
 import { registerUser } from './helpers'
+import { golden } from './golden'
 
 /** No food database: Strapi still boots, status says unavailable (never why), data endpoints 503. */
 let baseUrl: string
@@ -23,7 +24,9 @@ describe('food-db with no database', () => {
   it('status is 200 { available: false } — with or without a token, no reason leaked', async () => {
     for (const res of [await fetch(`${baseUrl}/food-db/status`), await authed('status')]) {
       expect(res.status).toBe(200)
-      expect(await res.json()).toEqual({ data: { available: false } })
+      const body = await res.json()
+      expect(body).toEqual({ data: { available: false } })
+      golden('status-unavailable', body)
     }
   })
 
@@ -34,6 +37,7 @@ describe('food-db with no database', () => {
     expect(body.data).toBeNull()
     expect(body.error).toMatchObject({ status: 503 })
     expect(JSON.stringify(body)).not.toContain('nonexistent')
+    golden('error-503', body)
   })
 
   it('still validates params first (a bad request is 400 either way)', async () => {

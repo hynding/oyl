@@ -355,15 +355,25 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `apps/camis-php-oyl/overlay/app/Support/OylData.php` (open, schema check, `toMatchExpression`, queries; the SQL is copied from `oyl-data.ts` with the same order and weights), `apps/camis-php-oyl/overlay/app/Http/Controllers/Api/FoodDbController.php`, `apps/camis-php-oyl/overlay/routes/api-custom.php`, `apps/camis-php-oyl/overlay/config/oyl.php` (add `'data_sqlite' => env('OYL_DATA_SQLITE')`; Task 0 confirmed the overlay config is mirrored and cached), `apps/camis-php-oyl/scripts/dev.mjs` (default `OYL_DATA_SQLITE`), `apps/camis-php-oyl/.env.example`, `apps/camis-php-oyl/test/overlay.test.ts`
 
-- [ ] **Step 1: failing overlay tests.**
+- [x] **Step 1: failing overlay tests.**
   - The new files pass `php -l`.
   - `api-custom.php` registers the four paths, with `status` outside `StrapiJwtGuard` and the rest inside. (`OylSerializeUpserts` is pushed onto the whole `api` group; it only locks record `PUT`s, so these `GET`s pass straight through.)
   - `OylData::SUPPORTED_SCHEMA` matches `release.env`.
   - When the generated app is present, the existing composer-autoload skip pattern applies, and a PHP-side smoke call on the fixture DB returns the same JSON as the Strapi test's golden file (`apps/strapi-oyl/test/fixtures/oyl-data/golden/*.json`, written in Task 4 Step 1 and now shared).
-- [ ] **Step 2: implement.**
+- [x] **Step 2: implement.**
   - Unavailable means `available:false` and `abort(503)`; the routes sit inside the StrapiErrors group, so the response carries the Strapi envelope.
   - Return floats as JSON numbers.
-- [ ] **Step 3: gate + commit.** `pnpm php-app build && pnpm php-app test`. Commit as `feat(camis-php-oyl): /food-db endpoints over the oyl-data SQLite`.
+- [x] **Step 3: gate + commit.** `pnpm php-app build && pnpm php-app test`. Commit as `feat(camis-php-oyl): /food-db endpoints over the oyl-data SQLite`.
+
+  Done 2026-12-01. **How it ended up differing from the plan:**
+  - The contract is pure PHP. `App\Support\OylData` holds the queries; `App\Support\OylFoodDb` builds the status, headers and Strapi-shaped body, and opens the database lazily, so a bad request never touches it. `FoodDbController` only adapts to Laravel.
+  - The tests run with `php` alone, no Laravel app needed. They live in `test/food-db.test.ts` rather than `overlay.test.ts`.
+  - **Errors aren't `abort()`.** The generated StrapiErrors renderer names a 400 or 503 `HttpError` and drops `data`/`details`, so OylFoodDb builds Strapi's exact envelope itself.
+  - **More goldens.** strapi-oyl now also goldens `status`, `status-unavailable`, `error-400-q`, `error-400-barcode`, `error-404-food` and `error-503`, 10 in all, via `test/golden.ts`. The PHP test fails if any golden lacks a PHP case.
+  - **Parity beyond the goldens.** The test imports strapi-oyl's `oyl-data.ts` and compares answers case by case: `toMatchExpression` (including NFKC full-width and Roman-numeral input), `parseSearchParams` values and messages, 20 searches across filters, pages and barcodes, every fixture food and barcode, and `open` on bad files. strapi-oyl's `src/utils/better-sqlite3.d.ts` lets camis's strict `tsc` follow that import.
+  - **Warning throttle.** PHP re-opens the file every request, so the "unavailable" warning is throttled with `Cache::add` to once per reason per hour.
+  - **PDO constants.** It uses `Pdo\Sqlite::ATTR_OPEN_FLAGS`/`OPEN_READONLY` when that class exists (PHP 8.4+; local is 8.5) and falls back to the `PDO::SQLITE_*` spellings on DreamHost's 8.3.
+  - **Live check.** The rebuilt app, served with `artisan serve` on a Strapi-schema DB, matches 8 goldens. The guard returns 401 without a JWT, and with no DB it returns 503 with one log line. Symfony writes `Cache-Control: max-age=300, private`, the same directives in a different order.
 
 ## Task 6: `sourceId` / `sourceRelease` on the catalog types
 

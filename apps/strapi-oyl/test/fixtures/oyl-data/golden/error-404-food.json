@@ -1,0 +1,9 @@
+{
+  "data": null,
+  "error": {
+    "status": 404,
+    "name": "NotFoundError",
+    "message": "Food not found",
+    "details": {}
+  }
+}
