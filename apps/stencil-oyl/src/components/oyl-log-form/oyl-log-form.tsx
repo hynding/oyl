@@ -72,7 +72,8 @@ export class OylLogForm {
       } else {
         const metric = this.metric === 'custom' ? this.value('ui-field[name="custom"]') : this.metric
         const typed = Number(this.value('ui-field[name="value"]'))
-        const dim = metricDimension(metric)
+        // Only the picked metrics convert (their label says the unit); a typed custom key is stored as typed.
+        const dim = this.metric === 'custom' ? undefined : metricDimension(metric)
         entry = new Measurement({ occurredAt, metric, value: dim ? fromEntry(typed, dim, this.units) : typed })
       }
       await this.store.add(entry)

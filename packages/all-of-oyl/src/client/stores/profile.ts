@@ -45,6 +45,11 @@ export function createProfileStore(repos: { users: Repository<User> }, storage: 
   }
 
   async function save(patch: ProfilePatch) {
+    // No profile in hand (first boot offline, or a snapshot cleared by a sign-out): read the
+    // server's first. Building from defaults would replace the person's existing profile
+    // (the server keeps one per owner) and wipe every field this patch doesn't carry.
+    // A failed read fails the save rather than risk that.
+    if (profile.get() === null) await load()
     const cur = profile.get()
     const pick = (k: keyof ProfilePatch, fallback: any) =>
       k in patch ? patch[k] : (cur ? (cur as any)[k] : fallback)

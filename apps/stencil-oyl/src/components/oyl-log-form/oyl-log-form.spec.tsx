@@ -73,6 +73,22 @@ describe('oyl-log-form', () => {
     expect(entry.value).toBeCloseTo(81.6466, 3)
   })
 
+  it('imperial: a typed custom key is stored as typed (its label names no unit)', async () => {
+    const s = store()
+    const { root, waitForChanges } = await render(<oyl-log-form store={s} day={day} units="imperial" />)
+    click(segOption(root, 'measurement'))
+    await waitForChanges()
+    const sel = q(root, 'select[name="metric"]') as HTMLSelectElement
+    sel.value = 'custom'
+    { const ev = sel.ownerDocument.createEvent('Event'); ev.initEvent('change', true, false); sel.dispatchEvent(ev) }
+    await waitForChanges()
+    field(root, 'custom').value = 'body.weight_kg'
+    field(root, 'value').value = '180'
+    submit(root)
+    await flush(); await waitForChanges()
+    expect((s.add.mock.calls[0][0] as any).value).toBe(180)
+  })
+
   it('submits a measurement from the select or the custom key', async () => {
     const s = store()
     const { root, waitForChanges } = await render(<oyl-log-form store={s} day={day} />)

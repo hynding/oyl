@@ -1,6 +1,6 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
 import type { ProfilePatch } from '@oyl/all-of-oyl/client'
-import { GENDER_OPTIONS, OTHER, UNIT_OPTIONS, readPatch, seedFrom, timezoneOptions, type FormSeed, type Units } from '../../profile/format.js'
+import { CM_PER_IN, GENDER_OPTIONS, KG_PER_LB, OTHER, UNIT_OPTIONS, readPatch, round1, seedFrom, timezoneOptions, type FormSeed, type Units } from '../../profile/format.js'
 
 function systemZones(): readonly string[] | null {
   const intl = Intl as unknown as { supportedValuesOf?: (k: string) => string[] }
@@ -48,7 +48,19 @@ export class OylProfileForm {
   }
 
   private onTimezone = (e: CustomEvent<{ value: string }>) => { e.stopPropagation(); this.timezone = e.detail.value }
-  private onUnits = (e: CustomEvent<{ value: string }>) => { e.stopPropagation(); this.units = e.detail.value as Units }
+  private onUnits = (e: CustomEvent<{ value: string }>) => {
+    e.stopPropagation()
+    const next = e.detail.value as Units
+    if (next === this.units) return
+    // The typed/seeded weight and height follow the switch (80 kg → 176.4 lb), so saving an
+    // untouched value never reinterprets it in the new unit.
+    for (const [name, factor] of [['weight', KG_PER_LB], ['height', CM_PER_IN]] as const) {
+      const f = this.field(name)
+      const n = Number(f?.value ?? '')
+      if (f && f.value.trim() !== '' && Number.isFinite(n)) f.value = String(round1(next === 'imperial' ? n / factor : n * factor))
+    }
+    this.units = next
+  }
   private onGender = (e: CustomEvent<{ value: string }>) => { e.stopPropagation(); this.gender = e.detail.value }
 
   private onSubmit = (ev: Event) => {
