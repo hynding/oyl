@@ -47,17 +47,20 @@ class WorkoutRoutineApiController extends Generated
     public function update(Request $request, string $key): JsonResponse
     {
         $this->normalize($request);
-        if ($this->isAdmin($request)) {
-            $library = $this->libraryRowOfAnother($request, $key);
-            if ($library !== null) {
-                $columns = WorkoutRoutineSerializer::fromWire((array) $request->input('data', []))['columns'];
-                unset($columns['record_id']);
-                $library->fill($columns);
-                $library->description = $columns['description'] ?? null;
-                $library->save();
+        $library = $this->libraryRowOfAnother($request, $key);
+        if ($library !== null && ! $this->isAdmin($request)) {
+            // Strapi parity: a PUT never reaches another creator's row — 404, not the generated
+            // 403 (which the client reads as an expired session and logs the person out).
+            abort(404);
+        }
+        if ($library !== null) {
+            $columns = WorkoutRoutineSerializer::fromWire((array) $request->input('data', []))['columns'];
+            unset($columns['record_id']);
+            $library->fill($columns);
+            $library->description = $columns['description'] ?? null;
+            $library->save();
 
-                return parent::show($request, $key);
-            }
+            return parent::show($request, $key);
         }
         $response = parent::update($request, $key);
         if (($request->input('data.description')) !== null || $response->getStatusCode() >= 300) {
@@ -71,6 +74,16 @@ class WorkoutRoutineApiController extends Generated
         $m->save();
 
         return parent::show($request, $key);
+    }
+
+    public function destroy(Request $request, string $key): JsonResponse
+    {
+        // Only the creator deletes; someone else's library row is "not found" (Strapi parity).
+        if ($this->libraryRowOfAnother($request, $key) !== null) {
+            abort(404);
+        }
+
+        return parent::destroy($request, $key);
     }
 
     /** A public row under this key that the caller did not create (null otherwise). */

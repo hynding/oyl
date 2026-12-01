@@ -21,6 +21,8 @@ describe('WorkoutRoutine', () => {
 
   it('rejects an empty routine, an unknown category, a bad slug and malformed exercises', () => {
     expect(code(() => new WorkoutRoutine({ name: 'x', slug: 'x', exercises: [] }))).toBe('INVALID_QUANTITY')
+    expect(code(() => new WorkoutRoutine({ name: 'x'.repeat(121), slug: 'x', exercises }))).toBe('INVALID_QUANTITY')
+    expect(code(() => new WorkoutRoutine({ name: 'x', slug: 'x'.repeat(121), exercises }))).toBe('INVALID_QUANTITY')
     expect(code(() => new WorkoutRoutine({ name: 'x', slug: 'x', category: 'yoga' as never, exercises }))).toBe('MALFORMED_JSON')
     expect(code(() => new WorkoutRoutine({ name: 'x', slug: 'Not A Slug', exercises }))).toBeDefined()
     expect(code(() => WorkoutRoutine.fromJSON({ id: 'nope', name: 'x', slug: 'x', exercises }))).toBe('MALFORMED_JSON')

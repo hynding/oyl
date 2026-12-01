@@ -7,6 +7,8 @@ import {
   createCatalogClient,
   alwaysOnline,
   strapiRowToShape,
+  withQueuedWrites,
+  KINDS,
 } from '../../index.js'
 import type { ApiClient, BootstrapPayload, CollectionName, CatalogClient, Connectivity, Repository, WriteOutbox } from '../../index.js'
 import type { StorageLike } from '../ports.js'
@@ -272,8 +274,9 @@ function noopApi(): ApiClient {
  * lists keyed by CollectionName. Rows decode exactly like the per-collection read paths:
  * `strapiRowToShape` normalization + per-kind injection for Entry-derived collections.
  * Collections absent from the payload decode to [] so stores and counts read uniformly.
+ * With the outbox, catalog lists keep their still-queued writes (as `CatalogClient.list` does).
  */
-export function decodeBootstrap(payload: BootstrapPayload): Record<CollectionName, any[]> {
+export function decodeBootstrap(payload: BootstrapPayload, outbox?: WriteOutbox): Record<CollectionName, any[]> {
   const out = {} as Record<CollectionName, any[]>
   for (const name of Object.keys(COLLECTIONS) as CollectionName[]) {
     const rows = payload[PATH_BY_COLLECTION[name]]
@@ -283,6 +286,7 @@ export function decodeBootstrap(payload: BootstrapPayload): Record<CollectionNam
           strapiRowToShape(row, rowKind !== undefined ? { kind: rowKind } : undefined),
         ))
       : []
+    if (outbox && KINDS[name] === 'catalog') out[name] = withQueuedWrites(out[name], PATH_BY_COLLECTION[name], COLLECTIONS[name] as any, outbox)
   }
   return out
 }
