@@ -1,6 +1,7 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
-import { Note, Measurement, type DayKey, type Entry } from '@oyl/all-of-oyl'
-import { METRICS, TAG_RE, parseTags } from '../../journal/format.js'
+import { Note, Measurement, type DayKey, type Entry, type Units } from '@oyl/all-of-oyl'
+import { fromEntry, unitLabel } from '@oyl/all-of-oyl/format'
+import { METRICS, TAG_RE, metricDimension, parseTags } from '../../journal/format.js'
 
 export interface JournalWriter {
   add(entry: Entry): Promise<unknown>
@@ -20,6 +21,8 @@ export class OylLogForm {
   @Prop() store!: JournalWriter
   /** The day the entry defaults to (the screen's shown day). */
   @Prop() day!: DayKey
+  /** Display/entry units; storage stays SI (a weight typed in lb is saved in kg). */
+  @Prop() units: Units = 'metric'
 
   /** An entry was added through the store. */
   @Event() logged!: EventEmitter<void>
@@ -68,7 +71,9 @@ export class OylLogForm {
         entry = new Note({ occurredAt, text: this.value('ui-textarea[name="text"]'), tags: parseTags(this.value('ui-field[name="tags"]')) })
       } else {
         const metric = this.metric === 'custom' ? this.value('ui-field[name="custom"]') : this.metric
-        entry = new Measurement({ occurredAt, metric, value: Number(this.value('ui-field[name="value"]')) })
+        const typed = Number(this.value('ui-field[name="value"]'))
+        const dim = metricDimension(metric)
+        entry = new Measurement({ occurredAt, metric, value: dim ? fromEntry(typed, dim, this.units) : typed })
       }
       await this.store.add(entry)
       this.reset()
@@ -84,6 +89,12 @@ export class OylLogForm {
     for (const el of sr.querySelectorAll<HTMLElement & { value: string }>('ui-textarea, ui-field:not([name="when"])')) el.value = ''
     this.tags = []
     this.syncWhen()
+  }
+
+  /** "Value (lb)" for a convertible metric, plain "Value" otherwise. */
+  private valueLabel(): string {
+    const dim = metricDimension(this.metric)
+    return dim ? `Value (${unitLabel(dim, this.units)})` : 'Value'
   }
 
   render() {
@@ -128,7 +139,7 @@ export class OylLogForm {
                     {METRICS.map((m) => <option value={m} selected={m === this.metric}>{m === 'custom' ? 'custom.…' : m}</option>)}
                   </select>
                 </label>
-                <ui-field name="value" label="Value" type="number" error={this.fieldError === 'value' ? this.error : undefined} />
+                <ui-field name="value" label={this.valueLabel()} type="number" error={this.fieldError === 'value' ? this.error : undefined} />
               </div>
               {this.metric === 'custom' && <ui-field name="custom" label="Custom metric key" hint="custom.your_metric" />}
             </div>

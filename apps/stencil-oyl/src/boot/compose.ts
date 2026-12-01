@@ -58,7 +58,9 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   const ports = browserDataPorts(deps.globals ?? (win as unknown as GlobalLike))
   const { repos, outbox, flush } = makeRepositories(storage, { api, connectivity, newId: ports.newId })
   const profileStore = createProfileStore(repos, storage)
-  await profileStore.load()
+  // The profile is server-backed (/profiles): only signed-in boots can read it, and a failed
+  // read must not block boot (the tz falls back to the browser's; it is re-read after refresh).
+  if (authState.session.get()) await profileStore.load().catch(() => {})
   const browserTz = defaultTimezone()
   const tz = resolveTimezone(profileStore.profile.get(), browserTz)
   // refresh() boots from ONE GET /bootstrap (all collections in a single round trip);

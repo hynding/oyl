@@ -52,15 +52,15 @@ const remoteSignedOut = () => memoryStorage({ [STORAGE_MODE_KEY]: 'remote', [API
 const remoteSignedIn = () =>
   memoryStorage({ [STORAGE_MODE_KEY]: 'remote', [API_BASE_URL_KEY]: API, [AUTH_KEY]: JSON.stringify({ token: 't', user: { id: 1, username: 'u', email: 'u@x' } }) })
 
-/** A fetch that answers the boot's requests: /access, /bootstrap (empty), /users (profile list), /google/config. */
-function apiFetch(log: string[], bootstrap: Record<string, unknown[]> = {}, { admin = true } = {}): typeof fetch {
+/** A fetch that answers the boot's requests: /access, /bootstrap (empty), /profiles (profile list), /google/config. */
+function apiFetch(log: string[], bootstrap: Record<string, unknown[]> = {}, { admin = true, profiles = [] as unknown[] } = {}): typeof fetch {
   return (async (input: RequestInfo | URL) => {
     const url = String(input)
     log.push(url.replace(API, ''))
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
     if (url.endsWith('/access')) return json({ admin })
     if (url.endsWith('/bootstrap')) return json({ data: bootstrap })
-    if (url.includes('/users')) return json({ data: [], meta: {} })
+    if (url.includes('/profiles')) return json({ data: profiles, meta: {} })
     if (url.includes('/google/config')) return json({ data: { configured: false } })
     return json({ data: [], meta: {} })
   }) as typeof fetch
@@ -75,6 +75,22 @@ describe('createApp boot order', () => {
     expect(calls).toContain('replace:/login')
     expect(calls.some((c) => c.startsWith('push:'))).toBe(false)
     expect(log.filter((u) => u.includes('bootstrap'))).toEqual([])
+  })
+
+  it('signed out: the server-backed profile is not read (no unauthenticated /profiles call)', async () => {
+    const log: string[] = []
+    const { win } = fakeWindow('/journal', { storage: remoteSignedOut(), fetch: apiFetch(log) })
+    await createApp(win)
+    expect(log.filter((u) => u.includes('/profiles'))).toEqual([])
+  })
+
+  it('signed in: the stored profile timezone drives the boot tz', async () => {
+    const log: string[] = []
+    const row = { id: 3, documentId: 'd3', recordId: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const { win } = fakeWindow('/journal', { storage: remoteSignedIn(), fetch: apiFetch(log, {}, { profiles: [row] }) })
+    const app = await createApp(win)
+    expect(app.tz).toBe('Pacific/Auckland')
+    expect(app.profileStore.profile.get()?.units).toBe('imperial')
   })
 
   it('with a session: boots from one /bootstrap and lands on the requested route', async () => {

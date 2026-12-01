@@ -24,6 +24,8 @@ const GOAL_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) =
 
 const PLAN_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::plan.plan.${a}`)
 
+const PROFILE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::profile.profile.${a}`)
+
 const BOOTSTRAP_ACTIONS = ['api::bootstrap.bootstrap.find']
 
 const ACCESS_ACTIONS = ['api::access.access.find']
@@ -73,6 +75,7 @@ export default {
     await grantRoleActions(strapi, 'authenticated', ACTIVITY_SESSION_ACTIONS, 'activity-session')
     await grantRoleActions(strapi, 'authenticated', GOAL_ACTIONS, 'goal')
     await grantRoleActions(strapi, 'authenticated', PLAN_ACTIONS, 'plan')
+    await grantRoleActions(strapi, 'authenticated', PROFILE_ACTIONS, 'profile')
     await grantRoleActions(strapi, 'authenticated', BOOTSTRAP_ACTIONS, 'bootstrap')
     await grantRoleActions(strapi, 'authenticated', ACCESS_ACTIONS, 'access')
     await grantRoleActions(strapi, 'public', GOOGLE_PUBLIC_ACTIONS, 'google-public')

@@ -62,6 +62,78 @@
       }
     },
     {
+      "name": "Profile",
+      "kind": "collection",
+      "names": {
+        "display": "Profile",
+        "plural": "Profiles",
+        "collection": "profiles"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "displayName",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "timezone",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "defaultCurrency",
+          "required": true
+        },
+        {
+          "type": "enumeration",
+          "name": "units",
+          "values": [
+            "metric",
+            "imperial"
+          ]
+        },
+        {
+          "type": "string",
+          "name": "birthday"
+        },
+        {
+          "type": "float",
+          "name": "weightKg"
+        },
+        {
+          "type": "float",
+          "name": "heightCm"
+        },
+        {
+          "type": "string",
+          "name": "gender"
+        },
+        {
+          "type": "string",
+          "name": "location"
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
       "name": "Plan",
       "kind": "collection",
       "names": {

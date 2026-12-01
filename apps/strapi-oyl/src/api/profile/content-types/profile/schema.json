@@ -1,0 +1,19 @@
+{
+  "kind": "collectionType",
+  "collectionName": "profiles",
+  "info": { "singularName": "profile", "pluralName": "profiles", "displayName": "Profile" },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "recordId": { "type": "string", "required": true, "unique": true },
+    "displayName": { "type": "string", "required": true },
+    "timezone": { "type": "string", "required": true },
+    "defaultCurrency": { "type": "string", "required": true },
+    "units": { "type": "enumeration", "enum": ["metric", "imperial"] },
+    "birthday": { "type": "string" },
+    "weightKg": { "type": "float" },
+    "heightCm": { "type": "float" },
+    "gender": { "type": "string" },
+    "location": { "type": "string" },
+    "owner": { "type": "relation", "relation": "manyToOne", "target": "plugin::users-permissions.user" }
+  }
+}

@@ -1,5 +1,5 @@
-import { sumNutrients, type Consumption, type Nutrients, type NutritionAmounts } from '@oyl/all-of-oyl'
-import { formatNutrients, formatClockTime } from '@oyl/all-of-oyl/format'
+import { sumNutrients, type Consumption, type Nutrients, type NutritionAmounts, type Units } from '@oyl/all-of-oyl'
+import { formatNutrients, formatClockTime, fromEntry, roundForDisplay, unitLabel } from '@oyl/all-of-oyl/format'
 
 export type NutrientKey = keyof NutritionAmounts
 
@@ -21,18 +21,29 @@ export const TILES: ReadonlyArray<readonly [NutrientKey, string]> = [
   ['waterMl', 'ml water'],
 ]
 
-/** A tile's number: rounded, or an em dash when the day has none of it. */
-export function tileValue(n: Nutrients, key: NutrientKey): string {
+/** The form fields in the person's units: water is "Water (fl oz)" when imperial. */
+export function nutrientFields(units?: Units): ReadonlyArray<readonly [NutrientKey, string]> {
+  return NUTRIENT_FIELDS.map(([k, label]) => (k === 'waterMl' ? [k, `Water (${unitLabel('volume', units)})`] as const : [k, label] as const))
+}
+
+/** The totals tiles in the person's units: water is captioned "fl oz water" when imperial. */
+export function tiles(units?: Units): ReadonlyArray<readonly [NutrientKey, string]> {
+  return TILES.map(([k, caption]) => (k === 'waterMl' ? [k, `${unitLabel('volume', units)} water`] as const : [k, caption] as const))
+}
+
+/** A tile's number: rounded (water in the person's units), or an em dash when the day has none of it. */
+export function tileValue(n: Nutrients, key: NutrientKey, units?: Units): string {
   const v = n[key]
-  return typeof v === 'number' ? String(Math.round(v)) : '—'
+  if (typeof v !== 'number') return '—'
+  return key === 'waterMl' ? String(Math.round(roundForDisplay(v, 'volume', units))) : String(Math.round(v))
 }
 
 /**
  * Row meta for a logged consumption: per-serving nutrients, a scaled calorie total when
  * servings > 1 (omitted without calories), then the clock time — vanilla's rule.
  */
-export function consumptionMeta(c: Consumption): string {
-  const perServing = formatNutrients(c.nutrients)
+export function consumptionMeta(c: Consumption, units?: Units): string {
+  const perServing = formatNutrients(c.nutrients, units)
   const scaledCalories = sumNutrients([c]).calories
   const total = c.servings > 1 && scaledCalories !== undefined ? `${Math.round(scaledCalories)} kcal total` : ''
   return [perServing, total, formatClockTime(c.occurredAt)].filter((s) => s !== '').join(' · ')
@@ -44,12 +55,20 @@ export function mealLabel(c: Consumption, namesById: ReadonlyMap<string, string>
   return c.servings === 1 ? base : `${base} ×${c.servings}`
 }
 
-/** Read the five nutrient `ui-field`s of a form's shadow root; blanks are omitted (vanilla's rule). */
-export function readNutrients(root: { querySelector(sel: string): Element | null } | null | undefined): NutritionAmounts {
+/**
+ * Read the five nutrient `ui-field`s of a form's shadow root; blanks are omitted (vanilla's
+ * rule). Water is typed in the person's units and stored in ml.
+ */
+export function readNutrients(root: { querySelector(sel: string): Element | null } | null | undefined, units?: Units): NutritionAmounts {
   const out: NutritionAmounts = {}
   for (const [key] of NUTRIENT_FIELDS) {
     const raw = ((root?.querySelector(`ui-field[name="${key}"]`) as (Element & { value?: string }) | null)?.value ?? '').trim()
-    if (raw !== '') out[key] = Number(raw)
+    if (raw !== '') out[key] = key === 'waterMl' ? fromEntry(Number(raw), 'volume', units) : Number(raw)
   }
   return out
+}
+
+/** Quick-add water amounts in the person's units: [display amount, ml]. */
+export function waterPresets(units?: Units): ReadonlyArray<readonly [number, number]> {
+  return (units === 'imperial' ? [8, 16] : [250, 500]).map((n) => [n, fromEntry(n, 'volume', units)] as const)
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeRepositories, createFlusher, PATH_BY_COLLECTION, fallbackId, decodeBootstrap } from './bootstrap.js'
-import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey } from '../../index.js'
+import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey, User } from '../../index.js'
 import type { ApiClient } from '../../index.js'
 import { OUTBOX_KEY } from './keys.js'
 import { memoryStorage } from './memory-storage-fake.js'
@@ -276,6 +276,15 @@ describe('makeRepositories (online-first)', () => {
     expect(decoded.plans).toHaveLength(1)
     expect(decoded.plans[0]).toBeInstanceOf(Task)
     expect(decoded.plans[0].title).toBe('Stretch')
+  })
+
+  it('the profile (users) is server-backed at /profiles', async () => {
+    const storage = fakeStorage()
+    const { repos } = makeRepositories(storage as any, { api: fakeApi(), connectivity: manualConnectivity(false) })
+    await repos.users.save(new User({ displayName: 'Me', timezone: 'UTC', defaultCurrency: 'USD', units: 'imperial' }))
+    const outbox = JSON.parse(storage.getItem(OUTBOX_KEY) as string)
+    expect(PATH_BY_COLLECTION.users).toBe('profiles')
+    expect(outbox[0]).toMatchObject({ entity: 'profiles', op: 'save', payload: { units: 'imperial' } })
   })
 
   it('flush() drains the outbox via api.update (PUT by domain id) when online, then acks', async () => {
