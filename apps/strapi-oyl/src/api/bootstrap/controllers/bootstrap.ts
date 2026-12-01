@@ -39,6 +39,7 @@ const CATALOG: Spec[] = [
   { key: 'activities', uid: 'api::activity.activity' },
   { key: 'workout-routines', uid: 'api::workout-routine.workout-routine', sanitize: stripNulls },
   { key: 'consumables', uid: 'api::consumable.consumable', populate: FACTS_POPULATE, sanitize: (r) => sanitizeFacts(r) },
+  { key: 'meal-templates', uid: 'api::meal-template.meal-template', sanitize: stripNulls },
   { key: 'consumable-products', uid: 'api::consumable-product.consumable-product', populate: FACTS_POPULATE, sanitize: sanitizeProductRow },
 ]
 

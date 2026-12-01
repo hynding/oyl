@@ -50,6 +50,7 @@ export type Seed = {
   lifeAreas: Record<string, unknown>[]
   activities: Record<string, unknown>[]
   workoutRoutines: Record<string, unknown>[]
+  mealTemplates: Record<string, unknown>[]
   consumables: Record<string, unknown>[]
   consumableProducts: Record<string, unknown>[]
   accounts: Record<string, unknown>[]
@@ -241,6 +242,7 @@ export function makeSeed(today: DayKey = FIXTURE_TODAY): Seed {
     lifeAreas: areas.map((a) => a.toJSON()),
     activities: [run.toJSON(), meditate.toJSON()],
     workoutRoutines: [],
+    mealTemplates: [],
     consumables: [oatmeal.toJSON(), chickenBowl.toJSON()],
     consumableProducts: [],
     accounts: [checking.toJSON()],
