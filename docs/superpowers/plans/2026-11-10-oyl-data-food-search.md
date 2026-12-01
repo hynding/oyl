@@ -274,14 +274,16 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 - root `package.json` (script `"oyl-data:fetch": "bash scripts/oyl-data/fetch.sh"`), `.gitignore` (`.cache/`)
 - `apps/camis-php-oyl/test/oyl-data-fetch.test.ts`. The deploy-script guards already live in this package; see `publish-api.test.ts`.
 
-- [ ] **Step 1: failing tests.** Use a fake `curl` on `PATH` that serves fixture files: a tiny gz and its manifest, with hashes computed in the test and written to a temp `release.env` passed through `OYL_DATA_RELEASE_ENV`. Cover:
+- [x] **Step 1: failing tests.** Use a fake `curl` on `PATH` that serves fixture files: a tiny gz and its manifest, with hashes computed in the test and written to a temp `release.env` passed through `OYL_DATA_RELEASE_ENV`. Cover:
   - a fresh fetch creates `<dir>/<tag>/oyl-data.sqlite` and makes `<dir>/current` a **relative** symlink to `<tag>`;
   - a re-run makes no curl calls;
   - a gz hash mismatch, a sqlite hash mismatch, and a `meta.release` that differs from the pinned tag each exit non-zero and leave no `<tag>` dir and no changed `current`;
   - `--keep 2` prunes the oldest of three tag dirs;
   - `pin.sh <tag>` rewrites the two hash lines from a fake `SHA256SUMS`.
-- [ ] **Step 2: implement.** `set -euo pipefail`. Source `release.env` only when `OYL_DATA_TAG` is unset, so the remote invocation can prepend it. Work in a temp dir under `<dir>`, then `mv`. Hold no secrets.
-- [ ] **Step 3: gate + commit.** `pnpm php-app test`. Commit as `feat(oyl-data): pinned release + verified fetch script`.
+- [x] **Step 2: implement.** `set -euo pipefail`. Source `release.env` only when `OYL_DATA_TAG` is unset, so the remote invocation can prepend it. Work in a temp dir under `<dir>`, then `mv`. Hold no secrets.
+- [x] **Step 3: gate + commit.** `pnpm php-app test`. Commit as `feat(oyl-data): pinned release + verified fetch script`.
+
+  Done 2026-12-01. Beyond the list above, `fetch.sh` also checks `meta.schema_version` against the pin, and `pin.sh` refuses a release whose `manifest.json` names another tag or schema version (so `v2026.11.10`, which predates `meta.release`, can't be pinned). Tests pass on macOS (BSD `mv` fallback) and on Linux (GNU `mv -T`, the CI/production path). A real `pnpm oyl-data:fetch` installs 40,388 foods; a rerun downloads nothing.
 
 ## Task 2: Fixture DB
 
