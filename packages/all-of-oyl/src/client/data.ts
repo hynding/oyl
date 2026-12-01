@@ -98,7 +98,7 @@ export function createDataState<TTheme = unknown>(
     if (payload) {
       // One-request path: GET /bootstrap returned every backed collection — distribute
       // the decoded lists to the stores (zero per-collection reads) and derive counts
-      // from the same payload. Unbacked stores (planner/vault) hydrate off empty repos.
+      // from the same payload. Unbacked stores (vault) hydrate off empty repos.
       const lists = decodeBootstrap(payload)
       await Promise.all([
         journal.hydrate({
@@ -108,7 +108,7 @@ export function createDataState<TTheme = unknown>(
           'measurement': lists.measurements,
           'activity-session': lists.activitySessions,
         }),
-        planner.hydrate(), vault.hydrate(),
+        planner.hydrate(lists.plans), vault.hydrate(),
         goals.hydrate(lists.goals), budgets.hydrate(lists.budgets), accounts.hydrate(lists.accounts),
         consumables.hydrate(lists.consumables), consumableProducts.hydrate(lists.consumableProducts),
       ])

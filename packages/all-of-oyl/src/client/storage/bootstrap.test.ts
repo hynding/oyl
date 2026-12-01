@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { makeRepositories, createFlusher, PATH_BY_COLLECTION, fallbackId } from './bootstrap.js'
-import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity } from '../../index.js'
+import { makeRepositories, createFlusher, PATH_BY_COLLECTION, fallbackId, decodeBootstrap } from './bootstrap.js'
+import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey } from '../../index.js'
 import type { ApiClient } from '../../index.js'
 import { OUTBOX_KEY } from './keys.js'
 import { memoryStorage } from './memory-storage-fake.js'
@@ -261,6 +261,21 @@ describe('makeRepositories (online-first)', () => {
     expect(outbox).toHaveLength(1)
     expect(outbox[0]).toMatchObject({ entity: PATH_BY_COLLECTION.goals, op: 'save' })
     expect(api.calls).toHaveLength(0)
+  })
+
+  it('plans are server-backed: save enqueues, list decodes a Strapi plan row by kind', async () => {
+    const storage = fakeStorage()
+    const api = fakeApi()
+    const { repos } = makeRepositories(storage as any, { api, connectivity: manualConnectivity(false) })
+    const task = new Task({ title: 'Stretch', due: DayKey.of('2026-12-01') })
+    await repos.plans.save(task)
+    const outbox = JSON.parse(storage.getItem(OUTBOX_KEY) as string)
+    expect(outbox[0]).toMatchObject({ entity: PATH_BY_COLLECTION.plans, op: 'save' })
+
+    const decoded = decodeBootstrap({ plans: [{ id: 7, documentId: 'd7', recordId: task.id, ...task.toJSON() }] } as any)
+    expect(decoded.plans).toHaveLength(1)
+    expect(decoded.plans[0]).toBeInstanceOf(Task)
+    expect(decoded.plans[0].title).toBe('Stretch')
   })
 
   it('flush() drains the outbox via api.update (PUT by domain id) when online, then acks', async () => {

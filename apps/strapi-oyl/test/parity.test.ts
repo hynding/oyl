@@ -720,3 +720,30 @@ describe('parity: transaction schema ↔ manifest (personal kind)', () => {
     expect(attrs['kind']).toBeUndefined()
   })
 })
+
+describe('parity: plan schema ↔ manifest (personal kind)', () => {
+  it('kindOf("plans") is personal', () => {
+    expect(kindOf('plans')).toBe('personal')
+  })
+
+  const attrs = attributes(loadSchema('plan'))
+
+  it('plan schema has recordId (required + unique string)', () => {
+    const f = attrs['recordId'] as Record<string, unknown>
+    expect(f['type']).toBe('string')
+    expect(f['required']).toBe(true)
+    expect(f['unique']).toBe(true)
+  })
+
+  it('plan schema stores every plan kind the client revives', () => {
+    const f = attrs['kind'] as Record<string, unknown>
+    expect(f['type']).toBe('enumeration')
+    expect(f['enum']).toEqual(expect.arrayContaining(['task', 'appointment', 'planned-meal']))
+  })
+
+  it('plan schema has owner manyToOne relation (personal shape)', () => {
+    const owner = attrs['owner'] as Record<string, unknown>
+    expect(owner['relation']).toBe('manyToOne')
+    expect(owner['target']).toBe('plugin::users-permissions.user')
+  })
+})

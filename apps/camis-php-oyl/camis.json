@@ -62,6 +62,105 @@
       }
     },
     {
+      "name": "Plan",
+      "kind": "collection",
+      "names": {
+        "display": "Plan",
+        "plural": "Plans",
+        "collection": "plans"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "enumeration",
+          "name": "kind",
+          "required": true,
+          "values": [
+            "task",
+            "appointment",
+            "planned-meal",
+            "planned-workout"
+          ]
+        },
+        {
+          "type": "string",
+          "name": "title",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "due"
+        },
+        {
+          "type": "enumeration",
+          "name": "status",
+          "values": [
+            "open",
+            "done",
+            "canceled"
+          ],
+          "default": "open"
+        },
+        {
+          "type": "string",
+          "name": "completedOn"
+        },
+        {
+          "type": "json",
+          "name": "fulfilledBy"
+        },
+        {
+          "type": "string",
+          "name": "projectId"
+        },
+        {
+          "type": "json",
+          "name": "cadence"
+        },
+        {
+          "type": "string",
+          "name": "possessionId"
+        },
+        {
+          "type": "dateTime",
+          "name": "startsAt"
+        },
+        {
+          "type": "integer",
+          "name": "durationMinutes"
+        },
+        {
+          "type": "string",
+          "name": "consumableId"
+        },
+        {
+          "type": "float",
+          "name": "servings"
+        },
+        {
+          "type": "json",
+          "name": "details"
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
       "name": "Note",
       "kind": "collection",
       "names": {

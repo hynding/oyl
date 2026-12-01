@@ -16,9 +16,10 @@ export function createPlannerStore(plansRepo: PlansRepo) {
   let n = 0
   const revision = signal(0)
 
-  async function hydrate() {
+  /** Bootstrap-payload lists skip the repo read. */
+  async function hydrate(preloaded?: readonly Plan[]) {
     const fresh = new Planner()
-    for (const p of await plansRepo.list()) fresh.add(p)
+    for (const p of preloaded ?? (await plansRepo.list())) fresh.add(p)
     planner = fresh
     revision.set((n += 1))
   }
