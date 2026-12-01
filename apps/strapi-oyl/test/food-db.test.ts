@@ -1,15 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { boot } from './boot'
+import { golden } from './golden'
 import { registerUser } from './helpers'
 
 /**
- * /api/food-db/* over the fixture DB (boot points OYL_DATA_SQLITE at it). The golden bodies are the
- * contract camis-php-oyl's overlay is held to (Task 5). Regenerate with UPDATE_GOLDEN=1 — then review.
+ * /api/food-db/* over the fixture DB (boot points OYL_DATA_SQLITE at it). The golden bodies
+ * (./golden.ts) are the contract camis-php-oyl's overlay is held to.
  */
-const GOLDEN = join(__dirname, 'fixtures', 'oyl-data', 'golden')
-
 let baseUrl: string
 let stop: () => Promise<void>
 let jwt: string
@@ -24,27 +21,18 @@ const get = (path: string, token?: string) =>
   fetch(`${baseUrl}/food-db/${path}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {})
 const authed = (path: string) => get(path, jwt)
 
-/** Compare a body to its golden file (or write it under UPDATE_GOLDEN=1). */
-function golden(name: string, body: unknown) {
-  const file = join(GOLDEN, `${name}.json`)
-  if (!existsSync(file) && process.env['CI']) throw new Error(`missing golden ${file} — run UPDATE_GOLDEN=1 locally and commit it`)
-  if (process.env['UPDATE_GOLDEN'] === '1' || !existsSync(file)) {
-    mkdirSync(GOLDEN, { recursive: true })
-    writeFileSync(file, JSON.stringify(body, null, 2) + '\n')
-  }
-  expect(body).toEqual(JSON.parse(readFileSync(file, 'utf8')))
-}
-
 describe('GET /food-db/status', () => {
   it('is 200 without a token and with one, describing the fixture release', async () => {
     for (const res of [await get('status'), await authed('status')]) {
       expect(res.status).toBe(200)
-      expect(await res.json()).toEqual({
+      const body = await res.json()
+      expect(body).toEqual({
         data: {
           available: true, release: 'fixture', builtAt: '2026-11-18T21:09:08.959Z', schemaVersion: 1,
           counts: { products: 4, generic: 2 },
         },
       })
+      golden('status', body)
     }
   })
 })
@@ -102,6 +90,7 @@ describe('GET /food-db/search', () => {
     expect(body.data).toBeNull()
     expect(body.error).toMatchObject({ status: 400, name: 'BadRequestError' })
     expect(body.error.message).toContain(field)
+    if (qs === 'q=a') golden('error-400-q', body)
   })
 })
 
@@ -124,7 +113,9 @@ describe('GET /food-db/foods/:id', () => {
   it.each(['off%3A00000000000000', 'nope', 'off%3A%27%20OR%201%3D1'])('%s is 404', async (id) => {
     const res = await authed(`foods/${id}`)
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toMatchObject({ status: 404, name: 'NotFoundError' })
+    const body = await res.json()
+    expect(body.error).toMatchObject({ status: 404, name: 'NotFoundError' })
+    golden('error-404-food', body)
   })
 })
 
@@ -138,7 +129,9 @@ describe('GET /food-db/barcodes/:code', () => {
 
   it('an unknown code is 404; a malformed one is 400', async () => {
     expect((await authed('barcodes/12345678')).status).toBe(404)
-    expect((await authed('barcodes/12ab')).status).toBe(400)
+    const bad = await authed('barcodes/12ab')
+    expect(bad.status).toBe(400)
+    golden('error-400-barcode', await bad.json())
     expect((await authed('barcodes/123456789012345')).status).toBe(400)
   })
 })

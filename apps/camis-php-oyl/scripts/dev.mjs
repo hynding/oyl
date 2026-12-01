@@ -63,6 +63,8 @@ const env = {
   CACHE_STORE: "file",
   SESSION_DRIVER: "array",
   QUEUE_CONNECTION: "sync",
+  // The food database: `pnpm oyl-data:fetch` puts the pinned release here (food search is off without it).
+  OYL_DATA_SQLITE: process.env.OYL_DATA_SQLITE ?? resolve(PKG, "..", "..", ".cache", "oyl-data", "current", "oyl-data.sqlite"),
 }
 
 const check = spawnSync("php", ["artisan", "camis:strapi-schema-check"], {
