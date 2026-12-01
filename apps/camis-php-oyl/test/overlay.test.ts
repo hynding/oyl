@@ -43,6 +43,7 @@ const mealController = resolve(
 )
 
 const foreignRowsTrait = resolve(OVERLAY, "app/Http/Controllers/Api/Concerns/RefusesForeignRowsAsNotFound.php")
+const upsertLock = resolve(OVERLAY, "app/Http/Middleware/OylSerializeUpserts.php")
 const catalogControllers = ["Consumable", "Activity", "ConsumableProduct"].map((m) =>
   resolve(OVERLAY, `app/Http/Controllers/Api/${m}ApiController.php`),
 )
@@ -176,8 +177,72 @@ describe("overlay PHP", () => {
     expect(src).toContain("config('oyl.admin_emails'")
     expect(readFileSync(oylConfig, "utf8")).toContain("env('OYL_ADMIN_EMAILS'")
   })
+  describe("upserts are serialized per record (the generated PUT is check-then-insert)", () => {
+    /** Run OylSerializeUpserts::run over scripted requests; returns the event log per request. */
+    const runPhp = (cases: Array<{ method: string; path: string; acquired?: boolean; throws?: boolean }>) => {
+      const script = `require ${JSON.stringify(upsertLock)};
+        $out = [];
+        foreach (json_decode($argv[1], true) as $c) {
+          $log = [];
+          try {
+            $res = App\\Http\\Middleware\\OylSerializeUpserts::run($c['method'], $c['path'],
+              function () use (&$log, $c) { $log[] = 'next'; if ($c['throws'] ?? false) throw new RuntimeException('boom'); return 'ok'; },
+              function (string $name) use (&$log, $c) { $log[] = 'acquire:' . $name; return $c['acquired'] ?? true; },
+              function (string $name) use (&$log) { $log[] = 'release:' . $name; },
+              fn () => 'busy');
+            $log[] = 'result:' . $res;
+          } catch (RuntimeException $e) { $log[] = 'threw'; }
+          $out[] = $log;
+        }
+        echo json_encode($out);`
+      return JSON.parse(execFileSync("php", ["-r", script, JSON.stringify(cases)], { encoding: "utf8" })) as string[][]
+    }
+    const lockOf = (log: string[]) => log.find((e) => e.startsWith("acquire:"))?.slice("acquire:".length)
+
+    it.skipIf(!hasPhp())("a PUT holds a per-record lock around the controller and releases it after", () => {
+      const [log] = runPhp([{ method: "PUT", path: "api/plans/7d739a35-6f42-495e-a1f0-9e1138d4d095" }])
+      const name = lockOf(log!)!
+      expect(log).toEqual([`acquire:${name}`, "next", `release:${name}`, "result:ok"])
+      expect(name.length).toBeLessThanOrEqual(64) // MySQL GET_LOCK name limit
+    })
+    it.skipIf(!hasPhp())("same record → same lock; another record or collection → another lock", () => {
+      const logs = runPhp([
+        { method: "PUT", path: "api/plans/a" },
+        { method: "PUT", path: "api/plans/a" },
+        { method: "PUT", path: "api/plans/b" },
+        { method: "PUT", path: "api/notes/a" },
+      ])
+      const [a1, a2, b, notesA] = logs.map(lockOf)
+      expect(a1).toBe(a2)
+      expect(new Set([a1, b, notesA]).size).toBe(3)
+    })
+    it.skipIf(!hasPhp())("releases the lock when the controller throws", () => {
+      const [log] = runPhp([{ method: "PUT", path: "api/plans/a", throws: true }])
+      expect(log!.at(-2)).toMatch(/^release:/)
+      expect(log!.at(-1)).toBe("threw")
+    })
+    it.skipIf(!hasPhp())("a lock it cannot get answers busy without running the controller (the outbox retries)", () => {
+      const [log] = runPhp([{ method: "PUT", path: "api/plans/a", acquired: false }])
+      expect(log).not.toContain("next")
+      expect(log!.some((e) => e.startsWith("release:"))).toBe(false)
+      expect(log!.at(-1)).toBe("result:busy")
+    })
+    it.skipIf(!hasPhp())("reads, creates, deletes and non-record paths pass straight through", () => {
+      const logs = runPhp([
+        { method: "GET", path: "api/plans/a" },
+        { method: "POST", path: "api/plans" },
+        { method: "DELETE", path: "api/plans/a" },
+        { method: "PUT", path: "api/bootstrap" },
+        { method: "PUT", path: "api/auth/local/register" },
+      ])
+      for (const log of logs) expect(log).toEqual(["next", "result:ok"])
+    })
+    it("is registered on the api group from the custom routes (bootstrap/app.php is generated)", () => {
+      expect(readFileSync(routes, "utf8")).toMatch(/pushMiddlewareToGroup\('api', OylSerializeUpserts::class\)/)
+    })
+  })
   it.skipIf(!hasPhp())("lints", () => {
-    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController, routineController, mealController, foreignRowsTrait, ...catalogControllers])
+    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController, routineController, mealController, foreignRowsTrait, upsertLock, ...catalogControllers])
       expect(execFileSync("php", ["-l", f], { encoding: "utf8" })).toContain(
         "No syntax errors",
       )
