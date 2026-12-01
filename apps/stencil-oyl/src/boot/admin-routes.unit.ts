@@ -8,7 +8,7 @@ describe('admin-only routes', () => {
   })
 
   it('non-admins get every nav item except Status; admins get all eight', () => {
-    expect(visibleNavItems(false).map((i) => i.name)).toEqual(['journal', 'planner', 'nutrition', 'finance', 'goals', 'vault', 'insights'])
+    expect(visibleNavItems(false).map((i) => i.name)).toEqual(['journal', 'planner', 'nutrition', 'training', 'finance', 'goals', 'vault', 'insights'])
     expect(visibleNavItems(true)).toEqual(NAV_ITEMS)
   })
 

@@ -1,14 +1,11 @@
 /**
  * Planner screen on the stencil shell: tasks + appointments, completion, recurrence, overdue
- * surfacing, cancel/delete inline confirms, day navigation and the week strip's dots.
- *
- * NOTE: plans have no Strapi backend yet (not in BACKED in client/storage/bootstrap.ts), so
- * these tests assert in-session behavior only — no reload/persistence assertions. When plans
- * get a backend, add a round-trip test like journal.spec.ts's.
+ * surfacing, cancel/delete inline confirms, day navigation, the week strip's dots, and
+ * server persistence (plans are backed by /api/plans).
  */
 import { test, expect } from '../lib/fixtures'
 import { inlineConfirm } from '../lib/actions'
-import { addTask, deepText } from './lib'
+import { addTask, awaitOutboxDrained, deepText } from './lib'
 
 function isoDaysFromToday(days: number): string {
   const d = new Date()
@@ -122,4 +119,17 @@ test('the week strip marks days with open plans and jumps to them', async ({ pag
   // Completing it clears the dot (only open plans mark a day).
   await page.locator('oyl-plan-row button.check').click()
   await expect(pills.locator('.dot')).toHaveCount(0)
+})
+
+test('plans persist across a reload, including their completed state', async ({ page, signIn }) => {
+  await signIn('/planner')
+  await addTask(page, 'Persisted task')
+  await addTask(page, 'Done task')
+  const done = page.locator('oyl-plan-row').filter({ hasText: 'Done task' })
+  await done.locator('button.check').click()
+  await expect(done.locator('button.check')).toHaveAttribute('aria-checked', 'true')
+  await awaitOutboxDrained(page)
+  await page.reload()
+  await expect(page.locator('oyl-plan-row').filter({ hasText: 'Persisted task' })).toHaveCount(1)
+  await expect(page.locator('oyl-plan-row').filter({ hasText: 'Done task' }).locator('button.check')).toHaveAttribute('aria-checked', 'true')
 })
