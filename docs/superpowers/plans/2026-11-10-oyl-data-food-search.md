@@ -289,14 +289,16 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `apps/strapi-oyl/test/fixtures/oyl-data/schema.sql` (verbatim oyl-data `scripts/nutrition/schema.sql` plus `CREATE TABLE meta …`, with a header naming the oyl-data commit), `apps/strapi-oyl/test/fixtures/oyl-data/fixture.sql` (the D6 rows), `apps/strapi-oyl/scripts/build-oyl-data-fixture.mjs`, `apps/strapi-oyl/test/oyl-data-fixture.test.ts`
 
-- [ ] **Step 1: failing test.** After building, the DB:
+- [x] **Step 1: failing test.** After building, the DB:
   - opens read-only;
   - has `meta.schema_version = 1`;
   - `foods_fts MATCH '"banana"*'` returns `fdc:173944`;
   - `food_barcodes` resolves `051500241288`;
   - `meta.release = 'fixture'`.
-- [ ] **Step 2: implement.** Extract the rows with a one-off query against a local release build, which is not committed. The builder runs `db.exec(schema)`, then `db.exec(fixture)`, then `optimize`. It writes atomically and is idempotent.
-- [ ] **Step 3: gate + commit.** Commit as `test(strapi-oyl): oyl-data fixture database`.
+- [x] **Step 2: implement.** Extract the rows with a one-off query against a local release build, which is not committed. The builder runs `db.exec(schema)`, then `db.exec(fixture)`, then `optimize`. It writes atomically and is idempotent.
+- [x] **Step 3: gate + commit.** Commit as `test(strapi-oyl): oyl-data fixture database`.
+
+  Done 2026-12-01. The fixture holds 6 foods and 136 KB of rows copied from `v2026.11.18`, matching the release exactly across all 12 tables (checked with a `-quote` diff). The builder loads with `foreign_keys` off, because the reference rows are dumped in id order, then fails unless `PRAGMA foreign_key_check` is clean. The D2 expression `{name brand description}: "peanut" "butt"*` finds both Jifs. The extraction script was one-off and isn't committed; each file header names its source.
 
 ## Task 3: Strapi read layer
 
