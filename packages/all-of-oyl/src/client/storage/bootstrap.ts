@@ -33,6 +33,7 @@ export const PATH_BY_COLLECTION: Record<CollectionName, string> = {
   workoutRoutines: 'workout-routines',
   consumables: 'consumables',
   consumableProducts: 'consumable-products',
+  mealTemplates: 'meal-templates',
   accounts: 'accounts',
   notes: 'notes',
   consumptions: 'consumptions',
@@ -78,7 +79,7 @@ const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'tr
  * Catalog collections with a live Strapi backend. `lifeAreas` has no content-type yet,
  * so it gets a no-network client — a live one would 404 `/api/life-areas` on every boot.
  */
-export const CATALOG_BACKED = new Set<CollectionName>(['activities', 'workoutRoutines', 'consumables', 'consumableProducts'])
+export const CATALOG_BACKED = new Set<CollectionName>(['activities', 'workoutRoutines', 'consumables', 'consumableProducts', 'mealTemplates'])
 
 /** ES-only outbox mutation id (the browser passes crypto.randomUUID via makeRepositories' `newId`). */
 export function fallbackId(): string {
