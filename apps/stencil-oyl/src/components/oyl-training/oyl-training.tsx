@@ -81,10 +81,9 @@ export class OylTraining {
   private async markDone(w: PlannedWorkout) {
     const activity = this.catalog.find((a) => a.slug === WORKOUT_ACTIVITY.slug)
       ?? await this.activities.add(new Activity({ ...WORKOUT_ACTIVITY, defaultUnit: 'minutes' }, { visibility: 'private' }))
-    // On the planned day at the current clock time (today → now).
+    // Today → now; another day → noon of that day in the profile's timezone (not the browser's).
     const clock = now()
-    const at = new Date(clock)
-    if (!DayKey.from(clock, this.tz).equals(w.day)) at.setTime(new Date(`${w.day.value}T12:00:00`).getTime())
+    const at = DayKey.from(clock, this.tz).equals(w.day) ? clock : w.day.noonIn(this.tz)
     const session = workoutSession(w, activity, at)
     await this.store.add(session)
     await this.planner.complete(w.id, w.day, session.id)

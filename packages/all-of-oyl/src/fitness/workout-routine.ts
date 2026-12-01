@@ -1,7 +1,7 @@
 import { DomainError } from '../core/domain-error.js'
 import { Id } from '../core/id.js'
 import { type PersistedMeta, metaFromJSON, metaToJSON } from '../core/persisted-meta.js'
-import { assertSlug } from '../core/slug.js'
+import { NAME_MAX, assertSlug } from '../core/slug.js'
 import { type Exercise, exerciseToJSON, parseExercise } from './exercise.js'
 
 export type RoutineCategory = 'strength' | 'cardio' | 'mobility' | 'hiit' | 'other'
@@ -30,6 +30,7 @@ export class WorkoutRoutine {
     extra: Record<string, unknown> = {},
   ) {
     if (props.name.trim().length === 0) throw new DomainError('INVALID_QUANTITY', 'a routine needs a name')
+    if (props.name.trim().length > NAME_MAX || props.slug.length > NAME_MAX) throw new DomainError('INVALID_QUANTITY', `a routine name can be at most ${NAME_MAX} characters`)
     if (props.exercises.length === 0) throw new DomainError('INVALID_QUANTITY', 'a routine needs at least one exercise')
     const category = props.category ?? 'other'
     if (!ROUTINE_CATEGORIES.includes(category)) throw new DomainError('MALFORMED_JSON', `unknown routine category: ${category}`)
