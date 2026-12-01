@@ -71,6 +71,7 @@ describe('oyl-activity-form', () => {
     expect(s.activities.add).toHaveBeenCalledTimes(1)
     const created = s.activities.add.mock.calls[0]![0] as Activity
     expect([created.name, created.slug]).toEqual(['Push-ups', 'push_ups'])
+    expect(created.toJSON().visibility).toBe('private')
     expect((s.journal.add.mock.calls[0]![0] as any).activityId).toBe(created.id)
   })
 
@@ -84,6 +85,18 @@ describe('oyl-activity-form', () => {
     await flush(); await waitForChanges()
     expect(s.activities.add).not.toHaveBeenCalled()
     expect((s.journal.add.mock.calls[0]![0] as any).activityId).toBe(run.id)
+  })
+
+  it('an empty "when" errors before a new activity is created', async () => {
+    const s = await stores([])
+    const { root, waitForChanges } = await render(<oyl-activity-form store={s.journal} activities={s.activities} day={day} />)
+    field(root, 'newActivity').value = 'Swim'
+    field(root, 'when').value = ''
+    submit(root)
+    await flush(); await waitForChanges()
+    expect(s.activities.add).not.toHaveBeenCalled()
+    expect(s.journal.add).not.toHaveBeenCalled()
+    expect(q(root, '[data-role="error"]')!.textContent).toBe('Pick when it happened')
   })
 
   it('rejects a non-positive amount inline without logging', async () => {

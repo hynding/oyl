@@ -935,7 +935,7 @@ export interface ApiPlanPlan extends Struct.CollectionTypeSchema {
     durationMinutes: Schema.Attribute.Integer
     fulfilledBy: Schema.Attribute.JSON
     kind: Schema.Attribute.Enumeration<
-      ["task", "appointment", "planned-meal", "planned-workout"]
+      ["task", "appointment", "planned-meal"]
     > &
       Schema.Attribute.Required
     locale: Schema.Attribute.String & Schema.Attribute.Private
