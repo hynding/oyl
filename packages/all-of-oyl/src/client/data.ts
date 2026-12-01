@@ -24,6 +24,8 @@ export interface DataStateOptions {
   outbox?: WriteOutbox
   timezone?: string
   bootstrap?: () => Promise<BootstrapPayload | undefined>
+  /** Every decoded bootstrap list, for state kept outside the data state (the profile). */
+  onBootstrap?: (lists: ReturnType<typeof decodeBootstrap>) => void
   /** Outbox mutation ids when repos are built here (browser: crypto.randomUUID). */
   newId?: () => string
   /** Best-effort quota probe for Status diagnostics (browser: navigator.storage.estimate). */
@@ -101,6 +103,7 @@ export function createDataState<TTheme = unknown>(
       // the decoded lists to the stores (zero per-collection reads) and derive counts
       // from the same payload. Unbacked stores (vault) hydrate off empty repos.
       const lists = decodeBootstrap(payload)
+      opts.onBootstrap?.(lists)
       await Promise.all([
         journal.hydrate({
           'note': lists.notes,

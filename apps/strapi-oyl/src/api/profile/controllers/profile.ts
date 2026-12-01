@@ -17,17 +17,22 @@ function pick(body: Record<string, unknown>): Record<string, unknown> {
 
 /**
  * The signed-in person's profile (display name, timezone, currency, units, body facts) —
- * the client's `users` collection. Owner-scoped like every personal type; normally one row.
+ * the client's `users` collection. Owner-scoped, and ONE row per owner: a write under a
+ * recordId the owner does not have lands on their existing profile (two devices that each
+ * created one before syncing converge on the first), and reads return only that row, so
+ * every device pins the same one. camis-php-oyl's overlay ProfileApiController mirrors this.
  */
 export default factories.createCoreController(UID, ({ strapi }) => {
   const query = () => strapi.db.query(UID)
+  /** The owner's profile — the oldest row if an older build ever made more than one. */
+  const mine = (owner: unknown) => query().findOne({ where: { owner: { id: owner } }, orderBy: { id: 'asc' } })
 
   return {
     async find(ctx: any) {
       const owner = ctx.state.user?.id
       if (owner == null) return ctx.unauthorized()
-      const rows = await query().findMany({ where: { owner: { id: owner } } })
-      ctx.body = { data: (rows as Record<string, unknown>[]).map(stripNulls) }
+      const row = await mine(owner)
+      ctx.body = { data: row ? [stripNulls(row as Record<string, unknown>)] : [] }
     },
 
     async findOne(ctx: any) {
@@ -42,6 +47,12 @@ export default factories.createCoreController(UID, ({ strapi }) => {
       const owner = ctx.state.user?.id
       if (owner == null) return ctx.unauthorized()
       const body = (ctx.request.body?.data ?? {}) as Record<string, unknown>
+      const existing = await mine(owner)
+      if (existing) {
+        const row = await query().update({ where: { id: existing.id }, data: pick(body) })
+        ctx.body = { data: stripNulls(row as Record<string, unknown>) }
+        return
+      }
       const row = await query().create({ data: { recordId: body.recordId, ...pick(body), owner } })
       ctx.status = 201
       ctx.body = { data: stripNulls(row as Record<string, unknown>) }
@@ -54,7 +65,7 @@ export default factories.createCoreController(UID, ({ strapi }) => {
       if (owner == null) return ctx.unauthorized()
       const recordId = String(ctx.params.id)
       const data = pick((ctx.request.body?.data ?? {}) as Record<string, unknown>)
-      const existing = await query().findOne({ where: { recordId, owner: { id: owner } } })
+      const existing = (await query().findOne({ where: { recordId, owner: { id: owner } } })) ?? (await mine(owner))
       if (existing) {
         const row = await query().update({ where: { id: existing.id, owner: { id: owner } }, data })
         ctx.body = { data: stripNulls(row as Record<string, unknown>) }

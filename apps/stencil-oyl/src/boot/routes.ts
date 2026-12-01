@@ -85,8 +85,10 @@ export function buildRoutes(app: App, doc: Document): Routes {
           // A tz/units change reloads (the boot-time seam) — after the save has reached the
           // server, or the reload would read the old profile back.
           .then(async () => {
-            if (tzChanged || unitsChanged) { await app.flushAndRefresh(); app.win.location.assign('/profile') }
-            else app.noticeState.show('Profile saved.')
+            if (!(tzChanged || unitsChanged)) { app.noticeState.show('Profile saved.'); return }
+            // Reloading before the write lands would boot on the old profile — say so instead.
+            if (await app.flushAndRefresh()) app.win.location.assign('/profile')
+            else app.noticeState.show('Profile saved — the new setting applies once it syncs. Reload then.')
           })
           .catch(() => app.noticeState.show('Could not save profile.'))
       })

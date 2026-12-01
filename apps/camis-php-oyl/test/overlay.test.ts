@@ -28,6 +28,10 @@ const budgetController = resolve(
   OVERLAY,
   "app/Http/Controllers/Api/BudgetApiController.php",
 )
+const profileController = resolve(
+  OVERLAY,
+  "app/Http/Controllers/Api/ProfileApiController.php",
+)
 
 const hasPhp = (): boolean => {
   try {
@@ -124,6 +128,12 @@ describe("overlay PHP", () => {
     const php = JSON.parse(execFileSync("php", ["-r", script, JSON.stringify(cases)], { encoding: "utf8" }))
     expect(php).toEqual(cases.map(([email, raw]) => isAdminEmail(email, raw)))
   })
+  it("profiles are one per owner: writes under an unknown recordId land on the existing profile", () => {
+    const src = readFileSync(profileController, "utf8")
+    expect(src).toContain("extends Generated")
+    expect(src).toMatch(/orderBy\('id'\)/)
+    for (const fn of ["index", "store", "update"]) expect(src).toContain(`public function ${fn}(`)
+  })
   it("/access is JWT-guarded and reads the allowlist through config (survives config:cache)", () => {
     const src = readFileSync(routes, "utf8")
     expect(src).toMatch(/Route::middleware\(StrapiJwtGuard::class\)->get\('\/access'/)
@@ -131,7 +141,7 @@ describe("overlay PHP", () => {
     expect(readFileSync(oylConfig, "utf8")).toContain("env('OYL_ADMIN_EMAILS'")
   })
   it.skipIf(!hasPhp())("lints", () => {
-    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController])
+    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController])
       expect(execFileSync("php", ["-l", f], { encoding: "utf8" })).toContain(
         "No syntax errors",
       )

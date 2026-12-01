@@ -6,6 +6,7 @@
  */
 import { test, expect, registerUser, primeRemoteSignedOut } from '../lib/fixtures'
 import { deepText } from './lib'
+import { FAKE_GOOGLE_PORT } from '../lib/urls'
 
 // Google OAuth is served by strapi-oyl only; the PHP backend answers /google/config unconfigured.
 test.skip(process.env.E2E_BACKEND === 'php', 'google oauth is not part of the camis-php-oyl backend')
@@ -38,7 +39,11 @@ test('link Google from Profile, then disconnect', async ({ page, request }) => {
   await page.goto('/profile')
   const connect = page.locator('oyl-profile ui-button[data-act="google-connect"] button')
   await expect(connect).toBeVisible()
+  // We are already on /profile, so the URL check below would pass before the round trip
+  // starts: wait for the hop through (fake) Google first.
+  const leftForGoogle = page.waitForRequest((r) => r.url().startsWith(`http://localhost:${FAKE_GOOGLE_PORT}/`))
   await connect.click()
+  await leftForGoogle
   // Round trip lands back on /profile with the link established.
   await expect(page).toHaveURL('/profile')
   const section = page.locator('oyl-profile [data-role="google-drive"]')

@@ -59,8 +59,12 @@ quantities use units `minutes` and `km` (entry converts from miles when imperial
 - **The profile must persist for any of this to stick.** `users` had no backend (the profile —
   and its units/timezone — was in-session only). It is backed by an owner-scoped `profile`
   content-type at `/profiles` (Strapi's `/users` belongs to users-permissions; camis'
-  `generate-roles` maps the path back to the `users` KINDS key). The profile is read only on
-  signed-in boots, and a tz/units save drains the outbox before the reload.
+  `generate-roles` maps the path back to the `users` KINDS key). **One profile per owner**, in
+  both backends: a write under an unknown recordId lands on the owner's existing row. The
+  profile rides `/bootstrap` (boot stays one request): boot builds from a local snapshot
+  (`oyl/profile`, cleared on sign-out), adopts the server copy, and reloads once if its tz or
+  units differ. A tz/units save reloads only after the outbox drains; otherwise it says the
+  change applies once it syncs.
 
 ## PR 3 — Workout routine library + planned workouts
 
