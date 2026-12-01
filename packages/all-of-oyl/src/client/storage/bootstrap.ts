@@ -7,6 +7,8 @@ import {
   createCatalogClient,
   alwaysOnline,
   strapiRowToShape,
+  withQueuedWrites,
+  KINDS,
 } from '../../index.js'
 import type { ApiClient, BootstrapPayload, CollectionName, CatalogClient, Connectivity, Repository, WriteOutbox } from '../../index.js'
 import type { StorageLike } from '../ports.js'
@@ -30,8 +32,10 @@ export const PATH_BY_COLLECTION: Record<CollectionName, string> = {
   users: 'profiles',
   lifeAreas: 'life-areas',
   activities: 'activities',
+  workoutRoutines: 'workout-routines',
   consumables: 'consumables',
   consumableProducts: 'consumable-products',
+  mealTemplates: 'meal-templates',
   accounts: 'accounts',
   notes: 'notes',
   consumptions: 'consumptions',
@@ -77,7 +81,7 @@ const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'tr
  * Catalog collections with a live Strapi backend. `lifeAreas` has no content-type yet,
  * so it gets a no-network client — a live one would 404 `/api/life-areas` on every boot.
  */
-export const CATALOG_BACKED = new Set<CollectionName>(['activities', 'consumables', 'consumableProducts'])
+export const CATALOG_BACKED = new Set<CollectionName>(['activities', 'workoutRoutines', 'consumables', 'consumableProducts', 'mealTemplates'])
 
 /** ES-only outbox mutation id (the browser passes crypto.randomUUID via makeRepositories' `newId`). */
 export function fallbackId(): string {
@@ -222,7 +226,7 @@ function catalogRepoAdapter(client: CatalogClient<any>): Repository<any> {
     get: (id) => client.get(id),
     save: async (item) => { client.create(item); return item },
     saveMany: async (items) => { for (const i of items) client.create(i); return items },
-    delete: async () => {},
+    delete: async (id) => { client.remove(id) },
     purge: async () => {},
   }
 }
@@ -238,6 +242,7 @@ function emptyCatalogClient(): CatalogClient<any> {
     list: async () => [],
     get: async () => undefined,
     create: () => {},
+    remove: () => {},
   }
 }
 
@@ -270,8 +275,9 @@ function noopApi(): ApiClient {
  * lists keyed by CollectionName. Rows decode exactly like the per-collection read paths:
  * `strapiRowToShape` normalization + per-kind injection for Entry-derived collections.
  * Collections absent from the payload decode to [] so stores and counts read uniformly.
+ * With the outbox, catalog lists keep their still-queued writes (as `CatalogClient.list` does).
  */
-export function decodeBootstrap(payload: BootstrapPayload): Record<CollectionName, any[]> {
+export function decodeBootstrap(payload: BootstrapPayload, outbox?: WriteOutbox): Record<CollectionName, any[]> {
   const out = {} as Record<CollectionName, any[]>
   for (const name of Object.keys(COLLECTIONS) as CollectionName[]) {
     const rows = payload[PATH_BY_COLLECTION[name]]
@@ -281,6 +287,7 @@ export function decodeBootstrap(payload: BootstrapPayload): Record<CollectionNam
           strapiRowToShape(row, rowKind !== undefined ? { kind: rowKind } : undefined),
         ))
       : []
+    if (outbox && KINDS[name] === 'catalog') out[name] = withQueuedWrites(out[name], PATH_BY_COLLECTION[name], COLLECTIONS[name] as any, outbox)
   }
   return out
 }

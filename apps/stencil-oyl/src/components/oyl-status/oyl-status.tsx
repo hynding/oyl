@@ -99,6 +99,9 @@ export class OylStatus {
             <ui-button data-act="import" disabled={!remote} onClick={() => this.actions.onImport()}>Import backup</ui-button>
             <ui-button variant="danger" data-act="reset" disabled={remote} onClick={() => this.actions.onReset()}>Reset local data</ui-button>
           </div>
+          <div class="actions">
+            <ui-button data-act="publish-library" disabled={!remote} onClick={() => this.actions.onPublishLibrary()}>Publish starter workout & meal libraries</ui-button>
+          </div>
           <p id="tools-note" class="note">
             {remote
               ? 'Reset applies to local data — available in Local mode.'

@@ -1,5 +1,5 @@
 import { exportData, importData, isOylKey, seedAccount, type BackupDoc } from '@oyl/all-of-oyl/client'
-import { DayKey } from '@oyl/all-of-oyl'
+import { DayKey, starterConsumables, starterMealTemplates, starterRoutines } from '@oyl/all-of-oyl'
 import { accountIsEmpty } from './compose.js'
 import type { App } from './types.js'
 
@@ -44,6 +44,8 @@ export interface StatusActions {
   onExport(): void
   onImport(): void
   onReset(): void
+  /** Admin: publish (or re-publish — fixed ids make it idempotent) the starter workout and meal libraries. */
+  onPublishLibrary(): void
 }
 
 /**
@@ -65,6 +67,21 @@ export function statusActions(app: App, now: () => Date): StatusActions {
     },
     onExport: () => download(exportData(storage, dataState)),
     onImport: () => pickAndImport(dataState),
+    onPublishLibrary: () => {
+      void (async () => {
+        const routines = starterRoutines()
+        for (const r of routines) await dataState.workoutRoutines.save(r)
+        // Foods only when missing: a consumable row can only be changed by its creator, so
+        // re-sending one another admin published would just be refused.
+        const known = new Set(dataState.consumables.all().map((c) => c.id))
+        const foods = starterConsumables().filter((c) => !known.has(c.id))
+        for (const c of foods) await dataState.consumables.add(c)
+        const meals = starterMealTemplates()
+        for (const m of meals) await dataState.mealTemplates.save(m)
+        await app.flushAndRefresh()
+        app.noticeState.show(`Published ${routines.length} starter routines, ${meals.length} meals and ${foods.length} new foods to the shared library.`)
+      })().catch(() => app.noticeState.show('Could not publish the starter library — try again.'))
+    },
     onReset: () => {
       if (confirm('Erase all local OYL data? This cannot be undone.')) {
         resetData(storage)

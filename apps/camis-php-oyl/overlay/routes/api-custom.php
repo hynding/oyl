@@ -8,6 +8,8 @@ declare(strict_types=1);
 use App\Http\Middleware\StrapiJwtGuard;
 use App\Http\Serializers\AccountSerializer;
 use App\Http\Serializers\ActivitySerializer;
+use App\Http\Serializers\WorkoutRoutineSerializer;
+use App\Http\Serializers\MealTemplateSerializer;
 use App\Http\Serializers\ActivitySessionSerializer;
 use App\Http\Serializers\BudgetSerializer;
 use App\Http\Serializers\ConsumableProductSerializer;
@@ -21,6 +23,8 @@ use App\Http\Serializers\ProfileSerializer;
 use App\Http\Serializers\TransactionSerializer;
 use App\Models\Account;
 use App\Models\Activity;
+use App\Models\WorkoutRoutine;
+use App\Models\MealTemplate;
 use App\Models\ActivitySession;
 use App\Models\Budget;
 use App\Models\Consumable;
@@ -64,8 +68,10 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         'plans' => Plan::class,
         'profiles' => Profile::class,
         'activities' => Activity::class,
+        'workout-routines' => WorkoutRoutine::class,
         'consumables' => Consumable::class,
         'consumable-products' => ConsumableProduct::class,
+        'meal-templates' => MealTemplate::class,
     ];
     $serializers = [
         Note::class => NoteSerializer::class,
@@ -79,8 +85,10 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         Plan::class => PlanSerializer::class,
         Profile::class => ProfileSerializer::class,
         Activity::class => ActivitySerializer::class,
+        WorkoutRoutine::class => WorkoutRoutineSerializer::class,
         Consumable::class => ConsumableSerializer::class,
         ConsumableProduct::class => ConsumableProductSerializer::class,
+        MealTemplate::class => MealTemplateSerializer::class,
     ];
 
     // The relation each row's `ownerId`/`creatorId` resolves through — one entry per
@@ -99,8 +107,10 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         Plan::class => 'owner',
         Profile::class => 'owner',
         Activity::class => 'creator',
+        WorkoutRoutine::class => 'creator',
         Consumable::class => 'creator',
         ConsumableProduct::class => 'creator',
+        MealTemplate::class => 'creator',
     ];
 
     // The OYL money coercion the collection's own controller applies (App\Support\OylMoney):

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeRepositories, createFlusher, PATH_BY_COLLECTION, fallbackId, decodeBootstrap } from './bootstrap.js'
-import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey, User } from '../../index.js'
+import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey, User, Activity } from '../../index.js'
 import type { ApiClient } from '../../index.js'
 import { OUTBOX_KEY } from './keys.js'
 import { memoryStorage } from './memory-storage-fake.js'
@@ -276,6 +276,19 @@ describe('makeRepositories (online-first)', () => {
     expect(decoded.plans).toHaveLength(1)
     expect(decoded.plans[0]).toBeInstanceOf(Task)
     expect(decoded.plans[0].title).toBe('Stretch')
+  })
+
+  it('decodeBootstrap keeps queued catalog writes (a refresh before the drain loses nothing), not personal ones', async () => {
+    const storage = fakeStorage()
+    const { repos, outbox } = makeRepositories(storage as any, { api: fakeApi(), connectivity: manualConnectivity(false) })
+    const mine = new Activity({ name: 'Workout', slug: 'workout' })
+    await repos.activities.save(mine)
+    const gone = new Activity({ name: 'Old', slug: 'old' })
+    await repos.activities.delete(gone.id)
+    const row = (a: Activity) => ({ id: 1, documentId: 'd', recordId: a.id, ...a.toJSON() })
+    const decoded = decodeBootstrap({ activities: [row(gone)] } as any, outbox)
+    expect(decoded.activities.map((a: Activity) => a.id)).toEqual([mine.id])
+    expect(decodeBootstrap({ activities: [row(gone)] } as any).activities).toHaveLength(1)
   })
 
   it('the profile (users) is server-backed at /profiles', async () => {

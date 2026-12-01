@@ -98,4 +98,12 @@ describe('DayKey date parts', () => {
     expect(DayKey.of('2024-02-10').endOfMonth().value).toBe('2024-02-29')
     expect(DayKey.of('2026-12-31').endOfMonth().value).toBe('2026-12-31')
   })
+
+  it('noonIn(tz) is noon on that day in the zone, whatever the runtime zone', () => {
+    const d = DayKey.of('2026-06-15')
+    expect(d.noonIn('UTC').toISOString()).toBe('2026-06-15T12:00:00.000Z')
+    expect(d.noonIn('America/Los_Angeles').toISOString()).toBe('2026-06-15T19:00:00.000Z')
+    expect(d.noonIn('Pacific/Tongatapu').toISOString()).toBe('2026-06-14T23:00:00.000Z')
+    for (const tz of ['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'Asia/Kolkata']) expect(DayKey.from(d.noonIn(tz), tz).value, tz).toBe('2026-06-15')
+  })
 })
