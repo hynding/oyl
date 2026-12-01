@@ -38,6 +38,11 @@ const GOOGLE_PUBLIC_ACTIONS = ['config', 'connect', 'callback'].map((a) => `api:
 // hitting /google/config would otherwise 403 instead of getting its always-200 answer.
 const GOOGLE_AUTH_ACTIONS = ['config', 'connectUrl', 'driveToken', 'status', 'disconnect'].map((a) => `api::google.google.${a}`)
 
+// The oyl-data food database. `status` goes to BOTH roles for the same reason as google `config`
+// (the client probes it before and after sign-in); the data endpoints need a JWT.
+const FOOD_DB_PUBLIC_ACTIONS = ['api::food-db.food-db.status']
+const FOOD_DB_AUTH_ACTIONS = ['status', 'search', 'findOne', 'barcode'].map((a) => `api::food-db.food-db.${a}`)
+
 async function grantRoleActions(strapi: Core.Strapi, roleType: string, actions: string[], label: string) {
   const role = (await strapi.db.query('plugin::users-permissions.role').findOne({ where: { type: roleType } })) as { id: number } | null
   if (!role) { strapi.log.warn(`[oyl] ${roleType} role not found; skipping ${label} permission grant`); return }
@@ -84,5 +89,7 @@ export default {
     await grantRoleActions(strapi, 'authenticated', ACCESS_ACTIONS, 'access')
     await grantRoleActions(strapi, 'public', GOOGLE_PUBLIC_ACTIONS, 'google-public')
     await grantRoleActions(strapi, 'authenticated', GOOGLE_AUTH_ACTIONS, 'google')
+    await grantRoleActions(strapi, 'public', FOOD_DB_PUBLIC_ACTIONS, 'food-db-public')
+    await grantRoleActions(strapi, 'authenticated', FOOD_DB_AUTH_ACTIONS, 'food-db')
   },
 }

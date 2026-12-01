@@ -214,14 +214,18 @@ type FoodRow = {
   source: 'off' | 'fdc' | 'manual'
 }
 
-function baseOf(r: FoodRow): Omit<SeedFoodSummary, 'per100'> {
-  const out: Omit<SeedFoodSummary, 'per100'> = { id: r.id, kind: r.kind, name: r.name, basis: r.basis, source: r.source }
-  if (r.brand) out.brand = r.brand
-  if (r.serving_size != null && r.serving_unit) {
-    out.serving = { size: r.serving_size, unit: r.serving_unit }
-    if (r.serving_description) out.serving.description = r.serving_description
+function baseOf(r: FoodRow): Omit<SeedFoodSummary, 'per100' | 'source'> {
+  // Keys in D2 order (id, kind, name, brand?, basis, serving?) so the golden bodies read as the contract.
+  return {
+    id: r.id,
+    kind: r.kind,
+    name: r.name,
+    ...(r.brand ? { brand: r.brand } : {}),
+    basis: r.basis,
+    ...(r.serving_size != null && r.serving_unit
+      ? { serving: { size: r.serving_size, unit: r.serving_unit, ...(r.serving_description ? { description: r.serving_description } : {}) } }
+      : {}),
   }
-  return out
 }
 
 /** Barcode → food id: the raw scan, then its GTIN-14 form. */
@@ -283,7 +287,7 @@ export function search(db: Db, p: SearchParams): { items: SeedFoodSummary[]; has
     .all(...rows.map((r) => r.id), ...SUMMARY_NUTRIENTS) as Array<{ food_id: string; nutrient_id: SummaryNutrient; per_100: number }>
   for (const n of nutrientRows) per100.get(n.food_id)![n.nutrient_id] = n.per_100
 
-  return { items: rows.map((r) => ({ ...baseOf(r), per100: per100.get(r.id)! })), hasMore }
+  return { items: rows.map((r) => ({ ...baseOf(r), per100: per100.get(r.id)!, source: r.source })), hasMore }
 }
 
 /** One food in full (D2 `SeedFood`), or undefined. */
@@ -307,30 +311,36 @@ export function getFood(db: Db, id: string): SeedFood | undefined {
     | undefined
   if (!r) return undefined
 
+  const allergens = (
+    db.prepare("SELECT allergen_id FROM food_allergens WHERE food_id = ? AND kind = 'contains' ORDER BY allergen_id").all(id) as Array<{
+      allergen_id: string
+    }>
+  ).map((a) => a.allergen_id)
+  const categories = (
+    db.prepare('SELECT category_id FROM food_categories WHERE food_id = ? ORDER BY category_id').all(id) as Array<{ category_id: string }>
+  ).map((c) => c.category_id)
+  const portions = (
+    db.prepare('SELECT description, grams FROM food_portions WHERE food_id = ? ORDER BY rowid').all(id) as Array<{ description: string; grams: number }>
+  ).map((p) => ({ description: p.description, grams: p.grams }))
+  // Keys in D2 order: the summary fields, then the detail fields, then sourceRef.
   const food: SeedFood = {
     ...baseOf(r),
-    allergens: (
-      db.prepare("SELECT allergen_id FROM food_allergens WHERE food_id = ? AND kind = 'contains' ORDER BY allergen_id").all(id) as Array<{
-        allergen_id: string
-      }>
-    ).map((a) => a.allergen_id),
-    categories: (db.prepare('SELECT category_id FROM food_categories WHERE food_id = ? ORDER BY category_id').all(id) as Array<{ category_id: string }>).map(
-      (c) => c.category_id,
-    ),
+    source: r.source,
+    ...(r.gtin ? { gtin: r.gtin } : {}),
+    ...(r.quantity ? { quantity: r.quantity } : {}),
+    ...(r.net_grams != null ? { netGrams: r.net_grams } : {}),
+    ...(r.servings_per_container != null ? { servingsPerContainer: r.servings_per_container } : {}),
+    ...(r.ingredients_text ? { ingredientsText: r.ingredients_text } : {}),
+    allergens,
+    categories,
     nutrients: {},
-    portions: (db.prepare('SELECT description, grams FROM food_portions WHERE food_id = ? ORDER BY rowid').all(id) as Array<{
-      description: string
-      grams: number
-    }>).map((p) => ({ description: p.description, grams: p.grams })),
-    sourceRef: { id: r.source_id },
+    portions,
+    sourceRef: {
+      id: r.source_id,
+      ...(r.source_url ? { url: r.source_url } : {}),
+      ...(r.source_modified ? { modified: r.source_modified } : {}),
+    },
   }
-  if (r.gtin) food.gtin = r.gtin
-  if (r.quantity) food.quantity = r.quantity
-  if (r.net_grams != null) food.netGrams = r.net_grams
-  if (r.servings_per_container != null) food.servingsPerContainer = r.servings_per_container
-  if (r.ingredients_text) food.ingredientsText = r.ingredients_text
-  if (r.source_url) food.sourceRef.url = r.source_url
-  if (r.source_modified) food.sourceRef.modified = r.source_modified
 
   const nutrients = db
     .prepare('SELECT n.nutrient_id, n.per_100, n.per_serving FROM food_nutrients n JOIN nutrients d ON d.id = n.nutrient_id WHERE n.food_id = ? ORDER BY d.sort')
