@@ -76,7 +76,13 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   // it falls back to per-collection reads if the backend lacks the endpoint.
   const dataState = createDataState(storage, themeState, {
     repos, outbox, timezone: tz, bootstrap: () => api.bootstrap(),
-    onBootstrap: (lists) => { if (!profileSavePending()) profileStore.adopt(lists.users); profileAdopted = true }, estimateStorage: ports.estimateStorage, build: ports.build,
+    // An older backend's payload has no `profiles` key: that is "unknown", not "no profile" —
+    // leave the snapshot alone and read /profiles on its own below.
+    onBootstrap: (lists, payload) => {
+      if (!(PATH_BY_COLLECTION.users in payload)) return
+      if (!profileSavePending()) profileStore.adopt(lists.users)
+      profileAdopted = true
+    }, estimateStorage: ports.estimateStorage, build: ports.build,
   })
 
   // Theme applied reactively (the inline head script already set the first paint).

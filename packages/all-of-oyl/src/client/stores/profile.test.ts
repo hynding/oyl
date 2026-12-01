@@ -94,4 +94,28 @@ describe('createProfileStore — boot without a profile request', () => {
     store.restore()
     expect(store.profile.get()).toBe(null)
   })
+
+  it('save() with no profile in hand reads the server copy first and builds on it', async () => {
+    const repos = makeRepos()
+    await createProfileStore(repos, memoryStorage()).save({ displayName: 'Steve', timezone: 'UTC', weightKg: 80, location: 'Here' })
+    const fresh = createProfileStore(repos, storage) // new device: nothing loaded, no snapshot
+    await fresh.save({ timezone: 'Asia/Tokyo', units: 'imperial' })
+    const all = await repos.users.list()
+    expect(all).toHaveLength(1)
+    expect(all[0]).toMatchObject({ displayName: 'Steve', timezone: 'Asia/Tokyo', units: 'imperial', weightKg: 80, location: 'Here' })
+  })
+
+  it('save() fails rather than overwrite when the server copy cannot be read', async () => {
+    const repos = { users: { list: async () => { throw new Error('offline') }, save: async (u: User) => u } } as any
+    const store = createProfileStore(repos, storage)
+    await expect(store.save({ timezone: 'UTC' })).rejects.toThrow('offline')
+  })
+
+  it('a key present as undefined in the patch clears that field', async () => {
+    const store = createProfileStore(makeRepos(), storage)
+    await store.save({ displayName: 'E', weightKg: 80 })
+    await store.save({ weightKg: undefined })
+    expect(store.profile.get()?.weightKg).toBeUndefined()
+    expect(store.profile.get()?.displayName).toBe('E')
+  })
 })

@@ -136,6 +136,19 @@ describe('createApp boot order', () => {
     expect(log.some((u) => u.startsWith('/profiles/x'))).toBe(false)
   })
 
+  it('a /bootstrap without a profiles key (older backend) keeps the snapshot and reads /profiles instead', async () => {
+    const log: string[] = []
+    const user = { id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const row = { id: 3, documentId: 'd3', recordId: user.id, displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const storage = remoteSignedIn()
+    storage.setItem(PROFILE_KEY, JSON.stringify(user))
+    const { win, calls } = fakeWindow('/journal', { storage, fetch: apiFetch(log, { notes: [] }, { profiles: [row] }) })
+    const app = await createApp(win)
+    expect(app.profileStore.profile.get()?.units).toBe('imperial')
+    expect(log.filter((u) => u.includes('/profiles'))).toHaveLength(1)
+    expect(calls).not.toContain('reload')
+  })
+
   it('a saved profile alone does not make the account non-empty (?seed still works)', () => {
     const counts = { get: () => ({ users: 1 }) }
     expect(accountIsEmpty({ counts })).toBe(true)
