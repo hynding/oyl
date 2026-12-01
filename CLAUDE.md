@@ -65,6 +65,7 @@ Ports — native: strapi 1340, stencil 3344, ui showcase 3443, legacy vanilla 80
 - **Architecture:** shared logic only in `@oyl/all-of-oyl/src`; register persistable types in `src/collections.ts`; DOM/Web globals injected via interfaces, never referenced in `src/`. Small, single-responsibility files.
 - **Non-trivial work:** brainstorm → spec (`docs/superpowers/specs/`) → plan (`docs/superpowers/plans/`) → TDD → review.
 - **Git:** branch off `master`; small behavior-scoped commits prefixed `feat`/`fix`/`refactor`/`chore`/`docs`; end with the `Co-Authored-By: Claude …` trailer. Commit/push only when asked.
+- **Stacked PRs:** GitHub deletes a head branch on merge (repo setting), then retargets the next PR to `master`. Merge bottom-up one at a time, or top-down into each base in one pass and then the bottom into `master` — never merge a PR into a base that has already landed (that stranded #18). Every push to `master` deploys.
 
 ## Adding a content type (checklist)
 
