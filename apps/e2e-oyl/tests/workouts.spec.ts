@@ -5,7 +5,8 @@
  * that completes the plan), and keeps an adjusted copy as a private routine. Everything
  * survives a reload. The library is shared, so assertions pick routines by name.
  */
-import { test, expect } from '../lib/fixtures'
+import { test, expect, registerUser } from '../lib/fixtures'
+import { API_URL } from '../lib/urls'
 import type { Page } from '@playwright/test'
 import { awaitOutboxDrained, deepText } from './lib'
 
@@ -87,4 +88,25 @@ test('save an adjusted routine as my own, find it after a reload, then delete it
   await page.reload()
   await expect(planner(page).locator('ui-select[name="routine"] select option', { hasText: 'Easy run' })).toHaveCount(1)
   await expect(planner(page).locator('ui-select[name="routine"] select option', { hasText: name })).toHaveCount(0)
+})
+
+test('the library is admin-managed: another person cannot change or delete it, only 404s (both backends)', async ({ request }) => {
+  const admin = await registerUser(request, { admin: true })
+  const someone = await registerUser(request)
+  const as = (u: { jwt: string }) => ({ Authorization: `Bearer ${u.jwt}` })
+  const id = crypto.randomUUID()
+  const routine = { recordId: id, name: 'Library row', slug: 'library_row', category: 'strength', exercises: [{ name: 'Push-ups', sets: 3, target: { kind: 'reps', amount: 10 } }], visibility: 'public' }
+  expect((await request.put(`${API_URL}/workout-routines/${id}`, { headers: as(admin), data: { data: routine } })).ok()).toBe(true)
+
+  // A 404 (not 403): the client reads 401/403 as an expired session and signs the person out.
+  expect((await request.put(`${API_URL}/workout-routines/${id}`, { headers: as(someone), data: { data: { ...routine, name: 'Hijacked' } } })).status()).toBe(404)
+  expect((await request.delete(`${API_URL}/workout-routines/${id}`, { headers: as(someone) })).status()).toBe(404)
+  const row = ((await (await request.get(`${API_URL}/workout-routines/${id}`, { headers: as(someone) })).json()) as { data: Record<string, unknown> }).data
+  expect(row).toMatchObject({ name: 'Library row', visibility: 'public' })
+
+  // Anyone else's "public" routine is stored private.
+  const mine = crypto.randomUUID()
+  expect((await request.put(`${API_URL}/workout-routines/${mine}`, { headers: as(someone), data: { data: { ...routine, recordId: mine } } })).ok()).toBe(true)
+  const back = ((await (await request.get(`${API_URL}/workout-routines/${mine}`, { headers: as(someone) })).json()) as { data: Record<string, unknown> }).data
+  expect(back['visibility']).toBe('private')
 })
