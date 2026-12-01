@@ -43,25 +43,35 @@ export class OylMealPlanner {
   @State() title = ''
   @State() error = ''
   @State() status = ''
+  /** A plan / save is in flight: its button is disabled so a double click can't add two. */
+  @State() busy = false
+  /** "Delete my meal" asks once before deleting. */
+  @State() confirmingDelete = false
 
-  private stop = () => {}
+  private stops: (() => void)[] = []
   private started = false
 
   componentWillLoad() {
-    this.stop = effect(() => {
+    // Templates and the foods catalog in separate effects: a new consumable must never
+    // reset the plate being built.
+    this.stops.push(effect(() => {
       const all = this.templates.all()
       this.all = [...all.filter((t) => !isMine(t)), ...all.filter(isMine)]
-      this.catalog = [...this.consumables.all()].sort((a, b) => a.name.localeCompare(b.name))
-      // First load (or the chosen template went away): the slot's first template.
-      if (!this.started || (this.templateId !== BUILD_OWN && !this.all.some((t) => t.id === this.templateId))) {
-        this.started = this.all.length > 0
+      const gone = this.templateId !== BUILD_OWN && !this.all.some((t) => t.id === this.templateId)
+      // Untouched empty plate when the library arrives (or first load), or the chosen template went away.
+      const untouched = this.templateId === BUILD_OWN && this.items.length === 0
+      if (!this.started || gone || untouched) {
+        this.started = true
         this.choose(this.forType(this.mealType)[0]?.id ?? BUILD_OWN)
       }
-    })
+    }))
+    this.stops.push(effect(() => {
+      this.catalog = [...this.consumables.all()].sort((a, b) => a.name.localeCompare(b.name))
+    }))
   }
 
   disconnectedCallback() {
-    this.stop()
+    for (const stop of this.stops) stop()
   }
 
   @Watch('day')
@@ -79,6 +89,7 @@ export class OylMealPlanner {
     this.items = t ? [...t.items] : []
     this.title = t?.name ?? TYPE_LABEL[this.mealType]
     this.error = ''
+    this.confirmingDelete = false
   }
 
   private get selected(): MealTemplate | undefined {
@@ -115,9 +126,13 @@ export class OylMealPlanner {
 
   private onPlan = () => { void this.plan() }
   private onSaveMine = () => { void this.saveMine() }
+  private onAskDelete = () => { this.confirmingDelete = true }
+  private onCancelDelete = () => { this.confirmingDelete = false }
   private onDelete = () => { void this.deleteMine() }
 
   private async plan() {
+    if (this.busy) return
+    this.busy = true
     this.error = ''
     try {
       if (this.items.length === 0) throw new Error('Add a food to plan this meal')
@@ -131,10 +146,14 @@ export class OylMealPlanner {
       this.planned.emit()
     } catch (err) {
       this.error = err instanceof Error ? err.message : String(err)
+    } finally {
+      this.busy = false
     }
   }
 
   private async saveMine() {
+    if (this.busy) return
+    this.busy = true
     this.error = ''
     try {
       if (this.items.length === 0) throw new Error('Add a food first')
@@ -151,14 +170,21 @@ export class OylMealPlanner {
       this.status = `Saved "${saved.name}" to your meals`
     } catch (err) {
       this.error = err instanceof Error ? err.message : String(err)
+    } finally {
+      this.busy = false
     }
   }
 
   private async deleteMine() {
     const t = this.selected
     if (!t || !isMine(t)) return
-    await this.templates.remove(t.id)
-    this.status = `Deleted "${t.name}"`
+    this.confirmingDelete = false
+    try {
+      await this.templates.remove(t.id)
+      this.status = `Deleted "${t.name}"`
+    } catch (err) {
+      this.error = err instanceof Error ? err.message : String(err)
+    }
   }
 
   render() {
@@ -197,15 +223,22 @@ export class OylMealPlanner {
           <p data-role="status" aria-live="polite">{this.status}</p>
           <div class="actions">
             <ui-button data-act="reset-meal" variant="ghost" onClick={this.onReset}>Reset</ui-button>
-            <ui-button data-act="plan-meal" variant="primary" disabled={this.items.length === 0} onClick={this.onPlan}>Add to {formatDayHeading(this.day)}</ui-button>
+            <ui-button data-act="plan-meal" variant="primary" disabled={this.items.length === 0 || this.busy} onClick={this.onPlan}>Add to {formatDayHeading(this.day)}</ui-button>
           </div>
           {this.items.length > 0 && (
             <details>
               <summary>Save as my meal</summary>
               <div class="save-mine">
                 <ui-field name="myName" label="Meal name" hint="Keeps these foods and servings as your own meal" />
-                <ui-button data-act="save-meal" onClick={this.onSaveMine}>Save meal</ui-button>
-                {mine && <ui-button data-act="delete-meal" variant="ghost" onClick={this.onDelete}>Delete "{selected!.name}"</ui-button>}
+                <ui-button data-act="save-meal" disabled={this.busy} onClick={this.onSaveMine}>Save meal</ui-button>
+                {mine && !this.confirmingDelete && <ui-button data-act="delete-meal" variant="ghost" onClick={this.onAskDelete}>Delete "{selected!.name}"</ui-button>}
+                {mine && this.confirmingDelete && (
+                  <div class="confirm" role="group" aria-label={`Delete "${selected!.name}"?`}>
+                    <span>Delete "{selected!.name}" for good?</span>
+                    <ui-button data-act="confirm-delete-meal" variant="danger" onClick={this.onDelete}>Delete</ui-button>
+                    <ui-button data-act="cancel-delete-meal" variant="ghost" onClick={this.onCancelDelete}>Keep</ui-button>
+                  </div>
+                )}
               </div>
             </details>
           )}

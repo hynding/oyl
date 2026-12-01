@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\RefusesForeignRowsAsNotFound;
 use App\Http\Controllers\Api\Generated\ConsumableProductApiController as Generated;
 use App\Http\Serializers\ConsumableProductSerializer;
 use App\Models\ConsumableProduct;
@@ -25,6 +26,8 @@ use Illuminate\Http\Request;
  */
 class ConsumableProductApiController extends Generated
 {
+    use RefusesForeignRowsAsNotFound;
+
     public function store(Request $request): JsonResponse
     {
         $existing = $this->existingByUpc($request);
@@ -42,7 +45,16 @@ class ConsumableProductApiController extends Generated
             return response()->json(['data' => ConsumableProductSerializer::toWire($existing)]);
         }
 
+        $this->notFoundUnlessAllowed($request, $key, 'update');
+
         return parent::update($this->forcePublicWhenUpc($request), $key);
+    }
+
+    public function destroy(Request $request, string $key): JsonResponse
+    {
+        $this->notFoundUnlessAllowed($request, $key, 'delete');
+
+        return parent::destroy($request, $key);
     }
 
     private function upc(Request $request): ?string

@@ -149,6 +149,17 @@ describe('oyl-nutrition', () => {
       expect(tiles(root)[0]).toBe('308')
     })
 
+    it('a second Ate this while the first runs logs nothing more', async () => {
+      const m = meal('Oats', 'breakfast')
+      const { root, s, planner, waitForChanges } = await withPlans([m])
+      const row = q(root, '[data-role="planned-meals"] oyl-item-row')!
+      const ate = () => row.dispatchEvent(new CustomEvent('act', { detail: { act: 'ate', itemId: m.id }, bubbles: true, composed: true }))
+      ate(); ate()
+      await flush(); await flush(); await waitForChanges()
+      expect(s.journal.add).toHaveBeenCalledTimes(2)
+      expect(planner.complete).toHaveBeenCalledTimes(1)
+    })
+
     it('Ate this on another day files the meal at noon of that day', async () => {
       const d = today().addDays(-1)
       const m = meal('Oats', 'breakfast', d)

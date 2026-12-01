@@ -88,8 +88,44 @@ describe('oyl-meal-planner', () => {
     expect([saved.name, saved.slug, saved.mealType, saved.toJSON()['visibility'], saved.notes]).toEqual(['Big oats', 'big_oats', 'breakfast', 'private', 'Warm.'])
     expect(select(root, 'template')!.value).toBe(saved.id)
     click(act(root, 'delete-meal'))
+    await waitForChanges()
+    expect(s.templates.remove).not.toHaveBeenCalled()
+    click(act(root, 'cancel-delete-meal'))
+    await waitForChanges()
+    expect(q(root, 'ui-button[data-act="confirm-delete-meal"]')).toBeNull()
+    click(act(root, 'delete-meal'))
+    await waitForChanges()
+    click(act(root, 'confirm-delete-meal'))
     await flush(); await waitForChanges()
     expect(s.templates.remove).toHaveBeenCalledWith(saved.id)
+  })
+
+  it('a double click on Add to day plans once', async () => {
+    const s = await stores()
+    let release = () => {}
+    s.planner.add.mockImplementationOnce((p: Plan) => new Promise((r) => { release = () => r(p) }))
+    const { root, waitForChanges } = await mount(s)
+    click(act(root, 'plan-meal'))
+    click(act(root, 'plan-meal'))
+    release()
+    await flush(); await waitForChanges()
+    expect(s.planner.add).toHaveBeenCalledTimes(1)
+  })
+
+  it('a new food in the catalog keeps the plate being built (empty library)', async () => {
+    const { signal } = await core()
+    const cRev = signal(0)
+    const foods = [oats]
+    const s = await stores([])
+    const consumables = { all: () => { cRev.get(); return [...foods] } }
+    const { root, waitForChanges } = await render(<oyl-meal-planner templates={s.templates} consumables={consumables} planner={s.planner} day={day} />)
+    q(root, 'oyl-meal-items-editor')!.dispatchEvent(new CustomEvent('itemsChange', { detail: [{ consumableId: oats.id, servings: 2 }], bubbles: true, composed: true }))
+    await waitForChanges()
+    field(root, 'title')!.value = 'Second breakfast'
+    foods.push(banana); cRev.set(1)
+    await flush(); await waitForChanges()
+    expect((q(root, 'oyl-meal-items-editor') as any).items).toEqual([{ consumableId: oats.id, servings: 2 }])
+    expect((q(root, 'oyl-meal-items-editor') as any).catalog).toHaveLength(2)
   })
 
   it('with no templates it explains where the library comes from and starts an empty plate', async () => {

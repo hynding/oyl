@@ -42,6 +42,11 @@ const mealController = resolve(
   "app/Http/Controllers/Api/MealTemplateApiController.php",
 )
 
+const foreignRowsTrait = resolve(OVERLAY, "app/Http/Controllers/Api/Concerns/RefusesForeignRowsAsNotFound.php")
+const catalogControllers = ["Consumable", "Activity", "ConsumableProduct"].map((m) =>
+  resolve(OVERLAY, `app/Http/Controllers/Api/${m}ApiController.php`),
+)
+
 const hasPhp = (): boolean => {
   try {
     execFileSync("php", ["--version"], { stdio: "ignore" })
@@ -156,6 +161,15 @@ describe("overlay PHP", () => {
     expect(src).toContain("meal_templates_creator_lnk")
     expect(src).toContain("abort(404)")
   })
+  it("catalog writes to someone else's public row are 404 (Strapi parity), never the generated 403 that signs the client out", () => {
+    expect(readFileSync(foreignRowsTrait, "utf8")).toContain("abort(404)")
+    for (const f of catalogControllers) {
+      const src = readFileSync(f, "utf8")
+      expect(src, f).toContain("use RefusesForeignRowsAsNotFound;")
+      expect(src, f).toContain("notFoundUnlessAllowed($request, $key, 'update')")
+      expect(src, f).toContain("notFoundUnlessAllowed($request, $key, 'delete')")
+    }
+  })
   it("/access is JWT-guarded and reads the allowlist through config (survives config:cache)", () => {
     const src = readFileSync(routes, "utf8")
     expect(src).toMatch(/Route::middleware\(StrapiJwtGuard::class\)->get\('\/access'/)
@@ -163,7 +177,7 @@ describe("overlay PHP", () => {
     expect(readFileSync(oylConfig, "utf8")).toContain("env('OYL_ADMIN_EMAILS'")
   })
   it.skipIf(!hasPhp())("lints", () => {
-    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController, routineController, mealController])
+    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController, routineController, mealController, foreignRowsTrait, ...catalogControllers])
       expect(execFileSync("php", ["-l", f], { encoding: "utf8" })).toContain(
         "No syntax errors",
       )
