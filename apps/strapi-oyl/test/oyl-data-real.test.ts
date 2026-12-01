@@ -31,6 +31,9 @@ describe.skipIf(!existsSync(REAL))('oyl-data access layer on the real release', 
   })
 
   it('"banana" ranks generic bananas first, pages, and stays fast', () => {
+    // Time a warm query: the first read of the 84 MB file pulls pages off disk, and in the full
+    // suite ~30 Strapi boots compete for it — the bound is for the query, not the page cache.
+    q({ q: 'apple' })
     const t = performance.now()
     const res = q({ q: 'banana' })
     expect(performance.now() - t).toBeLessThan(200)
