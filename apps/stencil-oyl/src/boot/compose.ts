@@ -4,7 +4,7 @@ import {
   createRouteState, createDataState, createAuthState, createAccessState, googleErrorMessage, createGoogleStore,
   createNoticeState, createBrowserConnectivity, makeRepositories, createProfileStore, resolveTimezone,
   shouldRedirectToLogin, tzNeedsReload, seedAccount,
-  isOylKey, SETTINGS_KEY, AUTH_KEY, TZ_RELOADED_KEY, OUTBOX_KEY,
+  isOylKey, SETTINGS_KEY, AUTH_KEY, TZ_RELOADED_KEY, OUTBOX_KEY, PATH_BY_COLLECTION, claimOutbox,
   getApiBaseUrl, getStorageMode, setApiBaseUrl, setStorageMode, defaultApiBaseUrl,
   defaultTimezone, now,
 } from '@oyl/all-of-oyl/client'
@@ -57,7 +57,13 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   const connectivity = createBrowserConnectivity(win)
   const ports = browserDataPorts(deps.globals ?? (win as unknown as GlobalLike))
   const { repos, outbox, flush } = makeRepositories(storage, { api, connectivity, newId: ports.newId })
+  // The outbox is per browser: writes another account queued must never flush into this one.
+  const claim = () => { const user = authState.session.get()?.user; if (user) claimOutbox(outbox, storage, user.id) }
+  claim()
   const profileStore = createProfileStore(repos, storage)
+  // A profile save still in the outbox is newer than the server copy: keep the local one
+  // (adopting would revert the form, and the next save would build on the reverted copy).
+  const profileSavePending = () => outbox.peekAll().some((m) => m.entity === PATH_BY_COLLECTION.users)
   // The profile is server-backed (/profiles) and rides the one /bootstrap request. Boot builds
   // with the last snapshot (no request); the bootstrap copy is adopted below, and a device
   // whose snapshot was stale or missing reloads once (see the tz/units check after refresh).
@@ -70,7 +76,7 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   // it falls back to per-collection reads if the backend lacks the endpoint.
   const dataState = createDataState(storage, themeState, {
     repos, outbox, timezone: tz, bootstrap: () => api.bootstrap(),
-    onBootstrap: (lists) => { profileStore.adopt(lists.users); profileAdopted = true }, estimateStorage: ports.estimateStorage, build: ports.build,
+    onBootstrap: (lists) => { if (!profileSavePending()) profileStore.adopt(lists.users); profileAdopted = true }, estimateStorage: ports.estimateStorage, build: ports.build,
   })
 
   // Theme applied reactively (the inline head script already set the first paint).
@@ -125,7 +131,7 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
       await dataState.refresh()
       bump()
       // Older backend without /bootstrap: read the profile on its own.
-      if (!profileAdopted) await profileStore.load()
+      if (!profileAdopted && !profileSavePending()) await profileStore.load()
       // New-device correction: if the server profile's tz or units differ from what this boot
       // was built with (a stale or missing snapshot), reload once.
       const pulled = profileStore.profile.get()
@@ -162,7 +168,7 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   let wasSignedIn = !!authState.session.get()
   effect(() => {
     const signedIn = !!authState.session.get()
-    if (signedIn && !wasSignedIn) flushAndRefresh()
+    if (signedIn && !wasSignedIn) { claim(); flushAndRefresh() }
     if (!signedIn && wasSignedIn) { accessState.clear(); profileStore.clear() }
     wasSignedIn = signedIn
     if (shouldRedirectToLogin(mode, authState.session.get(), routeState.route.get())) {

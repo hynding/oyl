@@ -28,7 +28,7 @@ export function createProfileStore(repos: { users: Repository<User> }, storage: 
 
   /** Pick the current profile out of a full list (a read, or the bootstrap payload). */
   function adopt(all: User[]) {
-    if (all.length === 0) { profile.set(null); return }
+    if (all.length === 0) { clear(); return }
     const pinned = storage.getItem(PROFILE_ID_KEY)
     remember(((pinned && all.find((u) => u.id === pinned)) || all[0]) as User)
   }

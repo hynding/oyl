@@ -86,4 +86,12 @@ describe('createProfileStore — boot without a profile request', () => {
     store.restore()
     expect(store.profile.get()).toBe(null)
   })
+
+  it('adopt([]) (no profile on the server) also forgets a stale snapshot', async () => {
+    const store = createProfileStore(makeRepos(), storage)
+    await store.save({ displayName: 'D', timezone: 'Asia/Tokyo' })
+    store.adopt([])
+    store.restore()
+    expect(store.profile.get()).toBe(null)
+  })
 })
