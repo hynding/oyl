@@ -1,5 +1,5 @@
 import type {
-  createAccessState, createAuthState, createDataState, createGoogleStore, createNoticeState, createProfileStore, createRouteState, Signal,
+  LockManagerLike, createAccessState, createAuthState, createDataState, createGoogleStore, createNoticeState, createProfileStore, createRouteState, Signal,
 } from '@oyl/all-of-oyl/client'
 import type { ThemeState } from './theme.js'
 import type { GlobalLike } from './ports.js'
@@ -14,7 +14,7 @@ export interface BootWindow {
   }
   readonly history: { scrollRestoration: string; pushState(d: unknown, u: string, url: string): void; replaceState(d: unknown, u: string, url: string): void }
   readonly URL: typeof URL
-  readonly navigator: { readonly onLine: boolean }
+  readonly navigator: { readonly onLine: boolean; readonly locks?: LockManagerLike }
   readonly document: {
     title: string
     querySelector(sel: string): unknown

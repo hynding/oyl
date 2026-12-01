@@ -5,7 +5,7 @@
  */
 import { test, expect, primeRemoteSession } from '../lib/fixtures'
 import { API_URL } from '../lib/urls'
-import { addNote, awaitOutboxDrained, deepText } from './lib'
+import { addNote, addTask, awaitOutboxDrained, deepText } from './lib'
 
 test('a dead backend at boot surfaces the reach-failure notice, not a crash', async ({ page, user, hygiene }) => {
   hygiene.allow(/localhost:1399/)
@@ -52,4 +52,27 @@ test('offline writes queue in the outbox and flush on reconnect', async ({ page,
   await page.reload()
   await expect(page.locator('oyl-entry-row')).toHaveCount(1)
   expect(await deepText(page.locator('oyl-entry-row'))).toContain('Written in a tunnel')
+})
+
+test('two open tabs drain the shared outbox once: each write reaches the server a single time', async ({ page, context, user }) => {
+  // Every tab shares the localStorage outbox, and a write in one tab fires a flush in the
+  // others. Unserialized, both tabs PUT the same op at once and the server's check-then-insert
+  // upsert stores it twice — on 2026-12-01 that duplicate row blanked every screen in prod.
+  const tabs = [page, await context.newPage()]
+  const puts: string[] = []
+  for (const tab of tabs) {
+    await primeRemoteSession(tab, user)
+    tab.on('request', (r) => { if (r.method() === 'PUT' && r.url().includes('/plans/')) puts.push(r.url()) })
+    await tab.goto('/planner')
+    await expect(tab.locator('oyl-plan-composer')).toBeVisible()
+  }
+  await addTask(page, 'Planned in one tab')
+  await awaitOutboxDrained(page)
+  // The other tab's storage-triggered flush queues behind the lock, then finds nothing left;
+  // give it the time a racing PUT would need to show up.
+  await tabs[1]!.waitForTimeout(750)
+  expect(puts).toHaveLength(1)
+  const res = await page.request.get(`${API_URL}/plans`, { headers: { Authorization: `Bearer ${user.jwt}` } })
+  const rows = ((await res.json()) as { data: { title: string }[] }).data
+  expect(rows.filter((r) => r.title === 'Planned in one tab')).toHaveLength(1)
 })
