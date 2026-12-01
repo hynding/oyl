@@ -1,5 +1,5 @@
 import { review, Transaction } from '../index.js'
-import type { ApiClient, BootstrapPayload, Connectivity, WriteOutbox, LifeArea, Activity, Project, DayRange, Review, Id, DayKey, SubscriptionCharge } from '../index.js'
+import type { ApiClient, BootstrapPayload, Connectivity, WriteOutbox, LifeArea, Project, DayRange, Review, Id, DayKey, SubscriptionCharge } from '../index.js'
 import type { EnumerableStorage, StorageEstimate, StorageEstimator } from './ports.js'
 import { signal } from './reactive/signal.js'
 import { makeRepositories, collectionCounts, decodeBootstrap } from './storage/bootstrap.js'
@@ -14,6 +14,7 @@ import { createGoalsStore } from './stores/goals.js'
 import { createBudgetsStore } from './stores/budgets.js'
 import { createAccountsStore } from './stores/accounts.js'
 import { createConsumablesStore } from './stores/consumables.js'
+import { createActivitiesStore } from './stores/activities.js'
 import { createConsumableProductsStore } from './stores/consumable-products.js'
 
 export interface DataStateOptions {
@@ -65,6 +66,7 @@ export function createDataState<TTheme = unknown>(
   const budgets = createBudgetsStore(repos.budgets)
   const accounts = createAccountsStore(repos.accounts)
   const consumables = createConsumablesStore(repos.consumables)
+  const activities = createActivitiesStore(repos.activities)
   const consumableProducts = createConsumableProductsStore(repos.consumableProducts)
 
   /**
@@ -77,7 +79,6 @@ export function createDataState<TTheme = unknown>(
   function refreshPending() { pending.set(outbox ? outbox.size() : 0) }
 
   let lifeAreas: readonly LifeArea[] = []
-  let activities: readonly Activity[] = []
   let projects: readonly Project[] = []
   const counts = signal<Record<string, number>>({})
   const schema = signal<SchemaState>(readSchemaState(storage))
@@ -111,8 +112,9 @@ export function createDataState<TTheme = unknown>(
         planner.hydrate(lists.plans), vault.hydrate(),
         goals.hydrate(lists.goals), budgets.hydrate(lists.budgets), accounts.hydrate(lists.accounts),
         consumables.hydrate(lists.consumables), consumableProducts.hydrate(lists.consumableProducts),
+        activities.hydrate(lists.activities),
       ])
-      lifeAreas = lists.lifeAreas; activities = lists.activities; projects = lists.projects
+      lifeAreas = lists.lifeAreas; projects = lists.projects
       storageEstimate.set(await readStorageEstimate())
       counts.set(Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, rows.length])))
       refreshPending()
@@ -122,13 +124,13 @@ export function createDataState<TTheme = unknown>(
     // without the endpoint — read each collection individually.
     const tasks = [
       journal.hydrate(), planner.hydrate(), vault.hydrate(), goals.hydrate(), budgets.hydrate(), accounts.hydrate(), consumables.hydrate(), consumableProducts.hydrate(),
-      repos.lifeAreas.list(), repos.activities.list(), repos.projects.list(), readStorageEstimate(), collectionCounts(repos),
+      repos.lifeAreas.list(), activities.hydrate(), repos.projects.list(), readStorageEstimate(), collectionCounts(repos),
     ]
     const results = await Promise.allSettled(tasks)
     const failure = results.find((r) => r.status === 'rejected')
     if (failure && failure.status === 'rejected') throw failure.reason
     const val = (i: number) => (results[i] as any).value
-    lifeAreas = val(8); activities = val(9); projects = val(10)
+    lifeAreas = val(8); projects = val(10)
     storageEstimate.set(val(11)); counts.set(val(12))
     refreshPending()
   }
@@ -156,7 +158,7 @@ export function createDataState<TTheme = unknown>(
       journal: journal.peek(),
       planner: planner.peek(),
       goals: goals.all(),
-      activities,
+      activities: activities.all(),
       areas: lifeAreas,
       projects,
       period: range,
@@ -184,7 +186,7 @@ export function createDataState<TTheme = unknown>(
     return charge
   }
 
-  return { repos, counts, schema, refresh, readDiagnostics, journal, planner, vault, goals, reviewOn, budgets, renewSubscription, accounts, consumables, consumableProducts, pending, refreshPending }
+  return { repos, counts, schema, refresh, readDiagnostics, journal, planner, vault, goals, reviewOn, budgets, renewSubscription, accounts, consumables, consumableProducts, activities, pending, refreshPending }
 }
 
 export type DataState = ReturnType<typeof createDataState>

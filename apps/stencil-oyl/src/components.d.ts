@@ -7,12 +7,13 @@
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AccountsWriter } from "./components/oyl-account-form/oyl-account-form";
 import { AuthSession, ProfilePatch, Signal } from "@oyl/all-of-oyl/client";
+import { ActivitiesStore, SessionWriter } from "./components/oyl-activity-form/oyl-activity-form";
+import { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, User } from "@oyl/all-of-oyl";
 import { App, BootWindow, ConnectionSettings } from "./boot/types.js";
 import { AuthApi } from "./components/oyl-auth-form/oyl-auth-form";
 import { BudgetsWriter } from "./components/oyl-budget-form/oyl-budget-form";
 import { ConsumablesWriter } from "./components/oyl-consumable-form/oyl-consumable-form";
 import { ContactsWriter } from "./components/oyl-contact-form/oyl-contact-form";
-import { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, User } from "@oyl/all-of-oyl";
 import { DocumentsWriter } from "./components/oyl-document-form/oyl-document-form";
 import { AccountsStore, BudgetsStore, FinanceReader } from "./components/oyl-finance/oyl-finance";
 import { GiftIdeasWriter } from "./components/oyl-gift-idea-form/oyl-gift-idea-form";
@@ -36,16 +37,19 @@ import { Diagnostics } from "./components/oyl-status/oyl-status";
 import { StatusActions } from "./boot/data-tools.js";
 import { SubscriptionsWriter } from "./components/oyl-subscription-form/oyl-subscription-form";
 import { ThemeState } from "./boot/theme.js";
+import { TrainingReader } from "./components/oyl-training/oyl-training";
+import { ActivitiesStore as ActivitiesStore1 } from "./components/oyl-activity-form/oyl-activity-form.js";
 import { AccountsReader, Direction, TransactionWriter } from "./components/oyl-transaction-form/oyl-transaction-form";
 import { VaultStore } from "./components/oyl-vault/oyl-vault";
 export { AccountsWriter } from "./components/oyl-account-form/oyl-account-form";
 export { AuthSession, ProfilePatch, Signal } from "@oyl/all-of-oyl/client";
+export { ActivitiesStore, SessionWriter } from "./components/oyl-activity-form/oyl-activity-form";
+export { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, User } from "@oyl/all-of-oyl";
 export { App, BootWindow, ConnectionSettings } from "./boot/types.js";
 export { AuthApi } from "./components/oyl-auth-form/oyl-auth-form";
 export { BudgetsWriter } from "./components/oyl-budget-form/oyl-budget-form";
 export { ConsumablesWriter } from "./components/oyl-consumable-form/oyl-consumable-form";
 export { ContactsWriter } from "./components/oyl-contact-form/oyl-contact-form";
-export { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, User } from "@oyl/all-of-oyl";
 export { DocumentsWriter } from "./components/oyl-document-form/oyl-document-form";
 export { AccountsStore, BudgetsStore, FinanceReader } from "./components/oyl-finance/oyl-finance";
 export { GiftIdeasWriter } from "./components/oyl-gift-idea-form/oyl-gift-idea-form";
@@ -69,6 +73,8 @@ export { Diagnostics } from "./components/oyl-status/oyl-status";
 export { StatusActions } from "./boot/data-tools.js";
 export { SubscriptionsWriter } from "./components/oyl-subscription-form/oyl-subscription-form";
 export { ThemeState } from "./boot/theme.js";
+export { TrainingReader } from "./components/oyl-training/oyl-training";
+export { ActivitiesStore as ActivitiesStore1 } from "./components/oyl-activity-form/oyl-activity-form.js";
 export { AccountsReader, Direction, TransactionWriter } from "./components/oyl-transaction-form/oyl-transaction-form";
 export { VaultStore } from "./components/oyl-vault/oyl-vault";
 export namespace Components {
@@ -83,6 +89,19 @@ export namespace Components {
      */
     interface OylAccountMenu {
         "session": Signal<object | null>;
+    }
+    /**
+     * The activity logger: pick an activity from the catalog (or name a new one, created in
+     * the catalog on submit), minutes, optional distance and note, and a `when` prefilled to
+     * the shown day. Logs one ActivitySession with `minutes`/`km` quantities.
+     */
+    interface OylActivityForm {
+        "activities": ActivitiesStore;
+        /**
+          * The day new sessions default to (the screen's shown day).
+         */
+        "day": DayKey;
+        "store": SessionWriter;
     }
     /**
      * The composition root element. Boots the app state (createApp) and renders the shell:
@@ -541,6 +560,19 @@ export namespace Components {
         "themeState": ThemeState;
     }
     /**
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions), a day
+     * summary (sessions · minutes), the activity logger, and the day's sessions newest first
+     * with inline delete.
+     */
+    interface OylTraining {
+        "activities": ActivitiesStore1;
+        "store": TrainingReader;
+        /**
+          * @default 'UTC'
+         */
+        "tz": string;
+    }
+    /**
      * The finance composer: an expense or income with amount (+ currency unless an account is
      * chosen — the account's currency wins), account, category (per direction), date and note.
      * Vanilla's validation order (date, then amount) precedes the domain constructor. The
@@ -576,6 +608,10 @@ export interface OylAccountFormCustomEvent<T> extends CustomEvent<T> {
 export interface OylAccountMenuCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylAccountMenuElement;
+}
+export interface OylActivityFormCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylActivityFormElement;
 }
 export interface OylAuthFormCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -713,6 +749,28 @@ declare global {
     var HTMLOylAccountMenuElement: {
         prototype: HTMLOylAccountMenuElement;
         new (): HTMLOylAccountMenuElement;
+    };
+    interface HTMLOylActivityFormElementEventMap {
+        "logged": void;
+    }
+    /**
+     * The activity logger: pick an activity from the catalog (or name a new one, created in
+     * the catalog on submit), minutes, optional distance and note, and a `when` prefilled to
+     * the shown day. Logs one ActivitySession with `minutes`/`km` quantities.
+     */
+    interface HTMLOylActivityFormElement extends Components.OylActivityForm, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylActivityFormElementEventMap>(type: K, listener: (this: HTMLOylActivityFormElement, ev: OylActivityFormCustomEvent<HTMLOylActivityFormElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylActivityFormElementEventMap>(type: K, listener: (this: HTMLOylActivityFormElement, ev: OylActivityFormCustomEvent<HTMLOylActivityFormElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylActivityFormElement: {
+        prototype: HTMLOylActivityFormElement;
+        new (): HTMLOylActivityFormElement;
     };
     /**
      * The composition root element. Boots the app state (createApp) and renders the shell:
@@ -1358,6 +1416,17 @@ declare global {
         prototype: HTMLOylThemePickerElement;
         new (): HTMLOylThemePickerElement;
     };
+    /**
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions), a day
+     * summary (sessions · minutes), the activity logger, and the day's sessions newest first
+     * with inline delete.
+     */
+    interface HTMLOylTrainingElement extends Components.OylTraining, HTMLStencilElement {
+    }
+    var HTMLOylTrainingElement: {
+        prototype: HTMLOylTrainingElement;
+        new (): HTMLOylTrainingElement;
+    };
     interface HTMLOylTransactionFormElementEventMap {
         "added": Direction;
     }
@@ -1397,6 +1466,7 @@ declare global {
     interface HTMLElementTagNameMap {
         "oyl-account-form": HTMLOylAccountFormElement;
         "oyl-account-menu": HTMLOylAccountMenuElement;
+        "oyl-activity-form": HTMLOylActivityFormElement;
         "oyl-app": HTMLOylAppElement;
         "oyl-auth-form": HTMLOylAuthFormElement;
         "oyl-budget-form": HTMLOylBudgetFormElement;
@@ -1433,6 +1503,7 @@ declare global {
         "oyl-status": HTMLOylStatusElement;
         "oyl-subscription-form": HTMLOylSubscriptionFormElement;
         "oyl-theme-picker": HTMLOylThemePickerElement;
+        "oyl-training": HTMLOylTrainingElement;
         "oyl-transaction-form": HTMLOylTransactionFormElement;
         "oyl-vault": HTMLOylVaultElement;
     }
@@ -1459,6 +1530,23 @@ declare namespace LocalJSX {
          */
         "onLogout"?: (event: OylAccountMenuCustomEvent<void>) => void;
         "session": Signal<object | null>;
+    }
+    /**
+     * The activity logger: pick an activity from the catalog (or name a new one, created in
+     * the catalog on submit), minutes, optional distance and note, and a `when` prefilled to
+     * the shown day. Logs one ActivitySession with `minutes`/`km` quantities.
+     */
+    interface OylActivityForm {
+        "activities": ActivitiesStore;
+        /**
+          * The day new sessions default to (the screen's shown day).
+         */
+        "day": DayKey;
+        /**
+          * A session was logged through the store.
+         */
+        "onLogged"?: (event: OylActivityFormCustomEvent<void>) => void;
+        "store": SessionWriter;
     }
     /**
      * The composition root element. Boots the app state (createApp) and renders the shell:
@@ -2013,6 +2101,19 @@ declare namespace LocalJSX {
         "themeState": ThemeState;
     }
     /**
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions), a day
+     * summary (sessions · minutes), the activity logger, and the day's sessions newest first
+     * with inline delete.
+     */
+    interface OylTraining {
+        "activities": ActivitiesStore1;
+        "store": TrainingReader;
+        /**
+          * @default 'UTC'
+         */
+        "tz"?: string;
+    }
+    /**
      * The finance composer: an expense or income with amount (+ currency unless an account is
      * chosen — the account's currency wins), account, category (per direction), date and note.
      * Vanilla's validation order (date, then amount) precedes the domain constructor. The
@@ -2104,6 +2205,9 @@ declare namespace LocalJSX {
     interface OylShellAttributes {
         "docked": boolean;
     }
+    interface OylTrainingAttributes {
+        "tz": string;
+    }
     interface OylVaultAttributes {
         "tz": string;
     }
@@ -2111,6 +2215,7 @@ declare namespace LocalJSX {
     interface IntrinsicElements {
         "oyl-account-form": OylAccountForm;
         "oyl-account-menu": OylAccountMenu;
+        "oyl-activity-form": OylActivityForm;
         "oyl-app": OylApp;
         "oyl-auth-form": Omit<OylAuthForm, keyof OylAuthFormAttributes> & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes]?: OylAuthForm[K] } & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes as `attr:${K}`]?: OylAuthFormAttributes[K] } & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes as `prop:${K}`]?: OylAuthForm[K] };
         "oyl-budget-form": OylBudgetForm;
@@ -2147,6 +2252,7 @@ declare namespace LocalJSX {
         "oyl-status": OylStatus;
         "oyl-subscription-form": OylSubscriptionForm;
         "oyl-theme-picker": OylThemePicker;
+        "oyl-training": Omit<OylTraining, keyof OylTrainingAttributes> & { [K in keyof OylTraining & keyof OylTrainingAttributes]?: OylTraining[K] } & { [K in keyof OylTraining & keyof OylTrainingAttributes as `attr:${K}`]?: OylTrainingAttributes[K] } & { [K in keyof OylTraining & keyof OylTrainingAttributes as `prop:${K}`]?: OylTraining[K] };
         "oyl-transaction-form": OylTransactionForm;
         "oyl-vault": Omit<OylVault, keyof OylVaultAttributes> & { [K in keyof OylVault & keyof OylVaultAttributes]?: OylVault[K] } & { [K in keyof OylVault & keyof OylVaultAttributes as `attr:${K}`]?: OylVaultAttributes[K] } & { [K in keyof OylVault & keyof OylVaultAttributes as `prop:${K}`]?: OylVault[K] };
     }
@@ -2163,6 +2269,12 @@ declare module "@stencil/core" {
              * Toolbar account menu: Profile link always; Log out when signed in, Sign in when not.
              */
             "oyl-account-menu": LocalJSX.IntrinsicElements["oyl-account-menu"] & JSXBase.HTMLAttributes<HTMLOylAccountMenuElement>;
+            /**
+             * The activity logger: pick an activity from the catalog (or name a new one, created in
+             * the catalog on submit), minutes, optional distance and note, and a `when` prefilled to
+             * the shown day. Logs one ActivitySession with `minutes`/`km` quantities.
+             */
+            "oyl-activity-form": LocalJSX.IntrinsicElements["oyl-activity-form"] & JSXBase.HTMLAttributes<HTMLOylActivityFormElement>;
             /**
              * The composition root element. Boots the app state (createApp) and renders the shell:
              * notice host, header with theme picker + account menu, nav, router. Owns the ≤640px media
@@ -2369,6 +2481,12 @@ declare module "@stencil/core" {
              * radiogroup with roving tabindex and aria-checked, not actions.
              */
             "oyl-theme-picker": LocalJSX.IntrinsicElements["oyl-theme-picker"] & JSXBase.HTMLAttributes<HTMLOylThemePickerElement>;
+            /**
+             * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions), a day
+             * summary (sessions · minutes), the activity logger, and the day's sessions newest first
+             * with inline delete.
+             */
+            "oyl-training": LocalJSX.IntrinsicElements["oyl-training"] & JSXBase.HTMLAttributes<HTMLOylTrainingElement>;
             /**
              * The finance composer: an expense or income with amount (+ currency unless an account is
              * chosen — the account's currency wins), account, category (per direction), date and note.

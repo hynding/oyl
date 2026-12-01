@@ -85,6 +85,13 @@ export function buildRoutes(app: App, doc: Document): Routes {
       el.addEventListener('logout', () => app.authState.logout())
       return el
     },
+    training: () => {
+      const el = doc.createElement('oyl-training')
+      el.store = app.dataState.journal
+      el.activities = app.dataState.activities
+      el.tz = app.tz
+      return el
+    },
     goals: () => {
       const el = doc.createElement('oyl-goals')
       el.store = app.dataState.goals

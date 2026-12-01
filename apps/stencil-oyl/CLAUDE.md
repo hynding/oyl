@@ -15,8 +15,9 @@ The Stencil app; the production www target since the 2026-10-09 cutover (vanilla
 | Screen | Components | Format module | Spec | Notes |
 |---|---|---|---|---|
 | Journal | `oyl-journal`, `oyl-log-form`, `oyl-entry-row` (inline delete confirm) | — | `2026-10-08-stencil-oyl-journal-design.md` | |
-| Planner | `oyl-planner` (Overdue + day agenda), `oyl-plan-composer`, `oyl-plan-row` (check/cancel/delete) | — | `2026-10-08-stencil-oyl-planner-design.md` | plans unbacked (in-session only) |
+| Planner | `oyl-planner` (Overdue + day agenda), `oyl-plan-composer`, `oyl-plan-row` (check/cancel/delete) | — | `2026-10-08-stencil-oyl-planner-design.md` | plans backed by `/api/plans` (one flat row per plan kind) |
 | Nutrition | `oyl-nutrition` (5 totals tiles), `oyl-meal-form` (catalog/ad-hoc on `ui-select`), `oyl-meal-row`, `oyl-consumable-form` (collapsed `<details>`) | `src/nutrition/format.ts` | `2026-10-08-stencil-oyl-nutrition-design.md` | |
+| Training | `oyl-training` (day nav, sessions summary, `oyl-item-row` list), `oyl-activity-form` (catalog `ui-select` + "New activity…" inline create, minutes/km) | `src/training/format.ts` | `2026-12-01-daily-tracking-design.md` | activity sessions live in the journal store; activities in `dataState.activities` |
 | Finance | `oyl-finance` (spent/income/net per currency), `oyl-transaction-form`, month ledger with `ui-select` account filter, budgets on `oyl-progress-row` + `oyl-budget-form`, `oyl-account-form` | `src/finance/format.ts` | `2026-10-08-stencil-oyl-finance-design.md` | |
 | Vault | `oyl-vault`: Upcoming feed over a horizon signal; kind segment (documents / possessions / subscriptions / contacts + gift ideas) with collapsed `oyl-{document,possession,subscription,contact,gift-idea}-form` | `src/vault/format.ts` | `2026-10-08-stencil-oyl-vault-design.md` | vault collections unbacked |
 | Goals | `oyl-goals`: summary line, collapsed `oyl-goal-form` on `ui-select` presets, one `oyl-progress-row` per goal | `src/goals/format.ts` | `2026-10-09-stencil-oyl-goals-design.md` | Pause/Resume derives from the goal's **open pause**, not `progress.paused` (stays true through a same-day resume) |
