@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUTH_KEY, API_BASE_URL_KEY, PROFILE_KEY, STORAGE_MODE_KEY } from '@oyl/all-of-oyl/client'
+import { AUTH_KEY, API_BASE_URL_KEY, OUTBOX_KEY, OUTBOX_OWNER_KEY, PROFILE_KEY, STORAGE_MODE_KEY } from '@oyl/all-of-oyl/client'
 import { accountIsEmpty, createApp } from './compose.js'
 import type { BootWindow } from './types.js'
 
@@ -107,6 +107,33 @@ describe('createApp boot order', () => {
     expect(app.profileStore.profile.get()?.timezone).toBe('Pacific/Auckland')
     expect(calls.filter((c) => c === 'reload')).toHaveLength(1)
     expect(JSON.parse(storage.getItem(PROFILE_KEY)!).units).toBe('imperial')
+  })
+
+  it('a profile save still queued is not reverted by the boot read of the server copy', async () => {
+    const user = { id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'UTC', defaultCurrency: 'USD', units: 'imperial' }
+    const row = { id: 3, documentId: 'd3', recordId: user.id, displayName: 'Me', timezone: 'UTC', defaultCurrency: 'USD', units: 'metric' }
+    const storage = remoteSignedIn()
+    storage.setItem(PROFILE_KEY, JSON.stringify(user))
+    storage.setItem(OUTBOX_OWNER_KEY, '1')
+    storage.setItem(OUTBOX_KEY, JSON.stringify([{ id: 'q1', entity: 'profiles', op: 'save', payload: user, baseUpdatedAt: null, enqueuedAt: '2026-12-01T00:00:00.000Z' }]))
+    const offline = apiFetch([], { profiles: [row] })
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'PUT' ? new Response('{}', { status: 503 }) : offline(input, init)) as typeof fetch
+    const { win } = fakeWindow('/journal', { storage, fetch: fetchFn })
+    const app = await createApp(win)
+    expect(app.profileStore.profile.get()?.units).toBe('imperial')
+  })
+
+  it('writes queued under another account are dropped at sign-in, not flushed into this one', async () => {
+    const log: string[] = []
+    const storage = remoteSignedIn() // user id 1
+    storage.setItem(OUTBOX_OWNER_KEY, '99')
+    storage.setItem(OUTBOX_KEY, JSON.stringify([{ id: 'q1', entity: 'profiles', op: 'save', payload: { id: 'x' }, baseUpdatedAt: null, enqueuedAt: '2026-12-01T00:00:00.000Z' }]))
+    const { win } = fakeWindow('/journal', { storage, fetch: apiFetch(log) })
+    await createApp(win)
+    expect(JSON.parse(storage.getItem(OUTBOX_KEY) ?? '[]')).toEqual([])
+    expect(storage.getItem(OUTBOX_OWNER_KEY)).toBe('1')
+    expect(log.some((u) => u.startsWith('/profiles/x'))).toBe(false)
   })
 
   it('a saved profile alone does not make the account non-empty (?seed still works)', () => {

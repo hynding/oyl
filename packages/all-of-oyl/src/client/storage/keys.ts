@@ -23,6 +23,8 @@ export function cacheKey(collection: string): string {
 }
 /** Durable write-outbox key (online-first mutation queue). */
 export const OUTBOX_KEY = 'oyl/write-outbox'
+/** The account (auth user id) whose writes the outbox holds — see claimOutbox. */
+export const OUTBOX_OWNER_KEY = 'oyl/write-outbox-owner'
 /** Single-key bounded read-cache prefix (online-first). */
 export const READ_CACHE_KEY = 'oyl/read-cache'
 export const PROFILE_ID_KEY = 'oyl/profile-id'

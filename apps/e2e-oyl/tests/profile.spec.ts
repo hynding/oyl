@@ -104,3 +104,16 @@ test('one profile per person: a second device creating its own profile lands on 
   expect(rows).toHaveLength(1)
   expect(rows[0]).toMatchObject({ recordId: phone, units: 'imperial', timezone: 'America/New_York' })
 })
+
+test('a profile save replaces it: a field left out is cleared (both backends)', async ({ request }) => {
+  const user = await registerUser(request)
+  const auth = { Authorization: `Bearer ${user.jwt}` }
+  const id = crypto.randomUUID()
+  const base = { recordId: id, displayName: 'Me', timezone: 'UTC', defaultCurrency: 'USD', units: 'imperial' }
+  expect((await request.put(`${API_URL}/profiles/${id}`, { headers: auth, data: { data: { ...base, birthday: '1990-06-15', weightKg: 80, location: 'Here' } } })).ok()).toBe(true)
+  expect((await request.put(`${API_URL}/profiles/${id}`, { headers: auth, data: { data: base } })).ok()).toBe(true)
+  const rows = ((await (await request.get(`${API_URL}/profiles`, { headers: auth })).json()) as { data: Record<string, unknown>[] }).data
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({ units: 'imperial' })
+  for (const k of ['birthday', 'weightKg', 'location']) expect(rows[0]![k] ?? null, k).toBeNull()
+})

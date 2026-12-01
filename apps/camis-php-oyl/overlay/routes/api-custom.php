@@ -114,7 +114,9 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
     foreach ($collections as $path => $model) {
         $serializer = $serializers[$model];
         $money = $moneyFields[$model] ?? null;
-        $rows = $model::query()->forUser($user)->with([$owners[$model]])->get();
+        $query = $model::query()->forUser($user)->with([$owners[$model]]);
+        // One profile per owner: only the oldest row, as ProfileApiController::index lists.
+        $rows = $model === Profile::class ? $query->orderBy('id')->limit(1)->get() : $query->get();
         // Components live in Strapi's _cmps/component tables; the model trait loads them lazily
         // per row, so preload the whole page here (one query per component table per collection).
         StrapiComponents::load($rows, $model::COMPONENT_MAP);
