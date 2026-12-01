@@ -1,14 +1,11 @@
 /**
  * Planner screen on the stencil shell: tasks + appointments, completion, recurrence, overdue
- * surfacing, cancel/delete inline confirms, day navigation and the week strip's dots.
- *
- * NOTE: plans have no Strapi backend yet (not in BACKED in client/storage/bootstrap.ts), so
- * these tests assert in-session behavior only — no reload/persistence assertions. When plans
- * get a backend, add a round-trip test like journal.spec.ts's.
+ * surfacing, cancel/delete inline confirms, day navigation, the week strip's dots, and
+ * server persistence (plans are backed by /api/plans).
  */
 import { test, expect } from '../lib/fixtures'
 import { inlineConfirm } from '../lib/actions'
-import { addTask, deepText } from './lib'
+import { addTask, awaitOutboxDrained, deepText } from './lib'
 
 function isoDaysFromToday(days: number): string {
   const d = new Date()
@@ -122,4 +119,45 @@ test('the week strip marks days with open plans and jumps to them', async ({ pag
   // Completing it clears the dot (only open plans mark a day).
   await page.locator('oyl-plan-row button.check').click()
   await expect(pills.locator('.dot')).toHaveCount(0)
+})
+
+test('plans persist across a reload, including their completed state', async ({ page, signIn }) => {
+  await signIn('/planner')
+  await addTask(page, 'Persisted task')
+  await addTask(page, 'Done task')
+  const done = page.locator('oyl-plan-row').filter({ hasText: 'Done task' })
+  await done.locator('button.check').click()
+  await expect(done.locator('button.check')).toHaveAttribute('aria-checked', 'true')
+  await awaitOutboxDrained(page)
+  await page.reload()
+  await expect(page.locator('oyl-plan-row').filter({ hasText: 'Persisted task' })).toHaveCount(1)
+  await expect(page.locator('oyl-plan-row').filter({ hasText: 'Done task' }).locator('button.check')).toHaveAttribute('aria-checked', 'true')
+})
+
+test('an appointment and a repeating task survive a reload', async ({ page, signIn }) => {
+  await signIn('/planner')
+  const form = page.locator('oyl-plan-composer')
+  await form.locator('ui-segment [data-value="appointment"]').click()
+  await form.locator('ui-field[name="title"] input').fill('Physio')
+  await form.locator('ui-field[name="startsAt"] input').fill(`${isoDaysFromToday(0)}T15:30`)
+  await form.locator('ui-field[name="duration"] input').fill('45')
+  await form.locator('ui-button[type="submit"] button').click()
+  await expect(page.locator('oyl-plan-row').filter({ hasText: 'Physio' })).toHaveCount(1)
+
+  await form.locator('ui-segment [data-value="task"]').click()
+  await form.locator('ui-field[name="title"] input').fill('Water plants')
+  await form.locator('ui-checkbox[name="repeat"] input').check()
+  await form.locator('ui-field[name="repeatN"] input').fill('3')
+  await form.locator('select[name="repeatUnit"]').selectOption('days')
+  await form.locator('ui-button[type="submit"] button').click()
+  await expect(page.locator('oyl-plan-row').filter({ hasText: 'Water plants' })).toHaveCount(1)
+  const physio = await deepText(page.locator('oyl-plan-row').filter({ hasText: 'Physio' }))
+  const plants = await deepText(page.locator('oyl-plan-row').filter({ hasText: 'Water plants' }))
+
+  await awaitOutboxDrained(page)
+  await page.reload()
+  await expect.poll(() => deepText(page.locator('oyl-plan-row').filter({ hasText: 'Physio' }))).toBe(physio)
+  await expect.poll(() => deepText(page.locator('oyl-plan-row').filter({ hasText: 'Water plants' }))).toBe(plants)
+  expect(physio).toContain('45m')
+  expect(plants).toMatch(/3 days|every 3/i)
 })

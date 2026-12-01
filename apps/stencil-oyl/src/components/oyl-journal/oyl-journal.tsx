@@ -1,5 +1,5 @@
 import { Component, Element, Prop, State, h } from '@stencil/core'
-import { DayKey, type Entry, type Id } from '@oyl/all-of-oyl'
+import { DayKey, type Entry, type Id, type Units } from '@oyl/all-of-oyl'
 import { signal, effect, now, type Signal } from '@oyl/all-of-oyl/client'
 import { formatDayHeading } from '@oyl/all-of-oyl/format'
 import { isEditableTarget } from '../../lib/keys.js'
@@ -24,6 +24,8 @@ export class OylJournal {
 
   @Prop() store!: JournalReader
   @Prop() tz = 'UTC'
+  /** Display/entry units from the profile. */
+  @Prop() units: Units = 'metric'
 
   @State() day!: DayKey
   @State() entries: readonly Entry[] = []
@@ -89,12 +91,12 @@ export class OylJournal {
     return (
       <div class="screen">
         <oyl-day-nav day={day} today={today} marked={this.marked} announcement={this.announcement} onDayChange={this.onDayChange} />
-        <oyl-log-form store={this.store} day={day} onLogged={(e: Event) => { e.stopPropagation(); this.announcement = 'Entry added' }} />
+        <oyl-log-form store={this.store} day={day} units={this.units} onLogged={(e: Event) => { e.stopPropagation(); this.announcement = 'Entry added' }} />
         {this.entries.length > 0 ? (
           <ol>
             {this.entries.map((entry) => (
               <li key={entry.id}>
-                <oyl-entry-row entry={entry} onRemove={this.onRemove} />
+                <oyl-entry-row entry={entry} units={this.units} onRemove={this.onRemove} />
               </li>
             ))}
           </ol>

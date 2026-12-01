@@ -5,7 +5,7 @@
 import { test, expect } from '../lib/fixtures'
 import { deepText } from './lib'
 
-// Admins: the widest tab bar (all eight tabs, Status included) and every screen.
+// Admins: the widest tab bar (all nine tabs, Status included) and every screen.
 test.use({ admin: true })
 
 test('nav docks as a fixed bottom tab bar on mobile (and stays in the header on desktop)', async ({ page, signIn, isMobile }) => {
@@ -23,7 +23,7 @@ test('nav docks as a fixed bottom tab bar on mobile (and stays in the header on 
 
 test('no horizontal page overflow on any screen', async ({ page, signIn }) => {
   await signIn('/status')
-  for (const route of ['/status', '/journal', '/nutrition', '/planner', '/vault', '/goals', '/insights', '/finance', '/profile', '/login']) {
+  for (const route of ['/status', '/journal', '/nutrition', '/training', '/planner', '/vault', '/goals', '/insights', '/finance', '/profile', '/login']) {
     await page.goto(route)
     await expect(page.locator('oyl-shell')).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
@@ -35,8 +35,8 @@ test('every nav tab is reachable and tappable with a ≥44px target on mobile', 
   test.skip(!isMobile, 'mobile only')
   await signIn('/status')
   const tabs = page.locator('oyl-nav ui-nav a')
-  await expect(tabs).toHaveCount(8)
-  for (let i = 0; i < 8; i++) {
+  await expect(tabs).toHaveCount(9)
+  for (let i = 0; i < 9; i++) {
     const box = await tabs.nth(i).boundingBox()
     expect(box?.height ?? 0, `tab ${i}`).toBeGreaterThanOrEqual(44)
   }

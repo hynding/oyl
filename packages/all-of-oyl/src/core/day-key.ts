@@ -23,6 +23,20 @@ function formatterFor(tz: string): Intl.DateTimeFormat {
   return formatter
 }
 
+const WALL_FORMATTERS = new Map<string, Intl.DateTimeFormat>()
+
+/** The wall-clock reading of an instant in tz, as if it were UTC (ms). */
+function wallClockMs(instant: Date, tz: string): number {
+  assertTimezone(tz)
+  let f = WALL_FORMATTERS.get(tz)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+    WALL_FORMATTERS.set(tz, f)
+  }
+  const n = (type: string) => Number(f!.formatToParts(instant).find((p) => p.type === type)?.value)
+  return Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
+}
+
 export function assertTimezone(tz: string): string {
   formatterFor(tz)
   return tz
@@ -67,6 +81,12 @@ export class DayKey {
     return DayKey.of(
       `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(dayOfMonth).padStart(2, '0')}`,
     )
+  }
+
+  /** Noon of this day in an IANA timezone — a safe instant to file a whole-day record under. */
+  noonIn(tz: string): Date {
+    const guess = Date.UTC(this.year, this.month - 1, this.dayOfMonth, 12)
+    return new Date(guess - (wallClockMs(new Date(guess), tz) - guess))
   }
 
   /** Days in a calendar month, leap-aware. The one home for this math. */

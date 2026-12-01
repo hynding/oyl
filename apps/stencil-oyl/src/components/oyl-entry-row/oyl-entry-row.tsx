@@ -1,7 +1,7 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
-import type { Entry, Id, Note, Measurement } from '@oyl/all-of-oyl'
+import type { Entry, Id, Note, Measurement, Units } from '@oyl/all-of-oyl'
 import { formatClockTime } from '@oyl/all-of-oyl/format'
-import { measurementUnit } from '../../journal/format.js'
+import { measurementText } from '../../journal/format.js'
 
 /**
  * One journal entry: time | body | actions. Delete is a two-step inline confirm
@@ -12,6 +12,8 @@ import { measurementUnit } from '../../journal/format.js'
 export class OylEntryRow {
   @Element() host!: HTMLElement
   @Prop() entry!: Entry
+  /** Display units for convertible measurements (weight). */
+  @Prop() units: Units = 'metric'
 
   /** The user confirmed deletion of this entry. */
   @Event() remove!: EventEmitter<Id>
@@ -41,7 +43,7 @@ export class OylEntryRow {
           ) : measurement ? (
             [
               <div class="kind">Measurement</div>,
-              <div class="text measure">{`${measurement.metric} = ${measurement.value}${measurementUnit(measurement.metric) ? ' ' + measurementUnit(measurement.metric) : ''}`}</div>,
+              <div class="text measure">{measurementText(measurement.metric, measurement.value, this.units)}</div>,
             ]
           ) : (
             <div class="kind">Entry</div>

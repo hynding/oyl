@@ -12,7 +12,7 @@ test.describe('a plain user', () => {
     await expect(page).toHaveURL('/journal')
     await expect(page.locator('oyl-journal')).toBeVisible()
     await expect(page.locator('oyl-status')).toHaveCount(0)
-    await expect(page.locator('oyl-nav ui-nav a')).toHaveCount(7)
+    await expect(page.locator('oyl-nav ui-nav a')).toHaveCount(8)
     await expect(page.locator('oyl-nav ui-nav a[href="/status"]')).toHaveCount(0)
   })
 

@@ -2,6 +2,75 @@
   "version": 1,
   "contentTypes": [
     {
+      "name": "WorkoutRoutine",
+      "kind": "collection",
+      "names": {
+        "display": "Workout routine",
+        "plural": "WorkoutRoutines",
+        "collection": "workout_routines"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "slug",
+          "required": true
+        },
+        {
+          "type": "enumeration",
+          "name": "category",
+          "values": [
+            "strength",
+            "cardio",
+            "mobility",
+            "hiit",
+            "other"
+          ],
+          "default": "other"
+        },
+        {
+          "type": "text",
+          "name": "description"
+        },
+        {
+          "type": "json",
+          "name": "exercises",
+          "required": true
+        },
+        {
+          "type": "relation",
+          "name": "creator",
+          "relationKind": "manyToOne",
+          "target": "User"
+        },
+        {
+          "type": "enumeration",
+          "name": "visibility",
+          "values": [
+            "private",
+            "public"
+          ],
+          "default": "private"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
       "name": "Transaction",
       "kind": "collection",
       "names": {
@@ -46,6 +115,177 @@
         {
           "type": "string",
           "name": "accountId"
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
+      "name": "Profile",
+      "kind": "collection",
+      "names": {
+        "display": "Profile",
+        "plural": "Profiles",
+        "collection": "profiles"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "displayName",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "timezone",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "defaultCurrency",
+          "required": true
+        },
+        {
+          "type": "enumeration",
+          "name": "units",
+          "values": [
+            "metric",
+            "imperial"
+          ]
+        },
+        {
+          "type": "string",
+          "name": "birthday"
+        },
+        {
+          "type": "float",
+          "name": "weightKg"
+        },
+        {
+          "type": "float",
+          "name": "heightCm"
+        },
+        {
+          "type": "string",
+          "name": "gender"
+        },
+        {
+          "type": "string",
+          "name": "location"
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
+      "name": "Plan",
+      "kind": "collection",
+      "names": {
+        "display": "Plan",
+        "plural": "Plans",
+        "collection": "plans"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "enumeration",
+          "name": "kind",
+          "required": true,
+          "values": [
+            "task",
+            "appointment",
+            "planned-meal",
+            "planned-workout"
+          ]
+        },
+        {
+          "type": "string",
+          "name": "title",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "due"
+        },
+        {
+          "type": "enumeration",
+          "name": "status",
+          "values": [
+            "open",
+            "done",
+            "canceled"
+          ],
+          "default": "open"
+        },
+        {
+          "type": "string",
+          "name": "completedOn"
+        },
+        {
+          "type": "json",
+          "name": "fulfilledBy"
+        },
+        {
+          "type": "string",
+          "name": "projectId"
+        },
+        {
+          "type": "json",
+          "name": "cadence"
+        },
+        {
+          "type": "string",
+          "name": "possessionId"
+        },
+        {
+          "type": "dateTime",
+          "name": "startsAt"
+        },
+        {
+          "type": "integer",
+          "name": "durationMinutes"
+        },
+        {
+          "type": "string",
+          "name": "consumableId"
+        },
+        {
+          "type": "float",
+          "name": "servings"
+        },
+        {
+          "type": "json",
+          "name": "details"
         },
         {
           "type": "relation",
@@ -145,6 +385,74 @@
           "name": "owner",
           "relationKind": "manyToOne",
           "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
+      "name": "MealTemplate",
+      "kind": "collection",
+      "names": {
+        "display": "Meal template",
+        "plural": "MealTemplates",
+        "collection": "meal_templates"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "slug",
+          "required": true
+        },
+        {
+          "type": "enumeration",
+          "name": "mealType",
+          "values": [
+            "breakfast",
+            "lunch",
+            "dinner",
+            "snack"
+          ],
+          "default": "lunch"
+        },
+        {
+          "type": "json",
+          "name": "items",
+          "required": true
+        },
+        {
+          "type": "text",
+          "name": "notes"
+        },
+        {
+          "type": "relation",
+          "name": "creator",
+          "relationKind": "manyToOne",
+          "target": "User"
+        },
+        {
+          "type": "enumeration",
+          "name": "visibility",
+          "values": [
+            "private",
+            "public"
+          ],
+          "default": "private"
         }
       ],
       "options": {

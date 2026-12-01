@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { makeRepositories, createFlusher, PATH_BY_COLLECTION, fallbackId } from './bootstrap.js'
-import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity } from '../../index.js'
+import { makeRepositories, createFlusher, PATH_BY_COLLECTION, fallbackId, decodeBootstrap } from './bootstrap.js'
+import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey, User, Activity } from '../../index.js'
 import type { ApiClient } from '../../index.js'
 import { OUTBOX_KEY } from './keys.js'
 import { memoryStorage } from './memory-storage-fake.js'
@@ -261,6 +261,43 @@ describe('makeRepositories (online-first)', () => {
     expect(outbox).toHaveLength(1)
     expect(outbox[0]).toMatchObject({ entity: PATH_BY_COLLECTION.goals, op: 'save' })
     expect(api.calls).toHaveLength(0)
+  })
+
+  it('plans are server-backed: save enqueues, list decodes a Strapi plan row by kind', async () => {
+    const storage = fakeStorage()
+    const api = fakeApi()
+    const { repos } = makeRepositories(storage as any, { api, connectivity: manualConnectivity(false) })
+    const task = new Task({ title: 'Stretch', due: DayKey.of('2026-12-01') })
+    await repos.plans.save(task)
+    const outbox = JSON.parse(storage.getItem(OUTBOX_KEY) as string)
+    expect(outbox[0]).toMatchObject({ entity: PATH_BY_COLLECTION.plans, op: 'save' })
+
+    const decoded = decodeBootstrap({ plans: [{ id: 7, documentId: 'd7', recordId: task.id, ...task.toJSON() }] } as any)
+    expect(decoded.plans).toHaveLength(1)
+    expect(decoded.plans[0]).toBeInstanceOf(Task)
+    expect(decoded.plans[0].title).toBe('Stretch')
+  })
+
+  it('decodeBootstrap keeps queued catalog writes (a refresh before the drain loses nothing), not personal ones', async () => {
+    const storage = fakeStorage()
+    const { repos, outbox } = makeRepositories(storage as any, { api: fakeApi(), connectivity: manualConnectivity(false) })
+    const mine = new Activity({ name: 'Workout', slug: 'workout' })
+    await repos.activities.save(mine)
+    const gone = new Activity({ name: 'Old', slug: 'old' })
+    await repos.activities.delete(gone.id)
+    const row = (a: Activity) => ({ id: 1, documentId: 'd', recordId: a.id, ...a.toJSON() })
+    const decoded = decodeBootstrap({ activities: [row(gone)] } as any, outbox)
+    expect(decoded.activities.map((a: Activity) => a.id)).toEqual([mine.id])
+    expect(decodeBootstrap({ activities: [row(gone)] } as any).activities).toHaveLength(1)
+  })
+
+  it('the profile (users) is server-backed at /profiles', async () => {
+    const storage = fakeStorage()
+    const { repos } = makeRepositories(storage as any, { api: fakeApi(), connectivity: manualConnectivity(false) })
+    await repos.users.save(new User({ displayName: 'Me', timezone: 'UTC', defaultCurrency: 'USD', units: 'imperial' }))
+    const outbox = JSON.parse(storage.getItem(OUTBOX_KEY) as string)
+    expect(PATH_BY_COLLECTION.users).toBe('profiles')
+    expect(outbox[0]).toMatchObject({ entity: 'profiles', op: 'save', payload: { units: 'imperial' } })
   })
 
   it('flush() drains the outbox via api.update (PUT by domain id) when online, then acks', async () => {

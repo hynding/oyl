@@ -1,5 +1,5 @@
 import { render, h, describe, it, expect, vi } from '@stencil/vitest'
-import { Consumable, Consumption, DayKey, sumNutrients } from '@oyl/all-of-oyl'
+import { Consumable, Consumption, DayKey, PlannedMeal, sumNutrients, type Plan } from '@oyl/all-of-oyl'
 import { formatDayHeading } from '@oyl/all-of-oyl/format'
 import { core } from '../../../vitest-setup.js'
 
@@ -98,5 +98,89 @@ describe('oyl-nutrition', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, composed: true }))
     await flush(); await waitForChanges()
     expect(navQ(root, '.rel')).toHaveTextContent('Tomorrow')
+  })
+
+  describe('planned meals', () => {
+    const banana = new Consumable({ name: 'Banana', slug: 'banana', facts: { calories: 105, protein: 1, servingSize: { amount: 118, unit: 'g', household: '1 medium' } } })
+    async function withPlans(plans: PlannedMeal[], consumptions: Consumption[] = []) {
+      const s = await stores(consumptions, [oats, banana])
+      const { signal } = await core()
+      const pRev = signal(0)
+      const all = [...plans]
+      const planner = {
+        agendaFor: (d: DayKey) => { pRev.get(); return all.filter((p) => p.day.equals(d)) as Plan[] },
+        add: vi.fn(async (p: Plan) => { all.push(p as PlannedMeal); pRev.set(pRev.get() + 1); return p }),
+        complete: vi.fn(async (id: string, on: DayKey, entryId?: string) => { all.find((p) => p.id === id)!.complete(on, entryId as any); pRev.set(pRev.get() + 1) }),
+        remove: vi.fn(async (id: string) => { const i = all.findIndex((p) => p.id === id); if (i >= 0) all.splice(i, 1); pRev.set(pRev.get() + 1) }),
+      }
+      const templates = { all: () => [], save: vi.fn(), remove: vi.fn() }
+      const r = await render(<oyl-nutrition store={s.journal} consumables={s.consumables} consumableProducts={s.products} planner={planner} templates={templates} tz="UTC" />)
+      return { ...r, s, planner }
+    }
+    const meal = (title: string, mealType: 'breakfast' | 'dinner', d = today()) =>
+      new PlannedMeal({ title, day: d, mealType, items: [{ consumableId: oats.id, servings: 1 }, { consumableId: banana.id, servings: 1.5 }] })
+
+    it('lists the day’s planned meals by slot with their foods and calories, planned vs logged, and the meal planner', async () => {
+      const t = today()
+      const logged = new Consumption({ occurredAt: at(t, 8), nutrients: { calories: 100 } })
+      const { root } = await withPlans([meal('Pasta', 'dinner'), meal('Oats', 'breakfast'), meal('Elsewhere', 'dinner', t.addDays(2))], [logged])
+      const rows = qa(root, '[data-role="planned-meals"] oyl-item-row') as any[]
+      expect(rows.map((r) => r.label)).toEqual(['Breakfast: Oats', 'Dinner: Pasta'])
+      expect(rows[0].lines).toEqual(['1 × Oatmeal', '1½ × Banana (1 medium)'])
+      expect(rows[0].value).toBe('308 kcal')
+      expect(rows[0].action).toEqual({ act: 'ate', label: 'Ate this' })
+      expect(q(root, '[data-role="planned-summary"]')).toHaveTextContent('Planned 615 kcal · logged 100 kcal')
+      expect(q(root, 'oyl-meal-planner')).not.toBeNull()
+      const dotted = [...nav(root).shadowRoot!.querySelectorAll('[data-day]')].filter((p) => p.querySelector('.dot')).map((p) => p.getAttribute('data-day'))
+      expect(dotted).toEqual([t.value, t.addDays(2).value])
+    })
+
+    it('Ate this logs every food with its servings and completes the plan with the first', async () => {
+      const m = meal('Oats', 'breakfast')
+      const { root, s, planner, waitForChanges } = await withPlans([m])
+      q(root, '[data-role="planned-meals"] oyl-item-row')!.dispatchEvent(new CustomEvent('act', { detail: { act: 'ate', itemId: m.id }, bubbles: true, composed: true }))
+      await flush(); await flush(); await waitForChanges()
+      const added = s.journal.add.mock.calls.map((c) => c[0] as Consumption)
+      expect(added.map((c) => [c.consumableId, c.servings, c.nutrients.calories])).toEqual([[oats.id, 1, 150], [banana.id, 1.5, 105]])
+      expect(planner.complete).toHaveBeenCalledWith(m.id, m.day, added[0]!.id)
+      const row = q(root, '[data-role="planned-meals"] oyl-item-row') as any
+      expect(row.value).toBe('Eaten')
+      expect(row.action).toBeUndefined()
+      expect(tiles(root)[0]).toBe('308')
+    })
+
+    it('a second Ate this while the first runs logs nothing more', async () => {
+      const m = meal('Oats', 'breakfast')
+      const { root, s, planner, waitForChanges } = await withPlans([m])
+      const row = q(root, '[data-role="planned-meals"] oyl-item-row')!
+      const ate = () => row.dispatchEvent(new CustomEvent('act', { detail: { act: 'ate', itemId: m.id }, bubbles: true, composed: true }))
+      ate(); ate()
+      await flush(); await flush(); await waitForChanges()
+      expect(s.journal.add).toHaveBeenCalledTimes(2)
+      expect(planner.complete).toHaveBeenCalledTimes(1)
+    })
+
+    it('Ate this on another day files the meal at noon of that day', async () => {
+      const d = today().addDays(-1)
+      const m = meal('Oats', 'breakfast', d)
+      const { root, s, waitForChanges } = await withPlans([m])
+      root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+      await flush(); await waitForChanges()
+      q(root, '[data-role="planned-meals"] oyl-item-row')!.dispatchEvent(new CustomEvent('act', { detail: { act: 'ate', itemId: m.id }, bubbles: true, composed: true }))
+      await flush(); await flush(); await waitForChanges()
+      expect((s.journal.add.mock.calls[0]![0] as Consumption).occurredAt.toISOString()).toBe(`${d.value}T12:00:00.000Z`)
+    })
+
+    it('removing a planned meal goes through the planner; without a planner there is no plan section', async () => {
+      const m = meal('Oats', 'breakfast')
+      const { root, planner, waitForChanges } = await withPlans([m])
+      q(root, '[data-role="planned-meals"] oyl-item-row')!.dispatchEvent(new CustomEvent('remove', { detail: m.id, bubbles: true, composed: true }))
+      await flush(); await waitForChanges()
+      expect(planner.remove).toHaveBeenCalledWith(m.id)
+      expect(q(root, '[data-role="planned-meals"]')).toBeNull()
+      const s = await stores()
+      const plain = await render(<oyl-nutrition store={s.journal} consumables={s.consumables} consumableProducts={s.products} tz="UTC" />)
+      expect(q(plain.root, 'oyl-meal-planner')).toBeNull()
+    })
   })
 })

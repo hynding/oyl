@@ -8,6 +8,8 @@ declare(strict_types=1);
 use App\Http\Middleware\StrapiJwtGuard;
 use App\Http\Serializers\AccountSerializer;
 use App\Http\Serializers\ActivitySerializer;
+use App\Http\Serializers\WorkoutRoutineSerializer;
+use App\Http\Serializers\MealTemplateSerializer;
 use App\Http\Serializers\ActivitySessionSerializer;
 use App\Http\Serializers\BudgetSerializer;
 use App\Http\Serializers\ConsumableProductSerializer;
@@ -16,9 +18,13 @@ use App\Http\Serializers\ConsumptionSerializer;
 use App\Http\Serializers\GoalSerializer;
 use App\Http\Serializers\MeasurementSerializer;
 use App\Http\Serializers\NoteSerializer;
+use App\Http\Serializers\PlanSerializer;
+use App\Http\Serializers\ProfileSerializer;
 use App\Http\Serializers\TransactionSerializer;
 use App\Models\Account;
 use App\Models\Activity;
+use App\Models\WorkoutRoutine;
+use App\Models\MealTemplate;
 use App\Models\ActivitySession;
 use App\Models\Budget;
 use App\Models\Consumable;
@@ -27,6 +33,8 @@ use App\Models\Consumption;
 use App\Models\Goal;
 use App\Models\Measurement;
 use App\Models\Note;
+use App\Models\Plan;
+use App\Models\Profile;
 use App\Models\Transaction;
 use App\Support\OylAdmins;
 use App\Support\OylMoney;
@@ -57,9 +65,13 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         'accounts' => Account::class,
         'budgets' => Budget::class,
         'goals' => Goal::class,
+        'plans' => Plan::class,
+        'profiles' => Profile::class,
         'activities' => Activity::class,
+        'workout-routines' => WorkoutRoutine::class,
         'consumables' => Consumable::class,
         'consumable-products' => ConsumableProduct::class,
+        'meal-templates' => MealTemplate::class,
     ];
     $serializers = [
         Note::class => NoteSerializer::class,
@@ -70,9 +82,13 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         Account::class => AccountSerializer::class,
         Budget::class => BudgetSerializer::class,
         Goal::class => GoalSerializer::class,
+        Plan::class => PlanSerializer::class,
+        Profile::class => ProfileSerializer::class,
         Activity::class => ActivitySerializer::class,
+        WorkoutRoutine::class => WorkoutRoutineSerializer::class,
         Consumable::class => ConsumableSerializer::class,
         ConsumableProduct::class => ConsumableProductSerializer::class,
+        MealTemplate::class => MealTemplateSerializer::class,
     ];
 
     // The relation each row's `ownerId`/`creatorId` resolves through — one entry per
@@ -88,9 +104,13 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         Account::class => 'owner',
         Budget::class => 'owner',
         Goal::class => 'owner',
+        Plan::class => 'owner',
+        Profile::class => 'owner',
         Activity::class => 'creator',
+        WorkoutRoutine::class => 'creator',
         Consumable::class => 'creator',
         ConsumableProduct::class => 'creator',
+        MealTemplate::class => 'creator',
     ];
 
     // The OYL money coercion the collection's own controller applies (App\Support\OylMoney):
@@ -104,7 +124,9 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
     foreach ($collections as $path => $model) {
         $serializer = $serializers[$model];
         $money = $moneyFields[$model] ?? null;
-        $rows = $model::query()->forUser($user)->with([$owners[$model]])->get();
+        $query = $model::query()->forUser($user)->with([$owners[$model]]);
+        // One profile per owner: only the oldest row, as ProfileApiController::index lists.
+        $rows = $model === Profile::class ? $query->orderBy('id')->limit(1)->get() : $query->get();
         // Components live in Strapi's _cmps/component tables; the model trait loads them lazily
         // per row, so preload the whole page here (one query per component table per collection).
         StrapiComponents::load($rows, $model::COMPONENT_MAP);

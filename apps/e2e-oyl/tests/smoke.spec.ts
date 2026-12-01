@@ -4,14 +4,14 @@
  */
 import { test, expect, primeRemoteSignedOut } from '../lib/fixtures'
 
-// The admin landing (Status + all eight tabs); the non-admin one is admin.spec.ts.
+// The admin landing (Status + all nine tabs); the non-admin one is admin.spec.ts.
 test.use({ admin: true })
 
 test('signed-in boot lands on /status with the full shell', async ({ page, signIn }) => {
   await signIn('/')
   await expect(page).toHaveURL('/status')
   await expect(page.locator('oyl-shell h1')).toHaveText('OYL')
-  await expect(page.locator('oyl-nav ui-nav a')).toHaveCount(8)
+  await expect(page.locator('oyl-nav ui-nav a')).toHaveCount(9)
   await expect(page.locator('oyl-status h2').first()).toHaveText('Status')
   await expect(page.locator('oyl-account-menu ui-button[data-act="logout"]')).toBeVisible()
   await expect(page.locator('oyl-account-menu a[href="/login"]')).toHaveCount(0)

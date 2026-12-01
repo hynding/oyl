@@ -113,6 +113,16 @@ describe('createCatalogClient', () => {
       expect(result).toHaveLength(2)
       expect(result[1]).toEqual({ id: 'id-2', name: 'Banana' })
     })
+
+    it('lays queued writes over the server rows until they drain', async () => {
+      const outbox = makeOutbox()
+      const client = createCatalogClient({ path, codec: foodCodec, api: makeApi([{ id: 'id-1', name: 'Apple' }, { id: 'id-2', name: 'Banana' }]), outbox })
+      client.create({ id: 'id-3' as Id, name: 'Cherry' })
+      client.create({ id: 'id-1' as Id, name: 'Green apple' })
+      client.remove('id-2' as Id)
+      outbox.enqueue({ entity: 'other', op: 'save', payload: { id: 'id-9', name: 'Elsewhere' }, baseUpdatedAt: null })
+      expect(await client.list()).toEqual([{ id: 'id-1', name: 'Green apple' }, { id: 'id-3', name: 'Cherry' }])
+    })
   })
 
   describe('get(id)', () => {

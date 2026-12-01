@@ -3,6 +3,8 @@ import type { Core } from '@strapi/strapi'
 const NOTE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::note.note.${a}`)
 
 const ACTIVITY_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::activity.activity.${a}`)
+const MEAL_TEMPLATE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::meal-template.meal-template.${a}`)
+const WORKOUT_ROUTINE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::workout-routine.workout-routine.${a}`)
 
 const CONSUMABLE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::consumable.consumable.${a}`)
 
@@ -21,6 +23,10 @@ const MEASUREMENT_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].ma
 const ACTIVITY_SESSION_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::activity-session.activity-session.${a}`)
 
 const GOAL_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::goal.goal.${a}`)
+
+const PLAN_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::plan.plan.${a}`)
+
+const PROFILE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::profile.profile.${a}`)
 
 const BOOTSTRAP_ACTIONS = ['api::bootstrap.bootstrap.find']
 
@@ -61,6 +67,8 @@ export default {
     await grantPublicAuth(strapi)
     await grantRoleActions(strapi, 'authenticated', NOTE_ACTIONS, 'note')
     await grantRoleActions(strapi, 'authenticated', ACTIVITY_ACTIONS, 'activity')
+    await grantRoleActions(strapi, 'authenticated', WORKOUT_ROUTINE_ACTIONS, 'workout-routine')
+    await grantRoleActions(strapi, 'authenticated', MEAL_TEMPLATE_ACTIONS, 'meal-template')
     await grantRoleActions(strapi, 'authenticated', CONSUMABLE_ACTIONS, 'consumable')
     await grantRoleActions(strapi, 'authenticated', CONSUMABLE_PRODUCT_ACTIONS, 'consumable-product')
     await grantRoleActions(strapi, 'authenticated', CONSUMPTION_ACTIONS, 'consumption')
@@ -70,6 +78,8 @@ export default {
     await grantRoleActions(strapi, 'authenticated', MEASUREMENT_ACTIONS, 'measurement')
     await grantRoleActions(strapi, 'authenticated', ACTIVITY_SESSION_ACTIONS, 'activity-session')
     await grantRoleActions(strapi, 'authenticated', GOAL_ACTIONS, 'goal')
+    await grantRoleActions(strapi, 'authenticated', PLAN_ACTIONS, 'plan')
+    await grantRoleActions(strapi, 'authenticated', PROFILE_ACTIONS, 'profile')
     await grantRoleActions(strapi, 'authenticated', BOOTSTRAP_ACTIONS, 'bootstrap')
     await grantRoleActions(strapi, 'authenticated', ACCESS_ACTIONS, 'access')
     await grantRoleActions(strapi, 'public', GOOGLE_PUBLIC_ACTIONS, 'google-public')

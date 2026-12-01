@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { AUTH_KEY, API_BASE_URL_KEY, STORAGE_MODE_KEY } from '@oyl/all-of-oyl/client'
-import { createApp } from './compose.js'
+import { AUTH_KEY, API_BASE_URL_KEY, OUTBOX_KEY, OUTBOX_OWNER_KEY, PROFILE_KEY, STORAGE_MODE_KEY } from '@oyl/all-of-oyl/client'
+import { accountIsEmpty, createApp } from './compose.js'
 import type { BootWindow } from './types.js'
 
 /** A Storage over a Map (happy-dom is not loaded in the unit project). */
@@ -52,15 +52,15 @@ const remoteSignedOut = () => memoryStorage({ [STORAGE_MODE_KEY]: 'remote', [API
 const remoteSignedIn = () =>
   memoryStorage({ [STORAGE_MODE_KEY]: 'remote', [API_BASE_URL_KEY]: API, [AUTH_KEY]: JSON.stringify({ token: 't', user: { id: 1, username: 'u', email: 'u@x' } }) })
 
-/** A fetch that answers the boot's requests: /access, /bootstrap (empty), /users (profile list), /google/config. */
-function apiFetch(log: string[], bootstrap: Record<string, unknown[]> = {}, { admin = true } = {}): typeof fetch {
+/** A fetch that answers the boot's requests: /access, /bootstrap (empty), /profiles (profile list), /google/config. */
+function apiFetch(log: string[], bootstrap: Record<string, unknown[]> = {}, { admin = true, profiles = [] as unknown[] } = {}): typeof fetch {
   return (async (input: RequestInfo | URL) => {
     const url = String(input)
     log.push(url.replace(API, ''))
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
     if (url.endsWith('/access')) return json({ admin })
     if (url.endsWith('/bootstrap')) return json({ data: bootstrap })
-    if (url.includes('/users')) return json({ data: [], meta: {} })
+    if (url.includes('/profiles')) return json({ data: profiles, meta: {} })
     if (url.includes('/google/config')) return json({ data: { configured: false } })
     return json({ data: [], meta: {} })
   }) as typeof fetch
@@ -75,6 +75,87 @@ describe('createApp boot order', () => {
     expect(calls).toContain('replace:/login')
     expect(calls.some((c) => c.startsWith('push:'))).toBe(false)
     expect(log.filter((u) => u.includes('bootstrap'))).toEqual([])
+  })
+
+  it('signed out: the server-backed profile is not read (no unauthenticated /profiles call)', async () => {
+    const log: string[] = []
+    const { win } = fakeWindow('/journal', { storage: remoteSignedOut(), fetch: apiFetch(log) })
+    await createApp(win)
+    expect(log.filter((u) => u.includes('/profiles'))).toEqual([])
+  })
+
+  it('signed in: the profile snapshot drives the boot tz, and the profile rides /bootstrap (no /profiles call)', async () => {
+    const log: string[] = []
+    const user = { id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const row = { id: 3, documentId: 'd3', recordId: user.id, displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const storage = remoteSignedIn()
+    storage.setItem(PROFILE_KEY, JSON.stringify(user))
+    const { win, calls } = fakeWindow('/journal', { storage, fetch: apiFetch(log, { profiles: [row] }) })
+    const app = await createApp(win)
+    expect(app.tz).toBe('Pacific/Auckland')
+    expect(app.profileStore.profile.get()?.units).toBe('imperial')
+    expect(log.filter((u) => u.includes('/profiles'))).toEqual([])
+    expect(calls).not.toContain('reload')
+  })
+
+  it('signed in on a new device: adopts the bootstrap profile and reloads once to rebuild with its tz/units', async () => {
+    const log: string[] = []
+    const row = { id: 3, documentId: 'd3', recordId: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const storage = remoteSignedIn()
+    const { win, calls } = fakeWindow('/journal', { storage, fetch: apiFetch(log, { profiles: [row] }) })
+    const app = await createApp(win)
+    expect(app.profileStore.profile.get()?.timezone).toBe('Pacific/Auckland')
+    expect(calls.filter((c) => c === 'reload')).toHaveLength(1)
+    expect(JSON.parse(storage.getItem(PROFILE_KEY)!).units).toBe('imperial')
+  })
+
+  it('a profile save still queued is not reverted by the boot read of the server copy', async () => {
+    const user = { id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'UTC', defaultCurrency: 'USD', units: 'imperial' }
+    const row = { id: 3, documentId: 'd3', recordId: user.id, displayName: 'Me', timezone: 'UTC', defaultCurrency: 'USD', units: 'metric' }
+    const storage = remoteSignedIn()
+    storage.setItem(PROFILE_KEY, JSON.stringify(user))
+    storage.setItem(OUTBOX_OWNER_KEY, '1')
+    storage.setItem(OUTBOX_KEY, JSON.stringify([{ id: 'q1', entity: 'profiles', op: 'save', payload: user, baseUpdatedAt: null, enqueuedAt: '2026-12-01T00:00:00.000Z' }]))
+    const offline = apiFetch([], { profiles: [row] })
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'PUT' ? new Response('{}', { status: 503 }) : offline(input, init)) as typeof fetch
+    const { win } = fakeWindow('/journal', { storage, fetch: fetchFn })
+    const app = await createApp(win)
+    expect(app.profileStore.profile.get()?.units).toBe('imperial')
+  })
+
+  it('writes queued under another account are dropped at sign-in, not flushed into this one', async () => {
+    const log: string[] = []
+    const storage = remoteSignedIn() // user id 1
+    storage.setItem(OUTBOX_OWNER_KEY, '99')
+    storage.setItem(PROFILE_KEY, JSON.stringify({ id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Someone else', timezone: 'Asia/Tokyo', defaultCurrency: 'USD', weightKg: 70 }))
+    storage.setItem(OUTBOX_KEY, JSON.stringify([{ id: 'q1', entity: 'profiles', op: 'save', payload: { id: 'x' }, baseUpdatedAt: null, enqueuedAt: '2026-12-01T00:00:00.000Z' }]))
+    const { win } = fakeWindow('/journal', { storage, fetch: apiFetch(log) })
+    const app = await createApp(win)
+    expect(app.tz).not.toBe('Asia/Tokyo') // boot never built from the other account's snapshot
+    expect(JSON.parse(storage.getItem(OUTBOX_KEY) ?? '[]')).toEqual([])
+    expect(storage.getItem(OUTBOX_OWNER_KEY)).toBe('1')
+    expect(storage.getItem(PROFILE_KEY) || null).toBeNull() // the other account's snapshot is gone too
+    expect(log.some((u) => u.startsWith('/profiles/x'))).toBe(false)
+  })
+
+  it('a /bootstrap without a profiles key (older backend) keeps the snapshot and reads /profiles instead', async () => {
+    const log: string[] = []
+    const user = { id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const row = { id: 3, documentId: 'd3', recordId: user.id, displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const storage = remoteSignedIn()
+    storage.setItem(PROFILE_KEY, JSON.stringify(user))
+    const { win, calls } = fakeWindow('/journal', { storage, fetch: apiFetch(log, { notes: [] }, { profiles: [row] }) })
+    const app = await createApp(win)
+    expect(app.profileStore.profile.get()?.units).toBe('imperial')
+    expect(log.filter((u) => u.includes('/profiles'))).toHaveLength(1)
+    expect(calls).not.toContain('reload')
+  })
+
+  it('a saved profile alone does not make the account non-empty (?seed still works)', () => {
+    const counts = { get: () => ({ users: 1 }) }
+    expect(accountIsEmpty({ counts })).toBe(true)
+    expect(accountIsEmpty({ counts: { get: () => ({ users: 1, notes: 1 }) } })).toBe(false)
   })
 
   it('with a session: boots from one /bootstrap and lands on the requested route', async () => {

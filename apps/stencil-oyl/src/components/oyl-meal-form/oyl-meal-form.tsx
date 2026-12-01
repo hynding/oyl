@@ -1,7 +1,7 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
-import { Consumption, effectiveFacts, type Consumable, type ConsumableProduct, type DayKey, type Entry } from '@oyl/all-of-oyl'
+import { Consumption, effectiveFacts, type Consumable, type ConsumableProduct, type DayKey, type Entry, type Units } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
-import { NUTRIENT_FIELDS, readNutrients } from '../../nutrition/format.js'
+import { NUTRIENT_FIELDS, nutrientFields, readNutrients } from '../../nutrition/format.js'
 
 export interface MealWriter {
   add(entry: Entry): Promise<unknown>
@@ -31,6 +31,8 @@ export class OylMealForm {
   @Prop() consumableProducts?: ConsumableProductsReader
   /** The day new meals default to (the screen's shown day). */
   @Prop() day!: DayKey
+  /** Display/entry units (water typed in fl oz when imperial; stored in ml). */
+  @Prop() units: Units = 'metric'
 
   /** A meal was logged through the store. */
   @Event() logged!: EventEmitter<void>
@@ -111,7 +113,7 @@ export class OylMealForm {
       let consumption: Consumption
       if (this.mode === 'adhoc') {
         const note = (this.field('note')?.value ?? '').trim()
-        consumption = new Consumption({ occurredAt, nutrients: readNutrients(this.host.shadowRoot), servings, ...(note !== '' ? { note } : {}) })
+        consumption = new Consumption({ occurredAt, nutrients: readNutrients(this.host.shadowRoot, this.units), servings, ...(note !== '' ? { note } : {}) })
       } else {
         const consumable = this.catalog.find((c) => c.id === this.consumableId)
         if (!consumable) throw new Error('Pick a consumable to log')
@@ -171,7 +173,7 @@ export class OylMealForm {
             <div class="fields">
               <ui-field name="note" label="Meal name" />
               <div class="nutrients">
-                {NUTRIENT_FIELDS.map(([key, label]) => <ui-field name={key} label={label} type="number" />)}
+                {nutrientFields(this.units).map(([key, label]) => <ui-field name={key} label={label} type="number" />)}
               </div>
             </div>
           )}
