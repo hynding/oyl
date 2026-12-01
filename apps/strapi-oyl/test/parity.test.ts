@@ -799,3 +799,15 @@ describe('parity: meal-template schema ↔ manifest (catalog kind)', () => {
     expect((attrs['visibility'] as Record<string, unknown>)['default']).toBe('private')
   })
 })
+
+describe('parity: catalog seed-source fields (sourceId / sourceRelease)', () => {
+  for (const name of ['consumable', 'consumable-product']) {
+    const attrs = attributes(loadSchema(name))
+    for (const field of ['sourceId', 'sourceRelease']) {
+      it(`${name} schema has ${field} (optional, non-unique string)`, () => {
+        const f = attrs[field] as Record<string, unknown>
+        expect(f).toEqual({ type: 'string' })
+      })
+    }
+  }
+})

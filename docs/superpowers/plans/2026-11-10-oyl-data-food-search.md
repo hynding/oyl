@@ -379,12 +379,18 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `packages/all-of-oyl/src/nutrition/{consumable,consumable-product}.ts` + tests, `apps/strapi-oyl/src/api/consumable/content-types/consumable/schema.json`, `apps/strapi-oyl/src/api/consumable-product/content-types/consumable-product/schema.json`, both controllers (`create`/`update` destructuring and data), `apps/strapi-oyl/test/{parity,consumable.catalog,consumable-product.upc}.test.ts`, `apps/camis-php-oyl/camis.json` (regenerated)
 
-- [ ] **Step 1: failing tests.**
+- [x] **Step 1: failing tests.**
   - Domain: both fields round-trip through `toJSON`/`fromJSON`, a malformed `sourceId` is rejected, and absent fields stay absent.
   - Parity: both schemas declare string `sourceId`/`sourceRelease`.
   - Strapi catalog tests: PUT with `sourceId` reads back on `find`, `findOne` and `/bootstrap`.
-- [ ] **Step 2: implement.** Then run `pnpm php-app run import` and commit `camis.json`. `roles.json` should not change.
-- [ ] **Step 3: gate + commit.** Run all-of-oyl, strapi and php-app tests, then `E2E_BACKEND=php pnpm e2e --project desktop tests/nutrition.spec.ts` for a smoke run. Commit as `feat: catalog items carry their seed source (sourceId, sourceRelease)`. **Before the eventual merge to `master`: Strapi schema sync against production MySQL** (`apps/camis-php-oyl/README.md` "Schema sync").
+- [x] **Step 2: implement.** Then run `pnpm php-app run import` and commit `camis.json`. `roles.json` should not change.
+- [x] **Step 3: gate + commit.** Run all-of-oyl, strapi and php-app tests, then `E2E_BACKEND=php pnpm e2e --project desktop tests/nutrition.spec.ts` for a smoke run. Commit as `feat: catalog items carry their seed source (sourceId, sourceRelease)`. **Before the eventual merge to `master`: Strapi schema sync against production MySQL** (`apps/camis-php-oyl/README.md` "Schema sync").
+- **Done 2026-12-01.**
+  - **Validation** lives in a new `nutrition/seed-source.ts` that both classes share. `sourceId` must be `<source>:<key>` (`[a-z]{1,16}:[A-Za-z0-9_-]{1,64}`, matching oyl-data's food ids). `sourceRelease` is 1–64 of `[A-Za-z0-9._-]`, so `dev` and `fixture` builds pass too. A bad string is `INVALID_VALUE`; a non-string in JSON is `MALFORMED_JSON`. `strapiRowToShape` already drops SQL nulls, so absent columns decode as absent.
+  - **Strapi:** both attributes are plain `{ "type": "string" }`. Every create/update path passes them as `?? null`, so a PUT replaces them like the other optional columns. The new catalog tests cover PUT/POST, `find`, `findOne` and `/bootstrap` for both types, including the UPC PUT path.
+  - **PHP:** `camis.json` gains the two columns; `roles.json` and the overlay are unchanged, because `ConsumableProductApiController` passes `data.*` through to the generated serializers. **`laravel/` must be rebuilt (`pnpm php-app build`)** before the PHP e2e sees the fields; the serializers list columns explicitly. A live probe of the rebuilt API round-tripped both fields on PUT, GET and `/bootstrap`, including the UPC path.
+  - **Known divergence (pre-existing, unchanged):** a PUT that *omits* an optional column clears it on Strapi but keeps it on PHP, whose generated update merges. The same is true of `ingredients`/`allergens`. Clients always PUT whole records, so copies are unaffected.
+  - **Schema sync is still owed** against production MySQL before this branch merges to `master`.
 
 ## Task 7: `seed-food.ts` mapping
 
