@@ -24,8 +24,12 @@ describe('claimOutbox', () => {
     claimOutbox(outbox, storage, 1)
     outbox.enqueue({ entity: 'profiles', op: 'save', payload: {}, baseUpdatedAt: null })
     outbox.enqueue({ entity: 'notes', op: 'save', payload: {}, baseUpdatedAt: null })
-    expect(claimOutbox(outbox, storage, 2)).toBe(2)
+    let switched = 0
+    expect(claimOutbox(outbox, storage, 2, () => { switched += 1 })).toBe(2)
     expect(outbox.size()).toBe(0)
+    expect(switched).toBe(1)
+    claimOutbox(outbox, storage, 2, () => { switched += 1 })
+    expect(switched).toBe(1)
   })
 
   it('an outbox with no recorded owner (older build) is kept and claimed', () => {

@@ -128,11 +128,14 @@ describe('createApp boot order', () => {
     const log: string[] = []
     const storage = remoteSignedIn() // user id 1
     storage.setItem(OUTBOX_OWNER_KEY, '99')
+    storage.setItem(PROFILE_KEY, JSON.stringify({ id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Someone else', timezone: 'Asia/Tokyo', defaultCurrency: 'USD', weightKg: 70 }))
     storage.setItem(OUTBOX_KEY, JSON.stringify([{ id: 'q1', entity: 'profiles', op: 'save', payload: { id: 'x' }, baseUpdatedAt: null, enqueuedAt: '2026-12-01T00:00:00.000Z' }]))
     const { win } = fakeWindow('/journal', { storage, fetch: apiFetch(log) })
-    await createApp(win)
+    const app = await createApp(win)
+    expect(app.tz).not.toBe('Asia/Tokyo') // boot never built from the other account's snapshot
     expect(JSON.parse(storage.getItem(OUTBOX_KEY) ?? '[]')).toEqual([])
     expect(storage.getItem(OUTBOX_OWNER_KEY)).toBe('1')
+    expect(storage.getItem(PROFILE_KEY) || null).toBeNull() // the other account's snapshot is gone too
     expect(log.some((u) => u.startsWith('/profiles/x'))).toBe(false)
   })
 

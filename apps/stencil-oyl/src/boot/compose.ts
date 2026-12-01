@@ -58,9 +58,10 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   const ports = browserDataPorts(deps.globals ?? (win as unknown as GlobalLike))
   const { repos, outbox, flush } = makeRepositories(storage, { api, connectivity, newId: ports.newId })
   // The outbox is per browser: writes another account queued must never flush into this one.
-  const claim = () => { const user = authState.session.get()?.user; if (user) claimOutbox(outbox, storage, user.id) }
-  claim()
   const profileStore = createProfileStore(repos, storage)
+  // A different account taking over also drops the last one's profile snapshot (before restore()).
+  const claim = () => { const user = authState.session.get()?.user; if (user) claimOutbox(outbox, storage, user.id, () => profileStore.clear()) }
+  claim()
   // A profile save still in the outbox is newer than the server copy: keep the local one
   // (adopting would revert the form, and the next save would build on the reverted copy).
   const profileSavePending = () => outbox.peekAll().some((m) => m.entity === PATH_BY_COLLECTION.users)
