@@ -5,7 +5,7 @@
   "options": { "draftAndPublish": false },
   "attributes": {
     "recordId": { "type": "string", "required": true, "unique": true },
-    "kind": { "type": "enumeration", "enum": ["task", "appointment", "planned-meal", "planned-workout"], "required": true },
+    "kind": { "type": "enumeration", "enum": ["task", "appointment", "planned-meal"], "required": true },
     "title": { "type": "string", "required": true },
     "due": { "type": "string" },
     "status": { "type": "enumeration", "enum": ["open", "done", "canceled"], "default": "open" },

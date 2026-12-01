@@ -104,15 +104,20 @@ export class OylActivityForm {
   private async submit() {
     this.error = ''
     try {
+      // Validate everything the session needs BEFORE a new activity is created, so a bad
+      // field never leaves an orphan catalog entry behind.
       const minutes = this.amount('minutes', 'Minutes')
       const typedDistance = this.amount('distance', 'Distance')
       const km = typedDistance !== undefined ? fromEntry(typedDistance, 'distance', this.units) : undefined
+      const occurredAt = new Date(this.value('when'))
+      if (Number.isNaN(occurredAt.getTime())) throw new Error('Pick when it happened')
       let activity: Activity | undefined
       if (this.activityId === NEW_ACTIVITY) {
         const name = this.value('newActivity')
         if (name === '') throw new Error('Name the new activity')
         activity = this.catalog.find((a) => a.name.toLowerCase() === name.toLowerCase())
-          ?? await this.activities.add(new Activity({ name, slug: toSlug(name), defaultUnit: 'minutes' }))
+          // Private: a name someone types is theirs, not the shared public library's.
+          ?? await this.activities.add(new Activity({ name, slug: toSlug(name), defaultUnit: 'minutes' }, { visibility: 'private' }))
       } else {
         activity = this.catalog.find((a) => a.id === this.activityId)
       }
@@ -123,7 +128,7 @@ export class OylActivityForm {
         ...(km !== undefined ? [Quantity.of(km, 'km')] : []),
       ]
       await this.store.add(new ActivitySession({
-        occurredAt: new Date(this.field('when')?.value ?? this.when),
+        occurredAt,
         activity,
         quantities,
         ...(note !== '' ? { note } : {}),

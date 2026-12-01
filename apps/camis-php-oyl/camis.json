@@ -155,8 +155,7 @@
           "values": [
             "task",
             "appointment",
-            "planned-meal",
-            "planned-workout"
+            "planned-meal"
           ]
         },
         {
