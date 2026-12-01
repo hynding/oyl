@@ -158,6 +158,7 @@ export async function publishLibrary(page: Page, hygiene: { allow: (re: RegExp) 
   hygiene.allow(/\/api\/consumables\/5a17f000-/)
   await page.goto('/status')
   await page.locator('oyl-status ui-button[data-act="publish-library"] button').click()
-  await expect.poll(() => deepText(page.locator('oyl-notice-host'))).toContain('to the shared library')
+  // ~50 queued writes drain before the notice: allow for a loaded machine.
+  await expect.poll(() => deepText(page.locator('oyl-notice-host')), { timeout: 20_000 }).toContain('to the shared library')
   await awaitOutboxDrained(page)
 }
