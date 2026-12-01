@@ -16,6 +16,7 @@ use App\Http\Serializers\ConsumptionSerializer;
 use App\Http\Serializers\GoalSerializer;
 use App\Http\Serializers\MeasurementSerializer;
 use App\Http\Serializers\NoteSerializer;
+use App\Http\Serializers\PlanSerializer;
 use App\Http\Serializers\TransactionSerializer;
 use App\Models\Account;
 use App\Models\Activity;
@@ -27,6 +28,7 @@ use App\Models\Consumption;
 use App\Models\Goal;
 use App\Models\Measurement;
 use App\Models\Note;
+use App\Models\Plan;
 use App\Models\Transaction;
 use App\Support\OylAdmins;
 use App\Support\OylMoney;
@@ -57,6 +59,7 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         'accounts' => Account::class,
         'budgets' => Budget::class,
         'goals' => Goal::class,
+        'plans' => Plan::class,
         'activities' => Activity::class,
         'consumables' => Consumable::class,
         'consumable-products' => ConsumableProduct::class,
@@ -70,6 +73,7 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         Account::class => AccountSerializer::class,
         Budget::class => BudgetSerializer::class,
         Goal::class => GoalSerializer::class,
+        Plan::class => PlanSerializer::class,
         Activity::class => ActivitySerializer::class,
         Consumable::class => ConsumableSerializer::class,
         ConsumableProduct::class => ConsumableProductSerializer::class,
@@ -88,6 +92,7 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         Account::class => 'owner',
         Budget::class => 'owner',
         Goal::class => 'owner',
+        Plan::class => 'owner',
         Activity::class => 'creator',
         Consumable::class => 'creator',
         ConsumableProduct::class => 'creator',

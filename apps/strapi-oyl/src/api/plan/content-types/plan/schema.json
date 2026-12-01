@@ -1,0 +1,24 @@
+{
+  "kind": "collectionType",
+  "collectionName": "plans",
+  "info": { "singularName": "plan", "pluralName": "plans", "displayName": "Plan" },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "recordId": { "type": "string", "required": true, "unique": true },
+    "kind": { "type": "enumeration", "enum": ["task", "appointment", "planned-meal", "planned-workout"], "required": true },
+    "title": { "type": "string", "required": true },
+    "due": { "type": "string" },
+    "status": { "type": "enumeration", "enum": ["open", "done", "canceled"], "default": "open" },
+    "completedOn": { "type": "string" },
+    "fulfilledBy": { "type": "json" },
+    "projectId": { "type": "string" },
+    "cadence": { "type": "json" },
+    "possessionId": { "type": "string" },
+    "startsAt": { "type": "datetime" },
+    "durationMinutes": { "type": "integer" },
+    "consumableId": { "type": "string" },
+    "servings": { "type": "float" },
+    "details": { "type": "json" },
+    "owner": { "type": "relation", "relation": "manyToOne", "target": "plugin::users-permissions.user" }
+  }
+}

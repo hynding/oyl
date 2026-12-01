@@ -331,6 +331,29 @@
           }
         },
         {
+          "contentType": "Plan",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "delete"
+          ],
+          "condition": {
+            "kind": "eq",
+            "left": {
+              "kind": "var",
+              "name": "record.ownerId"
+            },
+            "right": {
+              "kind": "var",
+              "name": "user.id"
+            }
+          },
+          "assign": {
+            "owner": "user.id"
+          }
+        },
+        {
           "contentType": "Transaction",
           "actions": [
             "create",

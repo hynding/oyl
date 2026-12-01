@@ -70,7 +70,7 @@ export const ROW_KIND_BY_COLLECTION: Partial<Record<CollectionName, string>> = {
  * Collections that have a live Strapi backend in this phase.
  * Others get `emptyRepo()` so their stores boot without hitting nonexistent endpoints.
  */
-const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'transactions', 'budgets', 'measurements', 'activitySessions', 'goals'])
+const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'transactions', 'budgets', 'measurements', 'activitySessions', 'goals', 'plans'])
 
 /**
  * Catalog collections with a live Strapi backend. `lifeAreas` has no content-type yet,

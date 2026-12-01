@@ -163,4 +163,11 @@ describe('createPlannerStore', () => {
     await store.add(new Task({ title: 'x', due: DayKey.of('2026-06-16') }))
     expect(store.peek().all()).toHaveLength(1)
   })
+
+  it('hydrate(preloaded) adopts the bootstrap list without reading the repo', async () => {
+    const repo = { list: async () => { throw new Error('must not read') } } as unknown as PlansRepo
+    const store = createPlannerStore(repo)
+    await store.hydrate([task('From bootstrap')])
+    expect(store.agendaFor(DUE).map((p) => p.title)).toEqual(['From bootstrap'])
+  })
 })
