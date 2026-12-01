@@ -53,9 +53,14 @@ quantities use units `minutes` and `km` (entry converts from miles when imperial
   Nutrition (serving grams → oz where the field is mass), Training (distance mi, load lb),
   Profile already does height/weight.
 - Displays: journal rows, meal rows, nutrition tiles (no change — kcal/g macros stay), training rows.
-- Hydration: metric `body.water_ml` added to the measurement metrics and a Nutrition
-  "Water" tile with quick-add buttons (+250 ml / +500 ml, or +8 / +16 fl oz) plus a custom amount.
-  Today's total = sum of the day's `body.water_ml` measurements. Goals can target it unchanged.
+- Hydration: Nutrition already totals `waterMl` in a tile, so an `oyl-water-log` quick-add
+  (+250 / +500 ml, or +8 / +16 fl oz, plus a custom amount) logs a water-only "Water"
+  Consumption. No new metric.
+- **The profile must persist for any of this to stick.** `users` had no backend (the profile —
+  and its units/timezone — was in-session only). It is backed by an owner-scoped `profile`
+  content-type at `/profiles` (Strapi's `/users` belongs to users-permissions; camis'
+  `generate-roles` maps the path back to the `users` KINDS key). The profile is read only on
+  signed-in boots, and a tz/units save drains the outbox before the reload.
 
 ## PR 3 — Workout routine library + planned workouts
 
