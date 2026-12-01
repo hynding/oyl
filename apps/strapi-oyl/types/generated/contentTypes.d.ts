@@ -840,6 +840,52 @@ export interface ApiGoogleAccountGoogleAccount
   }
 }
 
+export interface ApiMealTemplateMealTemplate
+  extends Struct.CollectionTypeSchema {
+  collectionName: "meal_templates"
+  info: {
+    description: "Library of planned meals: consumables with servings. Public rows are the shared library (admins author them); private rows are a person's own."
+    displayName: "Meal template"
+    pluralName: "meal-templates"
+    singularName: "meal-template"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    creator: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    items: Schema.Attribute.JSON & Schema.Attribute.Required
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::meal-template.meal-template"
+    > &
+      Schema.Attribute.Private
+    mealType: Schema.Attribute.Enumeration<
+      ["breakfast", "lunch", "dinner", "snack"]
+    > &
+      Schema.Attribute.DefaultTo<"lunch">
+    name: Schema.Attribute.String & Schema.Attribute.Required
+    notes: Schema.Attribute.Text
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    slug: Schema.Attribute.String & Schema.Attribute.Required
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    visibility: Schema.Attribute.Enumeration<["private", "public"]> &
+      Schema.Attribute.DefaultTo<"private">
+  }
+}
+
 export interface ApiMeasurementMeasurement extends Struct.CollectionTypeSchema {
   collectionName: "measurements"
   info: {
@@ -935,7 +981,7 @@ export interface ApiPlanPlan extends Struct.CollectionTypeSchema {
     durationMinutes: Schema.Attribute.Integer
     fulfilledBy: Schema.Attribute.JSON
     kind: Schema.Attribute.Enumeration<
-      ["task", "appointment", "planned-meal"]
+      ["task", "appointment", "planned-meal", "planned-workout"]
     > &
       Schema.Attribute.Required
     locale: Schema.Attribute.String & Schema.Attribute.Private
@@ -1042,6 +1088,52 @@ export interface ApiTransactionTransaction extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime
     updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
       Schema.Attribute.Private
+  }
+}
+
+export interface ApiWorkoutRoutineWorkoutRoutine
+  extends Struct.CollectionTypeSchema {
+  collectionName: "workout_routines"
+  info: {
+    description: "Library of workout routines. Public rows are the shared library (admins author them); private rows are a person's own copies."
+    displayName: "Workout routine"
+    pluralName: "workout-routines"
+    singularName: "workout-routine"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    category: Schema.Attribute.Enumeration<
+      ["strength", "cardio", "mobility", "hiit", "other"]
+    > &
+      Schema.Attribute.DefaultTo<"other">
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    creator: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    description: Schema.Attribute.Text
+    exercises: Schema.Attribute.JSON & Schema.Attribute.Required
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::workout-routine.workout-routine"
+    > &
+      Schema.Attribute.Private
+    name: Schema.Attribute.String & Schema.Attribute.Required
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    slug: Schema.Attribute.String & Schema.Attribute.Required
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    visibility: Schema.Attribute.Enumeration<["private", "public"]> &
+      Schema.Attribute.DefaultTo<"private">
   }
 }
 
@@ -1589,11 +1681,13 @@ declare module "@strapi/strapi" {
       "api::consumption.consumption": ApiConsumptionConsumption
       "api::goal.goal": ApiGoalGoal
       "api::google-account.google-account": ApiGoogleAccountGoogleAccount
+      "api::meal-template.meal-template": ApiMealTemplateMealTemplate
       "api::measurement.measurement": ApiMeasurementMeasurement
       "api::note.note": ApiNoteNote
       "api::plan.plan": ApiPlanPlan
       "api::profile.profile": ApiProfileProfile
       "api::transaction.transaction": ApiTransactionTransaction
+      "api::workout-routine.workout-routine": ApiWorkoutRoutineWorkoutRoutine
       "plugin::content-releases.release": PluginContentReleasesRelease
       "plugin::content-releases.release-action": PluginContentReleasesReleaseAction
       "plugin::i18n.locale": PluginI18NLocale

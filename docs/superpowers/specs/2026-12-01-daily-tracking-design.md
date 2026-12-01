@@ -68,40 +68,72 @@ quantities use units `minutes` and `km` (entry converts from miles when imperial
 
 ## PR 3 — Workout routine library + planned workouts
 
-**Domain.** `WorkoutRoutine` (catalog): `name, slug, description?, category (strength | cardio |
-mobility | hiit | other), exercises: Exercise[]`. `Exercise`: `name, activitySlug?, sets,
-target: { kind: 'reps' | 'seconds' | 'distance', amount }, load?: { amount, unit: 'kg' }, restSeconds?,
-progression?: { field: 'reps' | 'load' | 'seconds' | 'distance', step }`.
-`PlannedWorkout extends Plan` (`kind: 'planned-workout'`, `due` day, `routineId?`, `exercises`
-snapshot carrying the user's adjustments).
+**Domain.** `WorkoutRoutine` (catalog): `name, slug, category (strength | cardio | mobility |
+hiit | other), description?, exercises: Exercise[]`. `Exercise` (plain data,
+`fitness/exercise.ts`): `name, sets, target: { kind: 'reps' | 'seconds' | 'distance', amount }`
+(distance in km), `load?` (kg), `restSeconds?`, `progression?: { field: 'amount' | 'load', step }`.
+`adjustExercise` / `progressExercise` clamp at floors; `estimateMinutes` (3 s/rep, 6 min/km,
+plus rest between sets). `PlannedWorkout extends Plan` (`kind: 'planned-workout'`, `due` day,
+`routineId?`, `exercises` snapshot) — its payload rides the plan row's `details` json.
+`workoutSession()` turns a done workout into one ActivitySession.
 
-**Backend.** Catalog content-type `workout-routine` (`exercises` json, `visibility`, `creator`).
-Starter library (~10 common routines: full-body strength, push/pull/legs, 5×5, 7-minute HIIT,
-couch-to-5k week 1, easy run, mobility flow…) shipped as data in `all-of-oyl` and published by
-an admin-only Status action "Publish starter library" (catalog upsert by fixed recordIds —
-idempotent). CMS editing via Strapi admin for public entries.
+**Backend.** Catalog content-type `workout-routine` (`exercises` json, `visibility` default
+private, `creator`). Only admins (`OYL_ADMIN_EMAILS`) store `public` rows — anyone else's
+routine is forced private — and any admin may update a public row (the library is
+admin-managed). Both backends (Strapi controller; PHP overlay `WorkoutRoutineApiController`).
+The plan `kind` enum gains `planned-workout`. Catalog `remove()` now enqueues a delete (the
+server honours it for the creator only), so people can delete their own routines.
 
-**UX (Training screen).** "Plan a workout" picks a routine for the shown day, opening an editor:
-per exercise, steppers (− / +) for sets, reps/seconds/distance and load, unit labels from
-`profile.units`, rest time; "Apply progression" bumps every exercise by its step (the rep/load
-adjustment); "Save as my routine" stores a private catalog copy. Planned workouts also appear in
-the Planner agenda. "Mark done" logs one ActivitySession per distinct activity (minutes +
-quantities) and completes the plan with those ids.
+**Starter library.** `starterRoutines()` (11 routines: full-body, push/pull/legs, 5×5,
+7-minute HIIT, couch-to-5K week 1, easy run, bodyweight basics, core, mobility flow) with
+fixed ids, published from Status → "Publish starter workout library" (admin; idempotent).
+CMS editing of public entries: Strapi admin, or edit the data and re-publish.
+
+**UX (Training screen).** "Planned workouts" for the shown day (exercise lines in the
+person's units; Mark done logs a session under a private "Workout" activity and completes the
+plan with its id; delete). "Plan a workout" (`oyl-workout-planner`): routine picker (library,
+then "(mine)"), title, `oyl-workout-editor` with − / + steppers for sets, reps/seconds/distance,
+load and rest (load ±2.5 kg or ±5 lb on the lb grid, distance ±0.5 km or ±0.25 mi; stored
+SI), "Apply progression", "Reset", "Add to <day>", and "Save as my routine" / delete mine.
+Planned workouts also appear in the Planner agenda.
 
 ## PR 4 — Meal plan library + planned meals
 
-**Domain.** `MealTemplate` (catalog): `name, slug, mealType (breakfast | lunch | dinner | snack),
-items: { consumableId, servings }[], notes?`. `PlannedMeal` gains optional `items` (multi-food,
-in `details`) and `mealType`; the single-consumable form stays valid.
+**Domain.** `MealTemplate` (catalog, `nutrition/meal-template.ts`): `name, slug, mealType
+(breakfast | lunch | dinner | snack), items: MealItem[], notes?` where `MealItem` is
+`{ consumableId, servings }` (`nutrition/meal-item.ts`; `stepServings` moves ±½, floor ½).
+`PlannedMeal` gains `items` (always set; the first item is also the row's `consumableId` /
+`servings`), `mealType?` and `templateId?` — they ride the plan row's `details` json only when
+the meal has several foods, a slot or a template, so a simple planned meal stays column-only.
+`groceryList` sums every item. `mealNutrients(items, lookup)` totals a plate (counting unknown
+foods); `mealConsumptions(items, lookup, at)` builds the Consumptions for "Ate this".
+Names and slugs of routines and meal templates are capped at `NAME_MAX` (120); planned titles
+are cut to it in the planners.
 
-**Backend.** Catalog content-type `meal-template`. Starter templates reference starter
-consumables (published with them by the same admin action).
+**Backend.** Catalog content-type `meal-template` (`items` json, `mealType` enum, `notes` text,
+`visibility` default private, `creator`), same rules as `workout-routine` on both backends
+(PHP overlay `MealTemplateApiController`): admins publish/update public rows, everyone else's
+rows are private, a non-creator PUT/DELETE answers 404 (never 403, which signs the client out),
+an omitted `notes` is cleared.
 
-**UX (Nutrition screen).** "Plan meals" for the shown day: pick a template per meal slot or
-compose one, adjust servings per item with steppers (½ steps), swap an item from the catalog,
-see the planned day's totals vs. what's logged. "Ate this" logs the Consumption(s) and
-completes the plan; "Save as my template" stores a private copy. Planned meals also appear in
-the Planner agenda; the existing grocery-list aggregation keeps working off `consumableId`s.
+**Starter library.** `starterConsumables()` (24 whole foods, per household serving, rounded
+from USDA FDC) and `starterMealTemplates()` (14 meals across all four slots) with fixed ids.
+Status → "Publish starter workout & meal libraries" publishes routines, the foods that aren't
+in the catalog yet (a consumable can only be changed by its creator, so re-sending another
+admin's row would be refused), and the meal templates.
+
+**UX (Nutrition screen).** "Planned meals" for the shown day, by slot: food lines
+("1½ × Rolled oats (½ cup dry)"), calories, and "Planned N kcal · logged M kcal"; "Ate this"
+logs one Consumption per food (now on today, noon of that day in the profile's timezone
+otherwise) and completes the plan with the first; delete. "Plan a meal" (`oyl-meal-planner`):
+meal slot, "Start from" (the slot's library meals, then "(mine)", then "Build my own"), title,
+`oyl-meal-items-editor` (− / + servings in ½ steps, "Swap…" and "Add food…" pickers over the
+catalog, remove), live plate totals, Reset, "Add to <day>", and "Save as my meal" / delete
+mine. Planned meals also appear in the Planner agenda.
+
+**Sync.** Catalog lists (fan-out `CatalogClient.list` and `decodeBootstrap`) keep writes still
+queued in the outbox, so a refresh before the drain doesn't hide a just-saved meal or routine;
+a PUT answered 404 settles instead of blocking the outbox.
 
 ## Deploy note (every PR with a schema change)
 

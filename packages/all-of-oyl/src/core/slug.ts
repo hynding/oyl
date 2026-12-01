@@ -2,6 +2,9 @@ import { DomainError } from './domain-error.js'
 
 const SLUG_RE = /^[a-z0-9_]+$/
 
+/** Longest catalog name/slug we store: the backends' string columns hold 255, so stay well inside. */
+export const NAME_MAX = 120
+
 export function isSlug(value: string): boolean {
   return SLUG_RE.test(value)
 }

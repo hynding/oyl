@@ -137,9 +137,11 @@ export class Planner {
     const list = new Map<Id, Quantity>()
     for (const plan of this.plans) {
       if (!(plan instanceof PlannedMeal) || plan.status !== 'open' || !range.contains(plan.day)) continue
-      const existing = list.get(plan.consumableId)
-      const addition = Quantity.of(plan.servings, 'servings')
-      list.set(plan.consumableId, existing === undefined ? addition : existing.add(addition))
+      for (const item of plan.items) {
+        const existing = list.get(item.consumableId)
+        const addition = Quantity.of(item.servings, 'servings')
+        list.set(item.consumableId, existing === undefined ? addition : existing.add(addition))
+      }
     }
     return list
   }
