@@ -238,7 +238,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 ## Task 0: Preflight (no commit)
 
-- [ ] On DreamHost (web **and** CLI PHP), confirm:
+- [x] On DreamHost (web **and** CLI PHP), confirm:
   - `pdo_sqlite` is loaded;
   - `new PDO('sqlite::memory:')` can `CREATE VIRTUAL TABLE t USING fts5(a)`;
   - `PDO::SQLITE_ATTR_OPEN_FLAGS` exists (PHP ≥ 8.1);
@@ -246,8 +246,26 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - the account has about 200 MB free (two tags of 84 MB).
 
   For the web SAPI, check through a throwaway route or `php -i` in the docroot, and remove it afterwards. Record the results in this plan. **If FTS5 is missing on the web SAPI, stop and resolve Open question 1 before Task 5.**
-- [ ] Confirm camis mirrors arbitrary paths under `overlay/` (specifically `overlay/config/oyl-data.php` → `laravel/config/`). Try it with `pnpm php-app build`. If it doesn't, Task 5 reads the path from a constant in `OylData.php` that falls back to `getenv()`, and documents that `config:cache` doesn't apply to it.
-- [ ] `pin.sh v2026.11.18` resolves and prints both hashes, and that release's `manifest.json` has `"release": "v2026.11.18"`.
+- [x] Confirm camis mirrors arbitrary paths under `overlay/` (specifically `overlay/config/oyl-data.php` → `laravel/config/`). Try it with `pnpm php-app build`. If it doesn't, Task 5 reads the path from a constant in `OylData.php` that falls back to `getenv()`, and documents that `config:cache` doesn't apply to it.
+- [x] `pin.sh v2026.11.18` resolves and prints both hashes, and that release's `manifest.json` has `"release": "v2026.11.18"`.
+
+**Task 0 results (2026-12-01): all clear, no blockers.**
+
+| Check | CLI `php` (8.2.36) | CLI `/usr/local/php83/bin/php` (8.3.37) | Web SAPI (cgi-fcgi, 8.3.37) |
+|---|---|---|---|
+| `pdo_sqlite` loaded | yes | yes | yes |
+| SQLite library | 3.45.1 | 3.45.1 | 3.45.1 |
+| `CREATE VIRTUAL TABLE … USING fts5`, `"butt"*` prefix match, `bm25()` | yes (2 hits) | yes (2 hits) | yes (2 hits) |
+| `PDO::SQLITE_ATTR_OPEN_FLAGS` / `PDO::SQLITE_OPEN_READONLY` | defined | defined | defined |
+
+- The web check used a random-named probe in `laravel/public/`. It was fetched once and then deleted, and the URL now returns 404. The API docroot is `laravel/public`.
+- `curl`, `gunzip`, `sha256sum` (and `shasum`) are in `/usr/bin` on the login shell.
+- Disk: no per-user quota is reported; the home dir uses 6.8 GB on a `/home` with 3.9 TB free. Two tags (~170 MB) is fine.
+- **camis mirrors `overlay/config/`.** `overlay/config/oyl.php` (`admin_emails`) already ships to `laravel/config/oyl.php` locally and on DreamHost, and production caches it (`bootstrap/cache/config.php`). So **Task 5 adds `'data_sqlite' => env('OYL_DATA_SQLITE')` to the existing `config/oyl.php`** (read as `config('oyl.data_sqlite')`) instead of a new `config/oyl-data.php`. Changing the path in `.env` needs a redeploy (or `config:cache`), the same as any other cached key.
+- **Release `v2026.11.18`** has `oyl-data.sqlite.gz` (23,735,269 bytes), `SHA256SUMS` and `manifest.json` (`"release": "v2026.11.18"`, schema 1, nutrition schema 1, 27,047 products / 13,341 generic). `pin.sh` doesn't exist until Task 1; the values it must produce are:
+  - `OYL_DATA_GZ_SHA256=422dc3d52a79e9fd40bceff49a5822aace6c0fd674cdef37dd5675a76ba1f7b5`
+  - `OYL_DATA_SQLITE_SHA256=1ec83f9121bf8ee63b297c4258d9dd4d51daaaba0737de2dc71663b4bb81566c`
+
 
 ## Task 1: Pin + fetch script
 
@@ -321,7 +339,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 ## Task 5: PHP overlay parity
 
-**Files:** `apps/camis-php-oyl/overlay/app/Support/OylData.php` (open, schema check, `toMatchExpression`, queries; the SQL is copied from `oyl-data.ts` with the same order and weights), `apps/camis-php-oyl/overlay/app/Http/Controllers/Api/FoodDbController.php`, `apps/camis-php-oyl/overlay/routes/api-custom.php`, `apps/camis-php-oyl/overlay/config/oyl-data.php` (`['sqlite' => env('OYL_DATA_SQLITE')]`; see Task 0), `apps/camis-php-oyl/scripts/dev.mjs` (default `OYL_DATA_SQLITE`), `apps/camis-php-oyl/.env.example`, `apps/camis-php-oyl/test/overlay.test.ts`
+**Files:** `apps/camis-php-oyl/overlay/app/Support/OylData.php` (open, schema check, `toMatchExpression`, queries; the SQL is copied from `oyl-data.ts` with the same order and weights), `apps/camis-php-oyl/overlay/app/Http/Controllers/Api/FoodDbController.php`, `apps/camis-php-oyl/overlay/routes/api-custom.php`, `apps/camis-php-oyl/overlay/config/oyl.php` (add `'data_sqlite' => env('OYL_DATA_SQLITE')`; Task 0 confirmed the overlay config is mirrored and cached), `apps/camis-php-oyl/scripts/dev.mjs` (default `OYL_DATA_SQLITE`), `apps/camis-php-oyl/.env.example`, `apps/camis-php-oyl/test/overlay.test.ts`
 
 - [ ] **Step 1: failing overlay tests.**
   - The new files pass `php -l`.
@@ -468,10 +486,8 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 ## Open questions
 
-1. **DreamHost PHP FTS5 / pdo_sqlite on the web SAPI** is unverified (Task 0). If it's missing, the options are:
-   - ship a prebuilt `FTS5`-free variant with `LIKE` search (slow, and needs an oyl-data change);
-   - leave search Strapi-only, which production doesn't run.
-2. **Does camis mirror `overlay/config/`?** This can't be determined from the OYL repo alone (Task 0).
+1. ~~**DreamHost PHP FTS5 / pdo_sqlite on the web SAPI**~~ Resolved by Task 0 (2026-12-01): pdo_sqlite + FTS5 + bm25 on web and CLI.
+2. ~~**Does camis mirror `overlay/config/`?**~~ Resolved by Task 0: yes (`config/oyl.php` already ships and is cached).
 
 ## Decisions (2026-11-17)
 
