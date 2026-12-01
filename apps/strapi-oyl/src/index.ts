@@ -3,6 +3,7 @@ import type { Core } from '@strapi/strapi'
 const NOTE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::note.note.${a}`)
 
 const ACTIVITY_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::activity.activity.${a}`)
+const MEAL_TEMPLATE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::meal-template.meal-template.${a}`)
 const WORKOUT_ROUTINE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::workout-routine.workout-routine.${a}`)
 
 const CONSUMABLE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::consumable.consumable.${a}`)
@@ -67,6 +68,7 @@ export default {
     await grantRoleActions(strapi, 'authenticated', NOTE_ACTIONS, 'note')
     await grantRoleActions(strapi, 'authenticated', ACTIVITY_ACTIONS, 'activity')
     await grantRoleActions(strapi, 'authenticated', WORKOUT_ROUTINE_ACTIONS, 'workout-routine')
+    await grantRoleActions(strapi, 'authenticated', MEAL_TEMPLATE_ACTIONS, 'meal-template')
     await grantRoleActions(strapi, 'authenticated', CONSUMABLE_ACTIONS, 'consumable')
     await grantRoleActions(strapi, 'authenticated', CONSUMABLE_PRODUCT_ACTIONS, 'consumable-product')
     await grantRoleActions(strapi, 'authenticated', CONSUMPTION_ACTIONS, 'consumption')

@@ -37,6 +37,11 @@ const routineController = resolve(
   "app/Http/Controllers/Api/WorkoutRoutineApiController.php",
 )
 
+const mealController = resolve(
+  OVERLAY,
+  "app/Http/Controllers/Api/MealTemplateApiController.php",
+)
+
 const hasPhp = (): boolean => {
   try {
     execFileSync("php", ["--version"], { stdio: "ignore" })
@@ -144,6 +149,13 @@ describe("overlay PHP", () => {
     expect(src).toContain("OylAdmins::isAdmin(")
     expect(src).toContain("config('oyl.admin_emails'")
   })
+  it("meal templates: only admins publish to the library; non-creators get 404, never 403", () => {
+    const src = readFileSync(mealController, "utf8")
+    expect(src).toContain("extends Generated")
+    expect(src).toContain("OylAdmins::isAdmin(")
+    expect(src).toContain("meal_templates_creator_lnk")
+    expect(src).toContain("abort(404)")
+  })
   it("/access is JWT-guarded and reads the allowlist through config (survives config:cache)", () => {
     const src = readFileSync(routes, "utf8")
     expect(src).toMatch(/Route::middleware\(StrapiJwtGuard::class\)->get\('\/access'/)
@@ -151,7 +163,7 @@ describe("overlay PHP", () => {
     expect(readFileSync(oylConfig, "utf8")).toContain("env('OYL_ADMIN_EMAILS'")
   })
   it.skipIf(!hasPhp())("lints", () => {
-    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController, routineController])
+    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController, routineController, mealController])
       expect(execFileSync("php", ["-l", f], { encoding: "utf8" })).toContain(
         "No syntax errors",
       )
