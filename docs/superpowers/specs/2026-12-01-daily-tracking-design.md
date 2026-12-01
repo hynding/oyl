@@ -27,7 +27,7 @@ Journal weight measurement already work. The rest does not:
 ## PR 1 — Planner on the server + Training screen
 
 **Backend.** New personal content-type `plan` (`/api/plans`), one flat row for every plan kind:
-`recordId, kind (enum task|appointment|planned-meal|planned-workout), title, due (string
+`recordId, kind (enum task|appointment|planned-meal — PR 3 adds planned-workout with its reviver), title, due (string
 YYYY-MM-DD), status (enum open|done|canceled), completedOn, fulfilledBy (json), projectId,
 cadence (json), possessionId, startsAt (datetime), durationMinutes (integer), consumableId,
 servings (float), details (json), owner`. Kind-specific fields are nullable columns so

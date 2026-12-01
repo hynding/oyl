@@ -5,7 +5,7 @@ const UID = 'api::plan.plan' as const
 
 /**
  * Every writable plan field. One flat row serves every plan kind (task, appointment,
- * planned-meal, planned-workout): kind-specific columns are simply null for other kinds,
+ * planned-meal): kind-specific columns are simply null for other kinds,
  * and stripNulls drops them on read so the row decodes straight through `revivePlan`.
  */
 const FIELDS = [
