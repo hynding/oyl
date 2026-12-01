@@ -173,10 +173,12 @@ The pattern follows `createGoogleStore`. `createFoodSearchStore({ api, baseUrl, 
 - **After a pick.** On `picked {consumableId, consumableProductId?, name}` the meal form switches to `catalog` mode with both selects preselected, and announces "Added <name> — ready to log" (or "Already in your catalog — selected").
 - **Catalog list.** Copied rows in `ol.catalog li` get a source suffix, "· Open Food Facts" or "· USDA", in `.meta`.
 - **Selector rules** that keep the existing e2e selectors stable:
-  - `oyl-food-search` **must not render a `<details>`**: `addConsumable` locates `oyl-nutrition details`, and Playwright pierces shadow roots, so a second match would break its strict-mode lookup.
+  - `oyl-food-search` **must not render a `<details>`**: `addConsumable` now scopes to `oyl-nutrition .catalog-section details`, so a stray one would no longer break it, but the screen already has several and the composer doesn't need another.
   - It **must not render a `ui-button[type="submit"]`**: the tests click `oyl-meal-form ui-button[type="submit"] button`.
   - Its field and select names (`foodQuery`, `serving`) must not reuse `note|servings|when|calories|protein|totalCarbohydrate|totalFat|waterMl|consumable|consumableProduct`.
-- **No thumbnails in v1.** The deployed CSP doesn't allow `images.openfoodfacts.org`.
+- **Units.** The screen threads `units` (profile) into `oyl-meal-form`; it passes them on to `oyl-food-search`, whose result meta formats energy/macros through `formatNutrients(…, units)`. The "per 100 g/ml" basis stays as the source states it.
+- **Meal planner.** `oyl-meal-planner` (meal templates) reads the same `consumables` store, so a copied food is pickable there with no extra wiring.
+- **No thumbnails in v1.** The CSP (enforced since 2026-12-01) doesn't allow `images.openfoodfacts.org`.
 
 ### D6. Fixture rows (real rows, copied from the pinned release's build)
 
@@ -211,7 +213,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - One commit per task, with the session trailer.
   - Never commit on red. No push or PR unless asked.
 - **Stable e2e selectors (do not change):**
-  - everything listed in `2026-10-08-stencil-oyl-nutrition.md`'s Global Constraints, in particular `oyl-meal-form ui-segment [data-value="catalog|adhoc"]`, `ui-select[name="consumable"|"consumableProduct"] select`, `ui-button[type="submit"] button`, `oyl-nutrition details summary` and `oyl-nutrition ol.catalog li`.
+  - everything listed in `2026-10-08-stencil-oyl-nutrition.md`'s Global Constraints, in particular `oyl-meal-form ui-segment [data-value="catalog|adhoc"]`, `ui-select[name="consumable"|"consumableProduct"] select`, `ui-button[type="submit"] button`, `oyl-nutrition .catalog-section details summary` and `oyl-nutrition ol.catalog li`.
 - **New selectors:**
   - `oyl-meal-form ui-segment [data-value="search"]`
   - `oyl-food-search ui-field[name="foodQuery"] input`
@@ -323,7 +325,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 - [ ] **Step 1: failing overlay tests.**
   - The new files pass `php -l`.
-  - `api-custom.php` registers the four paths, with `status` outside `StrapiJwtGuard` and the rest inside.
+  - `api-custom.php` registers the four paths, with `status` outside `StrapiJwtGuard` and the rest inside. (`OylSerializeUpserts` is pushed onto the whole `api` group; it only locks record `PUT`s, so these `GET`s pass straight through.)
   - `OylData::SUPPORTED_SCHEMA` matches `release.env`.
   - When the generated app is present, the existing composer-autoload skip pattern applies, and a PHP-side smoke call on the fixture DB returns the same JSON as the Strapi test's golden file (`apps/strapi-oyl/test/fixtures/oyl-data/golden/*.json`, written in Task 4 Step 1 and now shared).
 - [ ] **Step 2: implement.**
@@ -379,7 +381,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 ## Task 9: `oyl-food-search` component
 
-**Files:** `apps/stencil-oyl/src/components/oyl-food-search/{oyl-food-search.tsx,oyl-food-search.css,oyl-food-search.spec.tsx}`, `apps/stencil-oyl/src/nutrition/format.ts` (+ `format.unit.ts`: `foodResultMeta(summary)` and `catalogMeta(consumable)`, which appends `sourceLabel`)
+**Files:** `apps/stencil-oyl/src/components/oyl-food-search/{oyl-food-search.tsx,oyl-food-search.css,oyl-food-search.spec.tsx}`, `apps/stencil-oyl/src/nutrition/format.ts` (+ `format.unit.ts`: `foodResultMeta(summary, units)` and `catalogMeta(consumable)`, which appends `sourceLabel`)
 
 - [ ] **Step 1: failing specs** (fake store through `core()` signals; fake timers for the debounce):
   - 1 char doesn't search; 2+ chars searches once after 250 ms; a stale response arriving after a newer one is ignored.
@@ -408,6 +410,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
     - search mode renders `oyl-food-search` and no submit button;
     - a `picked` event switches to `catalog` with `ui-select[name=consumable]` = the new id (and `consumableProduct` when given) and announces the result.
     - The meal form's `consumableProducts` prop type gains `add`, because `dataState.consumableProducts` already has it.
+  - `oyl-meal-form` passes its `units` prop to `oyl-food-search` (imperial shows the same meta formatting as the rest of the screen).
   - `oyl-nutrition`: passes `foodSearch` through, and a catalog row with `sourceId: 'off:…'` shows "· Open Food Facts".
   - `routes.unit.ts`: the `nutrition` route sets `el.foodSearch = app.foodSearch`.
   - `compose.unit.ts`: `foodSearch.probe()` is called at boot.
@@ -477,3 +480,10 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 - **ODbL: attribution plus the release link (D7).** Copies are user-picked records, not a substantial extract, and the derived database is already published under ODbL. A product decision, not legal advice.
 - **The release tag lives in the data.** oyl-data PR #2 writes `release` into the SQLite `meta` table and `manifest.json` at release time. That replaces the `release.json` sidecar this plan first proposed.
 - **Counts.** `v2026.11.10` has 13,351 generic foods. PR #2 drops 10 SR Legacy chain-item duplicates (13,341). Pin `v2026.11.18`, the first release with that change.
+
+## Revisions (2026-12-01, rebased onto master after the cutover follow-ups)
+
+- **Nutrition screen grew** meal templates (`oyl-meal-planner`) and a `units` prop (imperial entry/display). D5 and Task 10 now thread `units` into the search UI; copies are pickable in the planner for free.
+- **e2e `addConsumable`** scopes to `oyl-nutrition .catalog-section details`; the stable-selector list is updated.
+- **Writes are serialized now.** The outbox drains under the cross-tab `oyl-flush` Web Lock, the PHP API serializes per-record upserts (`OylSerializeUpserts`), and store `hydrate()`s skip repeated ids. `copyToCatalog` writes through the same stores/outbox, so it needs nothing extra; its D3 dedupe still reads the hydrated stores.
+- **CSP is enforced** in production (no longer report-only). Search stays same-origin to the API, so `connect-src` is unchanged.
