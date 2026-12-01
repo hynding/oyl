@@ -167,4 +167,14 @@ describe('Planner', () => {
     expect(list.get(consumableId)?.unit).toBe('servings')
     expect(list.get(otherConsumable)?.amount).toBe(2)
   })
+
+  it('groceryList counts every food in a multi-food meal', () => {
+    const planner = new Planner()
+    const other = Id.of('00000000-0000-4000-8000-000000000034')
+    planner.add(new PlannedMeal({ title: 'Bowl', day: day('2026-06-01'), items: [{ consumableId, servings: 1 }, { consumableId: other, servings: 0.5 }] }))
+    planner.add(new PlannedMeal({ title: 'Oats', day: day('2026-06-02'), consumableId }))
+    const list = planner.groceryList(range('2026-06-01', '2026-06-07'))
+    expect(list.get(consumableId)?.amount).toBe(2)
+    expect(list.get(other)?.amount).toBe(0.5)
+  })
 })

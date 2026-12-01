@@ -76,9 +76,13 @@ export function seedFrom(value: ProfilePatch): FormSeed {
   }
 }
 
-/** Vanilla's `getValues()`: timezone + units always; the rest only when non-empty and valid. */
+/**
+ * Vanilla's `getValues()`: timezone + units, and every other form-owned field — set when
+ * non-empty and valid, else present as undefined, so the save CLEARS it instead of keeping
+ * the stored value (the store fills only keys the patch lacks).
+ */
 export function readPatch(f: FormSeed): ProfilePatch {
-  const patch: ProfilePatch = { timezone: f.timezone, units: f.units }
+  const patch: ProfilePatch = { timezone: f.timezone, units: f.units, birthday: undefined, weightKg: undefined, heightCm: undefined, gender: undefined, location: undefined }
   if (f.birthday) patch.birthday = f.birthday
   const num = (s: string) => { const n = Number(s); return s.trim() !== '' && Number.isFinite(n) && n > 0 ? n : undefined }
   const w = num(f.weight)

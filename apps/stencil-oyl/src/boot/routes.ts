@@ -8,6 +8,8 @@ import type { App } from './types.js'
 
 /** The route → screen factories for the shell. Screens receive state as properties. */
 export function buildRoutes(app: App, doc: Document): Routes {
+  /** Display/entry units: a units change reloads (the boot seam), so a read per screen build suffices. */
+  const units = () => app.profileStore.profile.get()?.units ?? 'metric'
   const authPage = (tag: 'oyl-login' | 'oyl-register') => () => {
     const el = doc.createElement(tag)
     el.auth = app.authState
@@ -31,6 +33,7 @@ export function buildRoutes(app: App, doc: Document): Routes {
     journal: () => {
       const el = doc.createElement('oyl-journal')
       el.store = app.dataState.journal
+      el.units = units()
       el.tz = app.tz
       return el
     },
@@ -79,7 +82,14 @@ export function buildRoutes(app: App, doc: Document): Routes {
         const tzChanged = 'timezone' in patch && patch.timezone !== app.tz
         const unitsChanged = 'units' in patch && patch.units !== app.profileStore.profile.get()?.units
         void app.profileStore.save(patch)
-          .then(() => { if (tzChanged || unitsChanged) app.win.location.assign('/profile'); else app.noticeState.show('Profile saved.') })
+          // A tz/units change reloads (the boot-time seam) — after the save has reached the
+          // server, or the reload would read the old profile back.
+          .then(async () => {
+            if (!(tzChanged || unitsChanged)) { app.noticeState.show('Profile saved.'); return }
+            // Reloading before the write lands would boot on the old profile — say so instead.
+            if (await app.flushAndRefresh()) app.win.location.assign('/profile')
+            else app.noticeState.show('Profile saved — the new setting applies once it syncs. Reload then.')
+          })
           .catch(() => app.noticeState.show('Could not save profile.'))
       })
       el.addEventListener('logout', () => app.authState.logout())
@@ -88,7 +98,10 @@ export function buildRoutes(app: App, doc: Document): Routes {
     training: () => {
       const el = doc.createElement('oyl-training')
       el.store = app.dataState.journal
+      el.units = units()
       el.activities = app.dataState.activities
+      el.planner = app.dataState.planner
+      el.routines = app.dataState.workoutRoutines
       el.tz = app.tz
       return el
     },
@@ -102,8 +115,11 @@ export function buildRoutes(app: App, doc: Document): Routes {
     nutrition: () => {
       const el = doc.createElement('oyl-nutrition')
       el.store = app.dataState.journal
+      el.units = units()
       el.consumables = app.dataState.consumables
       el.consumableProducts = app.dataState.consumableProducts
+      el.planner = app.dataState.planner
+      el.templates = app.dataState.mealTemplates
       el.tz = app.tz
       return el
     },

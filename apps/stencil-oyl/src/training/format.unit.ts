@@ -17,6 +17,7 @@ describe('training format', () => {
     const s = new ActivitySession({ occurredAt: at, activity: run, note: 'easy pace', quantities: [Quantity.of(5.25, 'km'), Quantity.of(32, 'minutes')] })
     expect(sessionValue(s)).toBe('32 min · 5.25 km')
     expect(sessionLines(s)).toEqual(['easy pace', expect.stringMatching(/7:05|07:05/)])
+    expect(sessionValue(s, 'imperial')).toBe('32 min · 3.26 mi')
   })
 
   it('a bare session has an empty value and only the time line', () => {

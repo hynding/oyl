@@ -2,7 +2,7 @@
 // every module, which is why the kind→fromJSON revivers will live here.
 
 export { DomainError, type DomainErrorCode } from './core/domain-error.js'
-export { assertSlug, isSlug, toSlug } from './core/slug.js'
+export { assertSlug, isSlug, toSlug, NAME_MAX } from './core/slug.js'
 export { Id } from './core/id.js'
 export { KNOWN_NAMESPACES, MEASUREMENT_NAMESPACES, MetricKey } from './core/metric-key.js'
 export { DayKey, assertTimezone } from './core/day-key.js'
@@ -25,7 +25,7 @@ export { HttpRepositoryError, type FetchFn, type FetchResponse } from './core/ht
 export { createApiClient, type ApiClient, type BootstrapPayload } from './core/api-client.js'
 export { createReadCache, type ReadCache } from './core/read-cache.js'
 export { createServerPersonalRepository } from './core/server-personal-repository.js'
-export { createCatalogClient, type CatalogClient } from './core/catalog-client.js'
+export { createCatalogClient, withQueuedWrites, type CatalogClient } from './core/catalog-client.js'
 export { strapiRowToShape } from './core/strapi-row.js'
 export { User, type Units } from './user/user.js'
 export { fixtureId } from './fixtures/fixture-id.js'
@@ -77,6 +77,11 @@ export {
   nutrientsToJSON,
 } from './nutrition/nutrients.js'
 export { Consumption } from './nutrition/consumption.js'
+export { type MealItem, type MealType, MEAL_TYPES, parseMealItem, mealItemToJSON, assertMealType, stepServings } from './nutrition/meal-item.js'
+export { MealTemplate } from './nutrition/meal-template.js'
+export { mealNutrients } from './nutrition/meal-totals.js'
+export { mealConsumptions } from './nutrition/eat-meal.js'
+export { starterConsumables, starterMealTemplates } from './nutrition/starter-meals.js'
 export { sumNutrients } from './nutrition/totals.js'
 export { Account } from './finance/account.js'
 export { Transaction, type TransactionDirection } from './finance/transaction.js'
@@ -90,6 +95,11 @@ export { Budget } from './goal/budget.js'
 export { Task } from './plan/task.js'
 export { Appointment } from './plan/appointment.js'
 export { PlannedMeal } from './plan/planned-meal.js'
+export { PlannedWorkout } from './plan/planned-workout.js'
+export { WorkoutRoutine, ROUTINE_CATEGORIES, type RoutineCategory } from './fitness/workout-routine.js'
+export { starterRoutines } from './fitness/starter-routines.js'
+export { workoutSession, WORKOUT_ACTIVITY } from './fitness/workout-session.js'
+export { type Exercise, type ExerciseField, type TargetKind, parseExercise, exerciseToJSON, adjustExercise, progressExercise, estimateMinutes } from './fitness/exercise.js'
 export { Project } from './plan/project.js'
 export { DayPlan, type DayPlanSlot } from './plan/day-plan.js'
 export { Planner, type ScheduledSlot } from './plan/planner.js'
@@ -170,11 +180,13 @@ import type { Plan } from './core/plan.js'
 import { Task } from './plan/task.js'
 import { Appointment } from './plan/appointment.js'
 import { PlannedMeal } from './plan/planned-meal.js'
+import { PlannedWorkout } from './plan/planned-workout.js'
 
 const PLAN_REVIVERS: Readonly<Record<string, (shape: unknown) => Plan>> = {
   task: Task.fromJSON,
   appointment: Appointment.fromJSON,
   'planned-meal': PlannedMeal.fromJSON,
+  'planned-workout': PlannedWorkout.fromJSON,
 }
 
 /** Revive a heterogeneous plan shape by its kind discriminant. */

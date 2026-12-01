@@ -1,5 +1,5 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
-import type { Consumption, Id } from '@oyl/all-of-oyl'
+import type { Consumption, Id, Units } from '@oyl/all-of-oyl'
 import { consumptionMeta } from '../../nutrition/format.js'
 
 /**
@@ -13,6 +13,8 @@ export class OylMealRow {
 
   @Prop() consumption!: Consumption
   @Prop() label!: string
+  /** Display units for water in the meta line. */
+  @Prop() units: Units = 'metric'
 
   /** The user confirmed deletion of this meal. */
   @Event() remove!: EventEmitter<Id>
@@ -29,7 +31,7 @@ export class OylMealRow {
       <div class="row">
         <div class="body">
           <div class="title">{this.label}</div>
-          <div class="meta">{consumptionMeta(c)}</div>
+          <div class="meta">{consumptionMeta(c, this.units)}</div>
         </div>
         <div class="actions">
           {this.confirming ? (
