@@ -139,6 +139,20 @@ describe('createApp boot order', () => {
     expect(log.some((u) => u.startsWith('/profiles/x'))).toBe(false)
   })
 
+  it('drains the outbox under the cross-tab Web Lock, so two open tabs never send the same write twice', async () => {
+    const log: string[] = []
+    const storage = remoteSignedIn()
+    storage.setItem(OUTBOX_OWNER_KEY, '1')
+    storage.setItem(OUTBOX_KEY, JSON.stringify([{ id: 'q1', entity: 'plans', op: 'save', payload: { id: 'rec-1' }, baseUpdatedAt: null, enqueuedAt: '2026-12-01T00:00:00.000Z' }]))
+    const locked: string[] = []
+    const { win } = fakeWindow('/planner', { storage, fetch: apiFetch(log) })
+    ;(win.navigator as { locks?: unknown }).locks = { request: (name: string, fn: () => Promise<void>) => { locked.push(name); return fn() } }
+    await createApp(win)
+    await expect.poll(() => JSON.parse(storage.getItem(OUTBOX_KEY) ?? '[]')).toEqual([])
+    expect(locked).toContain('oyl-flush')
+    expect(log.filter((u) => u.startsWith('/plans/rec-1'))).toHaveLength(1)
+  })
+
   it('a /bootstrap without a profiles key (older backend) keeps the snapshot and reads /profiles instead', async () => {
     const log: string[] = []
     const user = { id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }

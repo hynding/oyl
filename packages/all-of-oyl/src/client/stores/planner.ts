@@ -19,7 +19,9 @@ export function createPlannerStore(plansRepo: PlansRepo) {
   /** Bootstrap-payload lists skip the repo read. */
   async function hydrate(preloaded?: readonly Plan[]) {
     const fresh = new Planner()
-    for (const p of preloaded ?? (await plansRepo.list())) fresh.add(p)
+    // Server rows can repeat a recordId (a double-insert race); first row wins. Planner.add
+    // throws on a duplicate id, and one bad row must not fail the whole boot refresh.
+    for (const p of preloaded ?? (await plansRepo.list())) if (!fresh.get(p.id)) fresh.add(p)
     planner = fresh
     revision.set((n += 1))
   }

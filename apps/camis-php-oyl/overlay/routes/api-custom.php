@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Hand-written OYL routes. camis mirrors this file from overlay/ on every build; it is
 // required inside the generated StrapiErrors group, so errors here carry the Strapi envelope.
 
+use App\Http\Middleware\OylSerializeUpserts;
 use App\Http\Middleware\StrapiJwtGuard;
 use App\Http\Serializers\AccountSerializer;
 use App\Http\Serializers\ActivitySerializer;
@@ -42,6 +43,12 @@ use App\Support\StrapiComponents;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Concurrent PUTs for one new record (two tabs draining one outbox) must not both insert:
+// the generated upsert is check-then-insert with no unique index behind it. Route
+// middleware groups resolve at dispatch, so pushing from here (inside route loading) applies
+// to every api route, generated ones included — bootstrap/app.php is generated, not overlay.
+Route::getFacadeRoot()->pushMiddlewareToGroup('api', OylSerializeUpserts::class);
 
 /**
  * One boot read: every backed collection in scope for the signed-in user, keyed by the

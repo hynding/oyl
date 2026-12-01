@@ -25,6 +25,17 @@ const DUE = DayKey.of('2026-06-16')
 const task = (title = 'Water the plants', opts = {}) => new Task({ title, due: DUE, ...opts })
 
 describe('createPlannerStore', () => {
+  it('hydrate keeps one plan per id when the server returns a duplicate row (never throws)', async () => {
+    // Two rows sharing a recordId (a double-insert race) once threw DUPLICATE_ID out of
+    // hydrate, failing the whole boot refresh — every screen came up empty.
+    const { repo } = setup()
+    const store = createPlannerStore(repo)
+    const t = task()
+    const copy = COLLECTIONS.plans.fromJSON(JSON.parse(JSON.stringify(t.toJSON()))) as Plan
+    await store.hydrate([t, copy])
+    expect(store.agendaFor(DUE)).toHaveLength(1)
+  })
+
   it('add persists, appears in agendaFor, bumps revision', async () => {
     const { repo } = setup()
     const store = createPlannerStore(repo)

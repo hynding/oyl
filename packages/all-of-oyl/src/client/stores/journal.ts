@@ -127,6 +127,9 @@ export function createJournalStore(reposByKind: ReposByKind, tz: string) {
       const freshKindById = new Map<string, string>()
       for (const entries of results) {
         for (const e of entries) {
+          // Server rows can repeat a recordId (a double-insert race); first row wins —
+          // Journal.add throws on a duplicate id, and one bad row must not fail the boot.
+          if (freshKindById.has(e.id)) continue
           fresh.add(e)
           freshKindById.set(e.id, e.kind)
         }

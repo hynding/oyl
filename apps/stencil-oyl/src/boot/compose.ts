@@ -2,7 +2,7 @@ import { createApiClient, DayKey, entitiesByKind } from '@oyl/all-of-oyl'
 import {
   signal, effect,
   createRouteState, createDataState, createAuthState, createAccessState, googleErrorMessage, createGoogleStore,
-  createNoticeState, createBrowserConnectivity, makeRepositories, createProfileStore, resolveTimezone,
+  createNoticeState, createBrowserConnectivity, createBrowserLock, makeRepositories, createProfileStore, resolveTimezone,
   shouldRedirectToLogin, tzNeedsReload, seedAccount,
   isOylKey, SETTINGS_KEY, AUTH_KEY, TZ_RELOADED_KEY, OUTBOX_KEY, PATH_BY_COLLECTION, claimOutbox,
   getApiBaseUrl, getStorageMode, setApiBaseUrl, setStorageMode, defaultApiBaseUrl,
@@ -56,7 +56,9 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   const api = createApiClient({ baseUrl: apiBase, fetch, getToken: authState.getToken, onAuthError: () => authState.logout() })
   const connectivity = createBrowserConnectivity(win)
   const ports = browserDataPorts(deps.globals ?? (win as unknown as GlobalLike))
-  const { repos, outbox, flush } = makeRepositories(storage, { api, connectivity, newId: ports.newId })
+  // Every tab shares the outbox; the Web Lock makes one tab at a time drain it (see createFlusher).
+  const lock = createBrowserLock(win)
+  const { repos, outbox, flush } = makeRepositories(storage, { api, connectivity, newId: ports.newId, lock })
   // The outbox is per browser: writes another account queued must never flush into this one.
   const profileStore = createProfileStore(repos, storage)
   // A different account taking over also drops the last one's profile snapshot (before restore()).

@@ -14,6 +14,7 @@ import type { ApiClient, BootstrapPayload, CollectionName, CatalogClient, Connec
 import type { StorageLike } from '../ports.js'
 import { OUTBOX_KEY, READ_CACHE_KEY } from './keys.js'
 import { now } from './clock.js'
+import type { Lock } from './lock.js'
 
 export type { CollectionName }
 export type Repositories = Record<CollectionName, Repository<any>>
@@ -101,7 +102,7 @@ export function fallbackId(): string {
  */
 export function makeRepositories(
   storage: StorageLike,
-  opts: { api?: ApiClient, connectivity?: Connectivity, newId?: () => string } = {},
+  opts: { api?: ApiClient, connectivity?: Connectivity, newId?: () => string, lock?: Lock } = {},
 ): {
   repos: Repositories
   catalogs: Catalogs
@@ -161,7 +162,7 @@ export function makeRepositories(
     repos[name] = emptyRepo()
   }
 
-  flush = createFlusher(outbox, api, connectivity)
+  flush = createFlusher(outbox, api, connectivity, opts.lock)
   return { repos, catalogs, outbox, flush }
 }
 
@@ -171,7 +172,7 @@ export function makeRepositories(
  * stops at the first failure so order is preserved and the failed op is retried on the
  * next flush (online event or subsequent enqueue). Offline → no-op.
  */
-export function createFlusher(outbox: WriteOutbox, api: ApiClient, connectivity: Connectivity): () => Promise<void> {
+export function createFlusher(outbox: WriteOutbox, api: ApiClient, connectivity: Connectivity, lock?: Lock): () => Promise<void> {
   let draining = false
   let requestedMidDrain = false
   return async function flush() {
@@ -184,36 +185,50 @@ export function createFlusher(outbox: WriteOutbox, api: ApiClient, connectivity:
     if (!connectivity.isOnline()) return
     draining = true
     try {
-      let cleanPass = true
-      do {
-        requestedMidDrain = false
-        cleanPass = true
-        for (const m of outbox.peekAll()) {
-          try {
-            if (m.op === 'delete') {
-              const id = String((m.payload as { id?: unknown })?.id ?? '')
-              await api.remove(m.entity, id)
-            } else {
-              // Saves PUT to /<path>/<domainId> — the backend upserts by recordId (the
-              // domain id), so a create-then-edit round-trip reconciles to one row.
-              const id = String((m.payload as { id?: unknown })?.id ?? '')
-              await api.update(m.entity, id, m.payload)
-            }
-            outbox.ack(m.id)
-          } catch {
-            // Stop the drain — preserve order; retry this op on the next flush.
-            cleanPass = false
-            break
-          }
-        }
-        // Re-pass only after a fully clean pass (a failed pass must wait for its retry
-        // trigger — looping immediately would hammer a failing backend).
-      } while (cleanPass && requestedMidDrain)
+      // Every tab shares the localStorage outbox, and an outbox write in one tab triggers a
+      // flush in the others (the `storage` event). Unserialized, two tabs drain the same
+      // snapshot at once and every write reaches the server twice — and the server's
+      // upsert-by-recordId is check-then-insert, so both land as rows. The cross-tab lock
+      // queues the drains; each pass re-reads the outbox, so a tab that waited finds the
+      // ops the other tab already acked gone.
+      if (lock) await lock.runExclusive(FLUSH_LOCK, drain)
+      else await drain()
     } finally {
       draining = false
     }
   }
+
+  async function drain() {
+    let cleanPass = true
+    do {
+      requestedMidDrain = false
+      cleanPass = true
+      for (const m of outbox.peekAll()) {
+        try {
+          if (m.op === 'delete') {
+            const id = String((m.payload as { id?: unknown })?.id ?? '')
+            await api.remove(m.entity, id)
+          } else {
+            // Saves PUT to /<path>/<domainId> — the backend upserts by recordId (the
+            // domain id), so a create-then-edit round-trip reconciles to one row.
+            const id = String((m.payload as { id?: unknown })?.id ?? '')
+            await api.update(m.entity, id, m.payload)
+          }
+          outbox.ack(m.id)
+        } catch {
+          // Stop the drain — preserve order; retry this op on the next flush.
+          cleanPass = false
+          break
+        }
+      }
+      // Re-pass only after a fully clean pass (a failed pass must wait for its retry
+      // trigger — looping immediately would hammer a failing backend).
+    } while (cleanPass && requestedMidDrain)
+  }
 }
+
+/** The Web Locks name every tab's flusher serializes on (one per origin). */
+export const FLUSH_LOCK = 'oyl-flush'
 
 /**
  * A `Repository`-shaped read facade over a CatalogClient. Reads delegate to the client;
