@@ -146,6 +146,16 @@ describe('createJournalStore', () => {
     expect(await activitySessionRepo.list()).toHaveLength(0)
   })
 
+  it('hydrate keeps one entry per id when the bootstrap payload repeats a row (never throws)', async () => {
+    // A double-insert race on the server once surfaced as two rows with one recordId;
+    // Journal.add throws DUPLICATE_ID, which failed the whole boot refresh.
+    const { reposByKind } = makeReposByKind()
+    const store = createJournalStore(reposByKind, TZ)
+    const n = aNote('once')
+    await store.hydrate({ 'note': [n, Note.fromJSON(JSON.parse(JSON.stringify(n.toJSON())))] })
+    expect(store.entriesOn(dayOf())).toHaveLength(1)
+  })
+
   it('hydrate merges records from multiple kind-repos', async () => {
     const { reposByKind, noteRepo, consumptionRepo } = makeReposByKind()
     await noteRepo.save(aNote('breakfast note'))

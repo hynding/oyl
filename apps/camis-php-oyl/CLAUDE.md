@@ -2,7 +2,7 @@
 
 Laravel 12 app serving the same Strapi-shaped API as strapi-oyl **on the same database** (camis `storageLayout: "strapi"`; Strapi owns schema + roles; JWTs are shared), for shared hosting. Details: `README.md`.
 
-- Committed: `camis.config.json`, `camis.json` (imported from `../strapi-oyl`), `roles.json` (derived from `KINDS`), `overlay/` — the OYL rules strapi-oyl also hand-codes: `/bootstrap`, `/google/config`, `/access` (`app/Support/OylAdmins.php` + `config/oyl.php`), UPC, money.minor as a number.
+- Committed: `camis.config.json`, `camis.json` (imported from `../strapi-oyl`), `roles.json` (derived from `KINDS`), `overlay/` — the OYL rules strapi-oyl also hand-codes: `/bootstrap`, `/google/config`, `/access` (`app/Support/OylAdmins.php` + `config/oyl.php`), UPC, money.minor as a number, `OylSerializeUpserts` (per-record MySQL `GET_LOCK` around `PUT /api/{collection}/{key}` — the generated upsert is check-then-insert; pushed onto the `api` group from `api-custom.php`).
 - `laravel/` is generated + git-ignored — never edit it. Links `@camis/cli` from sibling checkout `../../../camis`; CI pins `hynding/camis` via `CAMIS_REF` in `.github/workflows/deploy.yml`.
 - `pnpm php-app run import` regenerates `camis.json` + `roles.json` (commit both; tests fail on drift). New models also go in `overlay/routes/api-custom.php`'s `$collections`/`$serializers` maps.
 - `pnpm php-app build` (scaffold + camis build), `pnpm php-app dev` (port 1340 — never alongside `strapi-app develop`).
