@@ -184,6 +184,18 @@ describe('refresh via one bootstrap payload (request consolidation)', () => {
     expect(ds.counts.get()['plans']).toBe(0) // absent from the payload → empty, not undefined
   })
 
+  it('hands the decoded lists to onBootstrap (the profile rides the same request)', async () => {
+    const storage = fakeStorage()
+    const profileRow = { id: 3, recordId: '44444444-4444-4444-8444-444444444444', displayName: 'Steve', timezone: 'America/Los_Angeles', defaultCurrency: 'USD', units: 'imperial' }
+    const api = apiWith(async () => ({ profiles: [profileRow] }))
+    const { repos, outbox } = makeRepositories(storage, { api, connectivity: manualConnectivity(false) })
+    let seen: any
+    const ds = createDataState(storage, themeStub(), { repos, outbox, bootstrap: () => api.bootstrap(), onBootstrap: (lists) => { seen = lists } })
+    await ds.refresh()
+    expect(seen.users).toHaveLength(1)
+    expect(seen.users[0].units).toBe('imperial')
+  })
+
   it('falls back to per-collection reads when bootstrap() returns undefined (older backend)', async () => {
     const storage = fakeStorage()
     let finds = 0

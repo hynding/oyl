@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
-import { kindOf } from '@oyl/all-of-oyl'
+import { kindOf, MEAL_TYPES } from '@oyl/all-of-oyl'
 
 const SRC_DIR = path.resolve(__dirname, '..', 'src')
 
@@ -738,12 +738,64 @@ describe('parity: plan schema ↔ manifest (personal kind)', () => {
   it('plan schema stores every plan kind the client revives', () => {
     const f = attrs['kind'] as Record<string, unknown>
     expect(f['type']).toBe('enumeration')
-    expect(f['enum']).toEqual(expect.arrayContaining(['task', 'appointment', 'planned-meal']))
+    expect(f['enum']).toEqual(expect.arrayContaining(['task', 'appointment', 'planned-meal', 'planned-workout']))
   })
 
   it('plan schema has owner manyToOne relation (personal shape)', () => {
     const owner = attrs['owner'] as Record<string, unknown>
     expect(owner['relation']).toBe('manyToOne')
     expect(owner['target']).toBe('plugin::users-permissions.user')
+  })
+})
+
+describe('parity: profile schema ↔ manifest (personal kind)', () => {
+  it('kindOf("users") is personal', () => {
+    expect(kindOf('users')).toBe('personal')
+  })
+
+  const attrs = attributes(loadSchema('profile'))
+
+  it('profile schema has recordId (required + unique string) and an owner', () => {
+    const f = attrs['recordId'] as Record<string, unknown>
+    expect([f['type'], f['required'], f['unique']]).toEqual(['string', true, true])
+    expect((attrs['owner'] as Record<string, unknown>)['relation']).toBe('manyToOne')
+  })
+
+  it('profile units enum matches the User codec', () => {
+    expect((attrs['units'] as Record<string, unknown>)['enum']).toEqual(['metric', 'imperial'])
+  })
+})
+
+describe('parity: workout-routine schema ↔ manifest (catalog kind)', () => {
+  it('kindOf("workoutRoutines") is catalog', () => {
+    expect(kindOf('workoutRoutines')).toBe('catalog')
+  })
+
+  const attrs = attributes(loadSchema('workout-routine'))
+
+  it('has recordId, the routine fields, a creator and a private-by-default visibility', () => {
+    const f = attrs['recordId'] as Record<string, unknown>
+    expect([f['type'], f['required'], f['unique']]).toEqual(['string', true, true])
+    expect((attrs['exercises'] as Record<string, unknown>)['type']).toBe('json')
+    expect((attrs['category'] as Record<string, unknown>)['enum']).toEqual(['strength', 'cardio', 'mobility', 'hiit', 'other'])
+    expect((attrs['creator'] as Record<string, unknown>)['target']).toBe('plugin::users-permissions.user')
+    expect((attrs['visibility'] as Record<string, unknown>)['default']).toBe('private')
+  })
+})
+
+describe('parity: meal-template schema ↔ manifest (catalog kind)', () => {
+  it('kindOf("mealTemplates") is catalog', () => {
+    expect(kindOf('mealTemplates')).toBe('catalog')
+  })
+
+  const attrs = attributes(loadSchema('meal-template'))
+
+  it('has recordId, the template fields, a creator and a private-by-default visibility', () => {
+    const f = attrs['recordId'] as Record<string, unknown>
+    expect([f['type'], f['required'], f['unique']]).toEqual(['string', true, true])
+    expect((attrs['items'] as Record<string, unknown>)['type']).toBe('json')
+    expect((attrs['mealType'] as Record<string, unknown>)['enum']).toEqual([...MEAL_TYPES])
+    expect((attrs['creator'] as Record<string, unknown>)['target']).toBe('plugin::users-permissions.user')
+    expect((attrs['visibility'] as Record<string, unknown>)['default']).toBe('private')
   })
 })

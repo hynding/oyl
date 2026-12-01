@@ -23,9 +23,13 @@ export function cacheKey(collection: string): string {
 }
 /** Durable write-outbox key (online-first mutation queue). */
 export const OUTBOX_KEY = 'oyl/write-outbox'
+/** The account (auth user id) whose writes the outbox holds — see claimOutbox. */
+export const OUTBOX_OWNER_KEY = 'oyl/write-outbox-owner'
 /** Single-key bounded read-cache prefix (online-first). */
 export const READ_CACHE_KEY = 'oyl/read-cache'
 export const PROFILE_ID_KEY = 'oyl/profile-id'
+/** Snapshot of the last loaded/saved profile (User toJSON), so boot can resolve tz/units without a request. */
+export const PROFILE_KEY = 'oyl/profile'
 export const TZ_RELOADED_KEY = 'oyl/tz-reloaded'
 /** Last-known admin flag for the signed-in user (see session/access.ts). */
 export const ACCESS_KEY = 'oyl/access'

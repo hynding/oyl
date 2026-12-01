@@ -87,6 +87,18 @@ describe('oyl-activity-form', () => {
     expect((s.journal.add.mock.calls[0]![0] as any).activityId).toBe(run.id)
   })
 
+  it('imperial: distance is typed in miles and stored in km', async () => {
+    const s = await stores()
+    const { root, waitForChanges } = await render(<oyl-activity-form store={s.journal} activities={s.activities} day={day} units="imperial" />)
+    expect((field(root, 'distance') as any).label).toBe('Distance (mi, optional)')
+    field(root, 'minutes').value = '30'
+    field(root, 'distance').value = '3.1'
+    submit(root)
+    await flush(); await waitForChanges()
+    const km = (s.journal.add.mock.calls[0]![0] as any).quantities.find((x: any) => x.unit === 'km')
+    expect(km.amount).toBeCloseTo(4.989, 3)
+  })
+
   it('an empty "when" errors before a new activity is created', async () => {
     const s = await stores([])
     const { root, waitForChanges } = await render(<oyl-activity-form store={s.journal} activities={s.activities} day={day} />)

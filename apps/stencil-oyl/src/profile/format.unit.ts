@@ -76,7 +76,9 @@ describe('readPatch', () => {
   it('gender: a preset, a self-described value, or nothing', () => {
     expect(readPatch(fields({ gender: 'male' }))).toMatchObject({ gender: 'male' })
     expect(readPatch(fields({ gender: '__other__', genderOther: ' agender ' }))).toMatchObject({ gender: 'agender' })
-    expect(readPatch(fields({ gender: '__other__', genderOther: '  ' }))).not.toHaveProperty('gender')
-    expect(readPatch(fields({ gender: '' }))).not.toHaveProperty('gender')
+    // Blank → present but undefined, so the save clears a stored gender.
+    expect(readPatch(fields({ gender: '__other__', genderOther: '  ' })).gender).toBeUndefined()
+    expect(readPatch(fields({ gender: '' })).gender).toBeUndefined()
+    expect(readPatch(fields({ gender: '' }))).toHaveProperty('gender')
   })
 })

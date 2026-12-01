@@ -3,7 +3,7 @@ import { core } from '../../../vitest-setup.js'
 
 const diagnostics = { schema: { status: 'fresh', version: 3 }, counts: { notes: 1, goals: 0 }, theme: { theme: 'classic', mode: 'system' }, build: 'abc', storage: null }
 const connection = (mode: 'remote' | 'local') => ({ mode, apiBaseUrl: 'http://x/api', defaultApiBaseUrl: 'http://d/api', onApply: vi.fn() })
-const actions = () => ({ onSeed: vi.fn(), onExport: vi.fn(), onImport: vi.fn(), onReset: vi.fn() })
+const actions = () => ({ onSeed: vi.fn(), onExport: vi.fn(), onImport: vi.fn(), onReset: vi.fn(), onPublishLibrary: vi.fn() })
 /** Click a ui-button the way a user does: on its inner control (a host-level synthetic click is not a user path). */
 const click = (el: Element) => (el.shadowRoot?.querySelector('button, a') ?? el).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
 
@@ -23,11 +23,13 @@ describe('oyl-status', () => {
     const { root } = await render(<oyl-status diagnostics={() => diagnostics} pending={signal(0)} connection={connection('remote')} actions={acts} />)
     const sr = root.shadowRoot!
     const btn = (act: string) => sr.querySelector(`ui-button[data-act="${act}"]`) as HTMLElement & { disabled: boolean }
-    for (const act of ['seed', 'export', 'import']) expect(btn(act).disabled, act).toBe(false)
+    for (const act of ['seed', 'export', 'import', 'publish-library']) expect(btn(act).disabled, act).toBe(false)
     expect(btn('reset').disabled).toBe(true)
     expect(root).toHaveTextContent('Reset applies to local data — available in Local mode.')
     click(btn('seed'))
     expect(acts.onSeed).toHaveBeenCalledTimes(1)
+    click(btn('publish-library'))
+    expect(acts.onPublishLibrary).toHaveBeenCalledTimes(1)
   })
 
   it('local mode enables reset and gates the account tools', async () => {

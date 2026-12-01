@@ -1,5 +1,5 @@
-import type { ActivitySession, Quantity } from '@oyl/all-of-oyl'
-import { formatClockTime } from '@oyl/all-of-oyl/format'
+import type { ActivitySession, Quantity, Units } from '@oyl/all-of-oyl'
+import { formatAmount, formatClockTime } from '@oyl/all-of-oyl/format'
 
 /** The units the activity form captures, in display order (unit slug, row suffix). */
 export const SESSION_UNITS: ReadonlyArray<readonly [string, string]> = [
@@ -20,9 +20,10 @@ export function sessionLabel(s: ActivitySession, namesById: ReadonlyMap<string, 
 
 const trim = (n: number) => String(Math.round(n * 100) / 100)
 
-/** "32 min · 5.25 km": the known units in SESSION_UNITS order, then any others as "n unit". */
-export function sessionValue(s: ActivitySession): string {
-  const known = SESSION_UNITS.flatMap(([unit, suffix]) => s.quantities.filter((q) => q.unit === unit).map((q) => `${trim(q.amount)} ${suffix}`))
+/** "32 min · 5.25 km" (or "3.26 mi" when imperial): known units in SESSION_UNITS order, then others as "n unit". */
+export function sessionValue(s: ActivitySession, units?: Units): string {
+  const show = (q: Quantity, suffix: string) => (q.unit === 'km' ? formatAmount(q.amount, 'distance', units) : `${trim(q.amount)} ${suffix}`)
+  const known = SESSION_UNITS.flatMap(([unit, suffix]) => s.quantities.filter((q) => q.unit === unit).map((q) => show(q, suffix)))
   const others = s.quantities.filter((q: Quantity) => !SESSION_UNITS.some(([u]) => u === q.unit)).map((q) => `${trim(q.amount)} ${q.unit}`)
   return [...known, ...others].join(' · ')
 }

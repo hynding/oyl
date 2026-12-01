@@ -1,6 +1,7 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
-import { Activity, ActivitySession, Quantity, toSlug, type DayKey, type Entry } from '@oyl/all-of-oyl'
+import { Activity, ActivitySession, Quantity, toSlug, type DayKey, type Entry, type Units } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
+import { fromEntry, unitLabel } from '@oyl/all-of-oyl/format'
 
 export interface SessionWriter {
   add(entry: Entry): Promise<unknown>
@@ -26,6 +27,8 @@ export class OylActivityForm {
   @Prop() activities!: ActivitiesStore
   /** The day new sessions default to (the screen's shown day). */
   @Prop() day!: DayKey
+  /** Display/entry units (distance typed in mi when imperial; stored in km). */
+  @Prop() units: Units = 'metric'
 
   /** A session was logged through the store. */
   @Event() logged!: EventEmitter<void>
@@ -104,7 +107,8 @@ export class OylActivityForm {
       // Validate everything the session needs BEFORE a new activity is created, so a bad
       // field never leaves an orphan catalog entry behind.
       const minutes = this.amount('minutes', 'Minutes')
-      const km = this.amount('distance', 'Distance')
+      const typedDistance = this.amount('distance', 'Distance')
+      const km = typedDistance !== undefined ? fromEntry(typedDistance, 'distance', this.units) : undefined
       const occurredAt = new Date(this.value('when'))
       if (Number.isNaN(occurredAt.getTime())) throw new Error('Pick when it happened')
       let activity: Activity | undefined
@@ -159,7 +163,7 @@ export class OylActivityForm {
           </div>
           <div class="row3">
             <ui-field name="minutes" label="Minutes" type="number" />
-            <ui-field name="distance" label="Distance (km, optional)" type="number" />
+            <ui-field name="distance" label={`Distance (${unitLabel('distance', this.units)}, optional)`} type="number" />
             <ui-field name="when" label="When" type="datetime-local" value={this.when} />
           </div>
           <ui-field name="note" label="Note (optional)" />
