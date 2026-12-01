@@ -26,7 +26,8 @@ const READ_CACHE_TTL_MS = 5 * 60_000
  * Keys mirror COLLECTIONS exactly (exhaustive Record<CollectionName, string>).
  */
 export const PATH_BY_COLLECTION: Record<CollectionName, string> = {
-  users: 'users',
+  // The profile lives at /profiles: Strapi's own /users belongs to users-permissions.
+  users: 'profiles',
   lifeAreas: 'life-areas',
   activities: 'activities',
   consumables: 'consumables',
@@ -70,7 +71,7 @@ export const ROW_KIND_BY_COLLECTION: Partial<Record<CollectionName, string>> = {
  * Collections that have a live Strapi backend in this phase.
  * Others get `emptyRepo()` so their stores boot without hitting nonexistent endpoints.
  */
-const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'transactions', 'budgets', 'measurements', 'activitySessions', 'goals', 'plans'])
+const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'transactions', 'budgets', 'measurements', 'activitySessions', 'goals', 'plans', 'users'])
 
 /**
  * Catalog collections with a live Strapi backend. `lifeAreas` has no content-type yet,

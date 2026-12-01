@@ -8,7 +8,7 @@ import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AccountsWriter } from "./components/oyl-account-form/oyl-account-form";
 import { AuthSession, ProfilePatch, Signal } from "@oyl/all-of-oyl/client";
 import { ActivitiesStore, SessionWriter } from "./components/oyl-activity-form/oyl-activity-form";
-import { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, User } from "@oyl/all-of-oyl";
+import { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, Units, User } from "@oyl/all-of-oyl";
 import { App, BootWindow, ConnectionSettings } from "./boot/types.js";
 import { AuthApi } from "./components/oyl-auth-form/oyl-auth-form";
 import { BudgetsWriter } from "./components/oyl-budget-form/oyl-budget-form";
@@ -25,7 +25,7 @@ import { JournalWriter } from "./components/oyl-log-form/oyl-log-form";
 import { AuthApi as AuthApi1 } from "./components/oyl-auth-form/oyl-auth-form.js";
 import { ConsumableProductsReader, ConsumablesReader, MealWriter } from "./components/oyl-meal-form/oyl-meal-form";
 import { ConsumablesStore, NutritionReader } from "./components/oyl-nutrition/oyl-nutrition";
-import { ConsumableProductsReader as ConsumableProductsReader1 } from "./components/oyl-meal-form/oyl-meal-form.js";
+import { ConsumableProductsReader as ConsumableProductsReader1, MealWriter as MealWriter1 } from "./components/oyl-meal-form/oyl-meal-form.js";
 import { PlannerWriter } from "./components/oyl-plan-composer/oyl-plan-composer";
 import { PlannerReader } from "./components/oyl-planner/oyl-planner";
 import { PossessionsWriter } from "./components/oyl-possession-form/oyl-possession-form";
@@ -44,7 +44,7 @@ import { VaultStore } from "./components/oyl-vault/oyl-vault";
 export { AccountsWriter } from "./components/oyl-account-form/oyl-account-form";
 export { AuthSession, ProfilePatch, Signal } from "@oyl/all-of-oyl/client";
 export { ActivitiesStore, SessionWriter } from "./components/oyl-activity-form/oyl-activity-form";
-export { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, User } from "@oyl/all-of-oyl";
+export { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, Units, User } from "@oyl/all-of-oyl";
 export { App, BootWindow, ConnectionSettings } from "./boot/types.js";
 export { AuthApi } from "./components/oyl-auth-form/oyl-auth-form";
 export { BudgetsWriter } from "./components/oyl-budget-form/oyl-budget-form";
@@ -61,7 +61,7 @@ export { JournalWriter } from "./components/oyl-log-form/oyl-log-form";
 export { AuthApi as AuthApi1 } from "./components/oyl-auth-form/oyl-auth-form.js";
 export { ConsumableProductsReader, ConsumablesReader, MealWriter } from "./components/oyl-meal-form/oyl-meal-form";
 export { ConsumablesStore, NutritionReader } from "./components/oyl-nutrition/oyl-nutrition";
-export { ConsumableProductsReader as ConsumableProductsReader1 } from "./components/oyl-meal-form/oyl-meal-form.js";
+export { ConsumableProductsReader as ConsumableProductsReader1, MealWriter as MealWriter1 } from "./components/oyl-meal-form/oyl-meal-form.js";
 export { PlannerWriter } from "./components/oyl-plan-composer/oyl-plan-composer";
 export { PlannerReader } from "./components/oyl-planner/oyl-planner";
 export { PossessionsWriter } from "./components/oyl-possession-form/oyl-possession-form";
@@ -102,6 +102,11 @@ export namespace Components {
          */
         "day": DayKey;
         "store": SessionWriter;
+        /**
+          * Display/entry units (distance typed in mi when imperial; stored in km).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The composition root element. Boots the app state (createApp) and renders the shell:
@@ -142,6 +147,11 @@ export namespace Components {
      */
     interface OylConsumableForm {
         "store": ConsumablesWriter;
+        /**
+          * Display/entry units (water typed in fl oz when imperial; stored in ml).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * Add a contact: name, optional birthday (a yearly occasion) and last-contacted day.
@@ -183,6 +193,11 @@ export namespace Components {
      */
     interface OylEntryRow {
         "entry": Entry;
+        /**
+          * Display units for convertible measurements (weight).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The month's finances: spent/income/net tiles per currency, the composer, the ledger with
@@ -286,6 +301,11 @@ export namespace Components {
           * @default 'UTC'
          */
         "tz": string;
+        /**
+          * Display/entry units from the profile.
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The journal composer: a note (text + tags) or a measurement (metric + value), with a
@@ -298,6 +318,11 @@ export namespace Components {
          */
         "day": DayKey;
         "store": JournalWriter;
+        /**
+          * Display/entry units; storage stays SI (a weight typed in lb is saved in kg).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     interface OylLogin {
         "auth": AuthApi1;
@@ -317,6 +342,11 @@ export namespace Components {
          */
         "day": DayKey;
         "store": MealWriter;
+        /**
+          * Display/entry units (water typed in fl oz when imperial; stored in ml).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * One logged meal: label + meta | inline Delete → Yes/No (native buttons, the shared
@@ -326,6 +356,11 @@ export namespace Components {
     interface OylMealRow {
         "consumption": Consumption;
         "label": string;
+        /**
+          * Display units for water in the meta line.
+          * @default 'metric'
+         */
+        "units": Units;
     }
     interface OylNav {
         /**
@@ -363,6 +398,11 @@ export namespace Components {
           * @default 'UTC'
          */
         "tz": string;
+        /**
+          * Display/entry units from the profile (water in fl oz when imperial).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The planner composer: a task (title, due, optional repeat) or an appointment (title,
@@ -571,6 +611,11 @@ export namespace Components {
           * @default 'UTC'
          */
         "tz": string;
+        /**
+          * Display/entry units from the profile (distance in mi when imperial).
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * The finance composer: an expense or income with amount (+ currency unless an account is
@@ -599,6 +644,22 @@ export namespace Components {
           * @default 'UTC'
          */
         "tz": string;
+    }
+    /**
+     * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
+     * amount. Each logs a "Water" Consumption carrying only `waterMl`, so it lands in the
+     * day's water tile and in Goals/Insights like any other nutrient.
+     */
+    interface OylWaterLog {
+        /**
+          * The day water is logged on (the screen's shown day, at the current clock time).
+         */
+        "day": DayKey;
+        "store": MealWriter1;
+        /**
+          * @default 'metric'
+         */
+        "units": Units;
     }
 }
 export interface OylAccountFormCustomEvent<T> extends CustomEvent<T> {
@@ -708,6 +769,10 @@ export interface OylSubscriptionFormCustomEvent<T> extends CustomEvent<T> {
 export interface OylTransactionFormCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylTransactionFormElement;
+}
+export interface OylWaterLogCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylWaterLogElement;
 }
 declare global {
     interface HTMLOylAccountFormElementEventMap {
@@ -1463,6 +1528,28 @@ declare global {
         prototype: HTMLOylVaultElement;
         new (): HTMLOylVaultElement;
     };
+    interface HTMLOylWaterLogElementEventMap {
+        "logged": void;
+    }
+    /**
+     * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
+     * amount. Each logs a "Water" Consumption carrying only `waterMl`, so it lands in the
+     * day's water tile and in Goals/Insights like any other nutrient.
+     */
+    interface HTMLOylWaterLogElement extends Components.OylWaterLog, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylWaterLogElementEventMap>(type: K, listener: (this: HTMLOylWaterLogElement, ev: OylWaterLogCustomEvent<HTMLOylWaterLogElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylWaterLogElementEventMap>(type: K, listener: (this: HTMLOylWaterLogElement, ev: OylWaterLogCustomEvent<HTMLOylWaterLogElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylWaterLogElement: {
+        prototype: HTMLOylWaterLogElement;
+        new (): HTMLOylWaterLogElement;
+    };
     interface HTMLElementTagNameMap {
         "oyl-account-form": HTMLOylAccountFormElement;
         "oyl-account-menu": HTMLOylAccountMenuElement;
@@ -1506,6 +1593,7 @@ declare global {
         "oyl-training": HTMLOylTrainingElement;
         "oyl-transaction-form": HTMLOylTransactionFormElement;
         "oyl-vault": HTMLOylVaultElement;
+        "oyl-water-log": HTMLOylWaterLogElement;
     }
 }
 declare namespace LocalJSX {
@@ -1547,6 +1635,11 @@ declare namespace LocalJSX {
          */
         "onLogged"?: (event: OylActivityFormCustomEvent<void>) => void;
         "store": SessionWriter;
+        /**
+          * Display/entry units (distance typed in mi when imperial; stored in km).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The composition root element. Boots the app state (createApp) and renders the shell:
@@ -1596,6 +1689,11 @@ declare namespace LocalJSX {
          */
         "onAdded"?: (event: OylConsumableFormCustomEvent<void>) => void;
         "store": ConsumablesWriter;
+        /**
+          * Display/entry units (water typed in fl oz when imperial; stored in ml).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * Add a contact: name, optional birthday (a yearly occasion) and last-contacted day.
@@ -1649,6 +1747,11 @@ declare namespace LocalJSX {
           * The user confirmed deletion of this entry.
          */
         "onRemove"?: (event: OylEntryRowCustomEvent<Id>) => void;
+        /**
+          * Display units for convertible measurements (weight).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The month's finances: spent/income/net tiles per currency, the composer, the ledger with
@@ -1768,6 +1871,11 @@ declare namespace LocalJSX {
           * @default 'UTC'
          */
         "tz"?: string;
+        /**
+          * Display/entry units from the profile.
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The journal composer: a note (text + tags) or a measurement (metric + value), with a
@@ -1784,6 +1892,11 @@ declare namespace LocalJSX {
          */
         "onLogged"?: (event: OylLogFormCustomEvent<void>) => void;
         "store": JournalWriter;
+        /**
+          * Display/entry units; storage stays SI (a weight typed in lb is saved in kg).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     interface OylLogin {
         "auth": AuthApi1;
@@ -1811,6 +1924,11 @@ declare namespace LocalJSX {
          */
         "onLogged"?: (event: OylMealFormCustomEvent<void>) => void;
         "store": MealWriter;
+        /**
+          * Display/entry units (water typed in fl oz when imperial; stored in ml).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * One logged meal: label + meta | inline Delete → Yes/No (native buttons, the shared
@@ -1824,6 +1942,11 @@ declare namespace LocalJSX {
           * The user confirmed deletion of this meal.
          */
         "onRemove"?: (event: OylMealRowCustomEvent<Id>) => void;
+        /**
+          * Display units for water in the meta line.
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     interface OylNav {
         /**
@@ -1865,6 +1988,11 @@ declare namespace LocalJSX {
           * @default 'UTC'
          */
         "tz"?: string;
+        /**
+          * Display/entry units from the profile (water in fl oz when imperial).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The planner composer: a task (title, due, optional repeat) or an appointment (title,
@@ -2112,6 +2240,11 @@ declare namespace LocalJSX {
           * @default 'UTC'
          */
         "tz"?: string;
+        /**
+          * Display/entry units from the profile (distance in mi when imperial).
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * The finance composer: an expense or income with amount (+ currency unless an account is
@@ -2145,12 +2278,41 @@ declare namespace LocalJSX {
          */
         "tz"?: string;
     }
+    /**
+     * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
+     * amount. Each logs a "Water" Consumption carrying only `waterMl`, so it lands in the
+     * day's water tile and in Goals/Insights like any other nutrient.
+     */
+    interface OylWaterLog {
+        /**
+          * The day water is logged on (the screen's shown day, at the current clock time).
+         */
+        "day": DayKey;
+        /**
+          * Water was logged through the store.
+         */
+        "onLogged"?: (event: OylWaterLogCustomEvent<void>) => void;
+        "store": MealWriter1;
+        /**
+          * @default 'metric'
+         */
+        "units"?: Units;
+    }
 
+    interface OylActivityFormAttributes {
+        "units": Units;
+    }
     interface OylAuthFormAttributes {
         "mode": 'login' | 'register';
     }
+    interface OylConsumableFormAttributes {
+        "units": Units;
+    }
     interface OylDayNavAttributes {
         "announcement": string;
+    }
+    interface OylEntryRowAttributes {
+        "units": Units;
     }
     interface OylFinanceAttributes {
         "tz": string;
@@ -2170,9 +2332,17 @@ declare namespace LocalJSX {
     }
     interface OylJournalAttributes {
         "tz": string;
+        "units": Units;
+    }
+    interface OylLogFormAttributes {
+        "units": Units;
+    }
+    interface OylMealFormAttributes {
+        "units": Units;
     }
     interface OylMealRowAttributes {
         "label": string;
+        "units": Units;
     }
     interface OylNavAttributes {
         "orientation": 'top' | 'bottom';
@@ -2182,6 +2352,7 @@ declare namespace LocalJSX {
     }
     interface OylNutritionAttributes {
         "tz": string;
+        "units": Units;
     }
     interface OylPlanComposerAttributes {
         "tz": string;
@@ -2207,23 +2378,27 @@ declare namespace LocalJSX {
     }
     interface OylTrainingAttributes {
         "tz": string;
+        "units": Units;
     }
     interface OylVaultAttributes {
         "tz": string;
+    }
+    interface OylWaterLogAttributes {
+        "units": Units;
     }
 
     interface IntrinsicElements {
         "oyl-account-form": OylAccountForm;
         "oyl-account-menu": OylAccountMenu;
-        "oyl-activity-form": OylActivityForm;
+        "oyl-activity-form": Omit<OylActivityForm, keyof OylActivityFormAttributes> & { [K in keyof OylActivityForm & keyof OylActivityFormAttributes]?: OylActivityForm[K] } & { [K in keyof OylActivityForm & keyof OylActivityFormAttributes as `attr:${K}`]?: OylActivityFormAttributes[K] } & { [K in keyof OylActivityForm & keyof OylActivityFormAttributes as `prop:${K}`]?: OylActivityForm[K] };
         "oyl-app": OylApp;
         "oyl-auth-form": Omit<OylAuthForm, keyof OylAuthFormAttributes> & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes]?: OylAuthForm[K] } & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes as `attr:${K}`]?: OylAuthFormAttributes[K] } & { [K in keyof OylAuthForm & keyof OylAuthFormAttributes as `prop:${K}`]?: OylAuthForm[K] };
         "oyl-budget-form": OylBudgetForm;
-        "oyl-consumable-form": OylConsumableForm;
+        "oyl-consumable-form": Omit<OylConsumableForm, keyof OylConsumableFormAttributes> & { [K in keyof OylConsumableForm & keyof OylConsumableFormAttributes]?: OylConsumableForm[K] } & { [K in keyof OylConsumableForm & keyof OylConsumableFormAttributes as `attr:${K}`]?: OylConsumableFormAttributes[K] } & { [K in keyof OylConsumableForm & keyof OylConsumableFormAttributes as `prop:${K}`]?: OylConsumableForm[K] };
         "oyl-contact-form": OylContactForm;
         "oyl-day-nav": Omit<OylDayNav, keyof OylDayNavAttributes> & { [K in keyof OylDayNav & keyof OylDayNavAttributes]?: OylDayNav[K] } & { [K in keyof OylDayNav & keyof OylDayNavAttributes as `attr:${K}`]?: OylDayNavAttributes[K] } & { [K in keyof OylDayNav & keyof OylDayNavAttributes as `prop:${K}`]?: OylDayNav[K] };
         "oyl-document-form": OylDocumentForm;
-        "oyl-entry-row": OylEntryRow;
+        "oyl-entry-row": Omit<OylEntryRow, keyof OylEntryRowAttributes> & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes]?: OylEntryRow[K] } & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes as `attr:${K}`]?: OylEntryRowAttributes[K] } & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes as `prop:${K}`]?: OylEntryRow[K] };
         "oyl-finance": Omit<OylFinance, keyof OylFinanceAttributes> & { [K in keyof OylFinance & keyof OylFinanceAttributes]?: OylFinance[K] } & { [K in keyof OylFinance & keyof OylFinanceAttributes as `attr:${K}`]?: OylFinanceAttributes[K] } & { [K in keyof OylFinance & keyof OylFinanceAttributes as `prop:${K}`]?: OylFinance[K] };
         "oyl-gift-idea-form": OylGiftIdeaForm;
         "oyl-goal-form": OylGoalForm;
@@ -2231,9 +2406,9 @@ declare namespace LocalJSX {
         "oyl-insights": Omit<OylInsights, keyof OylInsightsAttributes> & { [K in keyof OylInsights & keyof OylInsightsAttributes]?: OylInsights[K] } & { [K in keyof OylInsights & keyof OylInsightsAttributes as `attr:${K}`]?: OylInsightsAttributes[K] } & { [K in keyof OylInsights & keyof OylInsightsAttributes as `prop:${K}`]?: OylInsights[K] };
         "oyl-item-row": Omit<OylItemRow, keyof OylItemRowAttributes> & { [K in keyof OylItemRow & keyof OylItemRowAttributes]?: OylItemRow[K] } & { [K in keyof OylItemRow & keyof OylItemRowAttributes as `attr:${K}`]?: OylItemRowAttributes[K] } & { [K in keyof OylItemRow & keyof OylItemRowAttributes as `prop:${K}`]?: OylItemRow[K] } & OneOf<"itemId", OylItemRow["itemId"], OylItemRowAttributes["itemId"]> & OneOf<"label", OylItemRow["label"], OylItemRowAttributes["label"]>;
         "oyl-journal": Omit<OylJournal, keyof OylJournalAttributes> & { [K in keyof OylJournal & keyof OylJournalAttributes]?: OylJournal[K] } & { [K in keyof OylJournal & keyof OylJournalAttributes as `attr:${K}`]?: OylJournalAttributes[K] } & { [K in keyof OylJournal & keyof OylJournalAttributes as `prop:${K}`]?: OylJournal[K] };
-        "oyl-log-form": OylLogForm;
+        "oyl-log-form": Omit<OylLogForm, keyof OylLogFormAttributes> & { [K in keyof OylLogForm & keyof OylLogFormAttributes]?: OylLogForm[K] } & { [K in keyof OylLogForm & keyof OylLogFormAttributes as `attr:${K}`]?: OylLogFormAttributes[K] } & { [K in keyof OylLogForm & keyof OylLogFormAttributes as `prop:${K}`]?: OylLogForm[K] };
         "oyl-login": OylLogin;
-        "oyl-meal-form": OylMealForm;
+        "oyl-meal-form": Omit<OylMealForm, keyof OylMealFormAttributes> & { [K in keyof OylMealForm & keyof OylMealFormAttributes]?: OylMealForm[K] } & { [K in keyof OylMealForm & keyof OylMealFormAttributes as `attr:${K}`]?: OylMealFormAttributes[K] } & { [K in keyof OylMealForm & keyof OylMealFormAttributes as `prop:${K}`]?: OylMealForm[K] };
         "oyl-meal-row": Omit<OylMealRow, keyof OylMealRowAttributes> & { [K in keyof OylMealRow & keyof OylMealRowAttributes]?: OylMealRow[K] } & { [K in keyof OylMealRow & keyof OylMealRowAttributes as `attr:${K}`]?: OylMealRowAttributes[K] } & { [K in keyof OylMealRow & keyof OylMealRowAttributes as `prop:${K}`]?: OylMealRow[K] } & OneOf<"label", OylMealRow["label"], OylMealRowAttributes["label"]>;
         "oyl-nav": Omit<OylNav, keyof OylNavAttributes> & { [K in keyof OylNav & keyof OylNavAttributes]?: OylNav[K] } & { [K in keyof OylNav & keyof OylNavAttributes as `attr:${K}`]?: OylNavAttributes[K] } & { [K in keyof OylNav & keyof OylNavAttributes as `prop:${K}`]?: OylNav[K] };
         "oyl-not-found": Omit<OylNotFound, keyof OylNotFoundAttributes> & { [K in keyof OylNotFound & keyof OylNotFoundAttributes]?: OylNotFound[K] } & { [K in keyof OylNotFound & keyof OylNotFoundAttributes as `attr:${K}`]?: OylNotFoundAttributes[K] } & { [K in keyof OylNotFound & keyof OylNotFoundAttributes as `prop:${K}`]?: OylNotFound[K] };
@@ -2255,6 +2430,7 @@ declare namespace LocalJSX {
         "oyl-training": Omit<OylTraining, keyof OylTrainingAttributes> & { [K in keyof OylTraining & keyof OylTrainingAttributes]?: OylTraining[K] } & { [K in keyof OylTraining & keyof OylTrainingAttributes as `attr:${K}`]?: OylTrainingAttributes[K] } & { [K in keyof OylTraining & keyof OylTrainingAttributes as `prop:${K}`]?: OylTraining[K] };
         "oyl-transaction-form": OylTransactionForm;
         "oyl-vault": Omit<OylVault, keyof OylVaultAttributes> & { [K in keyof OylVault & keyof OylVaultAttributes]?: OylVault[K] } & { [K in keyof OylVault & keyof OylVaultAttributes as `attr:${K}`]?: OylVaultAttributes[K] } & { [K in keyof OylVault & keyof OylVaultAttributes as `prop:${K}`]?: OylVault[K] };
+        "oyl-water-log": Omit<OylWaterLog, keyof OylWaterLogAttributes> & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes]?: OylWaterLog[K] } & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes as `attr:${K}`]?: OylWaterLogAttributes[K] } & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes as `prop:${K}`]?: OylWaterLog[K] };
     }
 }
 export { LocalJSX as JSX };
@@ -2502,6 +2678,12 @@ declare module "@stencil/core" {
              * bundle signal so the effect re-computes the feed when it changes.
              */
             "oyl-vault": LocalJSX.IntrinsicElements["oyl-vault"] & JSXBase.HTMLAttributes<HTMLOylVaultElement>;
+            /**
+             * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
+             * amount. Each logs a "Water" Consumption carrying only `waterMl`, so it lands in the
+             * day's water tile and in Goals/Insights like any other nutrient.
+             */
+            "oyl-water-log": LocalJSX.IntrinsicElements["oyl-water-log"] & JSXBase.HTMLAttributes<HTMLOylWaterLogElement>;
         }
     }
 }

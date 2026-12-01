@@ -962,6 +962,49 @@ export interface ApiPlanPlan extends Struct.CollectionTypeSchema {
   }
 }
 
+export interface ApiProfileProfile extends Struct.CollectionTypeSchema {
+  collectionName: "profiles"
+  info: {
+    displayName: "Profile"
+    pluralName: "profiles"
+    singularName: "profile"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    birthday: Schema.Attribute.String
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    defaultCurrency: Schema.Attribute.String & Schema.Attribute.Required
+    displayName: Schema.Attribute.String & Schema.Attribute.Required
+    gender: Schema.Attribute.String
+    heightCm: Schema.Attribute.Float
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::profile.profile"
+    > &
+      Schema.Attribute.Private
+    location: Schema.Attribute.String
+    owner: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    timezone: Schema.Attribute.String & Schema.Attribute.Required
+    units: Schema.Attribute.Enumeration<["metric", "imperial"]>
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    weightKg: Schema.Attribute.Float
+  }
+}
+
 export interface ApiTransactionTransaction extends Struct.CollectionTypeSchema {
   collectionName: "transactions"
   info: {
@@ -1549,6 +1592,7 @@ declare module "@strapi/strapi" {
       "api::measurement.measurement": ApiMeasurementMeasurement
       "api::note.note": ApiNoteNote
       "api::plan.plan": ApiPlanPlan
+      "api::profile.profile": ApiProfileProfile
       "api::transaction.transaction": ApiTransactionTransaction
       "plugin::content-releases.release": PluginContentReleasesRelease
       "plugin::content-releases.release-action": PluginContentReleasesReleaseAction

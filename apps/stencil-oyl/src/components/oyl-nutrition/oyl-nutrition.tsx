@@ -1,9 +1,9 @@
 import { Component, Element, Prop, State, h } from '@stencil/core'
-import { DayKey, type Consumable, type Consumption, type Id, type Nutrients } from '@oyl/all-of-oyl'
+import { DayKey, type Consumable, type Consumption, type Id, type Nutrients, type Units } from '@oyl/all-of-oyl'
 import { signal, effect, now, type Signal } from '@oyl/all-of-oyl/client'
 import { formatDayHeading, formatNutrients } from '@oyl/all-of-oyl/format'
 import { isEditableTarget } from '../../lib/keys.js'
-import { TILES, mealLabel, tileValue } from '../../nutrition/format.js'
+import { mealLabel, tileValue, tiles } from '../../nutrition/format.js'
 import type { ConsumablesReader, ConsumableProductsReader, MealWriter } from '../oyl-meal-form/oyl-meal-form.js'
 import type { ConsumablesWriter } from '../oyl-consumable-form/oyl-consumable-form.js'
 
@@ -27,6 +27,8 @@ export class OylNutrition {
   @Prop() consumables!: ConsumablesStore
   @Prop() consumableProducts?: ConsumableProductsReader
   @Prop() tz = 'UTC'
+  /** Display/entry units from the profile (water in fl oz when imperial). */
+  @Prop() units: Units = 'metric'
 
   @State() day!: DayKey
   @State() totals: Nutrients = {}
@@ -90,6 +92,11 @@ export class OylNutrition {
     this.announcement = 'Meal logged'
   }
 
+  private onWater = (e: Event) => {
+    e.stopPropagation()
+    this.announcement = 'Water logged'
+  }
+
   private onAdded = (e: Event) => {
     e.stopPropagation()
     this.announcement = 'Consumable added'
@@ -106,8 +113,8 @@ export class OylNutrition {
       <div class="screen">
         <oyl-day-nav day={day} today={today} marked={this.marked} announcement={this.announcement} onDayChange={this.onDayChange} />
         <div class="totals" data-role="totals" role="group" aria-label="Daily totals">
-          {TILES.map(([key, unit]) => {
-            const value = tileValue(this.totals, key)
+          {tiles(this.units).map(([key, unit]) => {
+            const value = tileValue(this.totals, key, this.units)
             return (
               <div class="tile" aria-label={`${value} ${unit}`}>
                 <b>{value}</b>
@@ -116,12 +123,13 @@ export class OylNutrition {
             )
           })}
         </div>
-        <oyl-meal-form store={this.store} consumables={this.consumables} consumableProducts={this.consumableProducts} day={day} onLogged={this.onLogged} />
+        <oyl-water-log store={this.store} day={day} units={this.units} onLogged={this.onWater} />
+        <oyl-meal-form store={this.store} consumables={this.consumables} consumableProducts={this.consumableProducts} day={day} units={this.units} onLogged={this.onLogged} />
         {this.meals.length > 0 ? (
           <ol>
             {this.meals.map((c) => (
               <li key={c.id}>
-                <oyl-meal-row consumption={c} label={mealLabel(c, namesById)} onRemove={this.onRemove} />
+                <oyl-meal-row consumption={c} label={mealLabel(c, namesById)} units={this.units} onRemove={this.onRemove} />
               </li>
             ))}
           </ol>
@@ -132,13 +140,13 @@ export class OylNutrition {
           <div class="section-label">Consumables</div>
           <details>
             <summary>New consumable</summary>
-            <oyl-consumable-form store={this.consumables} onAdded={this.onAdded} />
+            <oyl-consumable-form store={this.consumables} units={this.units} onAdded={this.onAdded} />
           </details>
           <ol class="catalog">
             {this.catalog.map((c) => (
               <li key={c.id}>
                 <span class="name">{c.name}</span>
-                <span class="meta">{formatNutrients(c.facts)}</span>
+                <span class="meta">{formatNutrients(c.facts, this.units)}</span>
               </li>
             ))}
           </ol>

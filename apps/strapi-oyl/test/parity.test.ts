@@ -747,3 +747,21 @@ describe('parity: plan schema ↔ manifest (personal kind)', () => {
     expect(owner['target']).toBe('plugin::users-permissions.user')
   })
 })
+
+describe('parity: profile schema ↔ manifest (personal kind)', () => {
+  it('kindOf("users") is personal', () => {
+    expect(kindOf('users')).toBe('personal')
+  })
+
+  const attrs = attributes(loadSchema('profile'))
+
+  it('profile schema has recordId (required + unique string) and an owner', () => {
+    const f = attrs['recordId'] as Record<string, unknown>
+    expect([f['type'], f['required'], f['unique']]).toEqual(['string', true, true])
+    expect((attrs['owner'] as Record<string, unknown>)['relation']).toBe('manyToOne')
+  })
+
+  it('profile units enum matches the User codec', () => {
+    expect((attrs['units'] as Record<string, unknown>)['enum']).toEqual(['metric', 'imperial'])
+  })
+})

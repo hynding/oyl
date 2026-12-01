@@ -31,6 +31,7 @@ const PERSONAL: Spec[] = [
   { key: 'budgets', uid: 'api::budget.budget', populate: LIMIT_POPULATE, sanitize: (r) => sanitizeMoneyRow(r, 'limit') },
   { key: 'goals', uid: 'api::goal.goal', sanitize: stripNulls },
   { key: 'plans', uid: 'api::plan.plan', sanitize: stripNulls },
+  { key: 'profiles', uid: 'api::profile.profile', sanitize: stripNulls },
 ]
 
 const CATALOG: Spec[] = [

@@ -1,0 +1,14 @@
+:host { display: block; container-type: inline-size; }
+.water { display: grid; grid-template-columns: auto 1fr minmax(6rem, 9rem) auto; gap: var(--space-3); align-items: end; }
+.label { align-self: center; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 500; color: var(--color-muted); }
+.presets { display: flex; gap: var(--space-2); flex-wrap: wrap; align-self: center; }
+.preset {
+  min-block-size: var(--size-control); padding-inline: var(--space-3);
+  font: inherit; color: var(--color-text); background: var(--color-surface);
+  border: var(--line-1) solid var(--color-border); border-radius: var(--radius-pill); cursor: pointer;
+}
+.preset:hover { border-color: var(--color-accent); }
+.preset:focus-visible { outline: var(--line-2) solid var(--color-accent); outline-offset: 2px; }
+[data-role="error"] { grid-column: 1 / -1; margin: 0; min-block-size: 0; color: var(--color-danger); font-size: var(--step--1); }
+[data-role="error"]:empty { display: none; }
+@container (max-width: 30rem) { .water { grid-template-columns: 1fr auto; } .label, .presets { grid-column: 1 / -1; } }

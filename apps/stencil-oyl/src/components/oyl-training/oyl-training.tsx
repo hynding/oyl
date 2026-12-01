@@ -1,5 +1,5 @@
 import { Component, Element, Prop, State, h } from '@stencil/core'
-import { DayKey, type Activity, type ActivitySession, type Entry, type Id } from '@oyl/all-of-oyl'
+import { DayKey, type Activity, type ActivitySession, type Entry, type Id, type Units } from '@oyl/all-of-oyl'
 import { signal, effect, now, type Signal } from '@oyl/all-of-oyl/client'
 import { formatDayHeading } from '@oyl/all-of-oyl/format'
 import { isEditableTarget } from '../../lib/keys.js'
@@ -23,6 +23,8 @@ export class OylTraining {
   @Prop() store!: TrainingReader
   @Prop() activities!: ActivitiesStore
   @Prop() tz = 'UTC'
+  /** Display/entry units from the profile (distance in mi when imperial). */
+  @Prop() units: Units = 'metric'
 
   @State() day!: DayKey
   @State() sessions: readonly ActivitySession[] = []
@@ -106,7 +108,7 @@ export class OylTraining {
     return (
       <div class="screen">
         <oyl-day-nav day={day} today={today} marked={this.marked} announcement={this.announcement} onDayChange={this.onDayChange} />
-        <oyl-activity-form store={this.store} activities={this.activities} day={day} onLogged={this.onLogged} />
+        <oyl-activity-form store={this.store} activities={this.activities} day={day} units={this.units} onLogged={this.onLogged} />
         {summary !== '' && <div class="summary" data-role="summary">{summary}</div>}
         {this.sessions.length > 0 ? (
           <ol>
@@ -114,7 +116,7 @@ export class OylTraining {
               const label = sessionLabel(s, namesById)
               return (
                 <li key={s.id}>
-                  <oyl-item-row itemId={s.id} label={label} lines={sessionLines(s)} value={sessionValue(s)} onRemove={this.onRemove} />
+                  <oyl-item-row itemId={s.id} label={label} lines={sessionLines(s)} value={sessionValue(s, this.units)} onRemove={this.onRemove} />
                 </li>
               )
             })}
