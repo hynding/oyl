@@ -1,5 +1,5 @@
 import { exportData, importData, isOylKey, seedAccount, type BackupDoc } from '@oyl/all-of-oyl/client'
-import { DayKey } from '@oyl/all-of-oyl'
+import { DayKey, starterRoutines } from '@oyl/all-of-oyl'
 import { accountIsEmpty } from './compose.js'
 import type { App } from './types.js'
 
@@ -44,6 +44,8 @@ export interface StatusActions {
   onExport(): void
   onImport(): void
   onReset(): void
+  /** Admin: publish (or re-publish — fixed ids make it idempotent) the starter routine library. */
+  onPublishLibrary(): void
 }
 
 /**
@@ -65,6 +67,14 @@ export function statusActions(app: App, now: () => Date): StatusActions {
     },
     onExport: () => download(exportData(storage, dataState)),
     onImport: () => pickAndImport(dataState),
+    onPublishLibrary: () => {
+      void (async () => {
+        const routines = starterRoutines()
+        for (const r of routines) await dataState.workoutRoutines.save(r)
+        await app.flushAndRefresh()
+        app.noticeState.show(`Published ${routines.length} starter routines to the shared library.`)
+      })().catch(() => app.noticeState.show('Could not publish the starter library — try again.'))
+    },
     onReset: () => {
       if (confirm('Erase all local OYL data? This cannot be undone.')) {
         resetData(storage)

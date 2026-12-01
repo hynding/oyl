@@ -1,5 +1,5 @@
 import { render, h, describe, it, expect, vi } from '@stencil/vitest'
-import { Activity, ActivitySession, DayKey, Note, Quantity, type Entry } from '@oyl/all-of-oyl'
+import { Activity, ActivitySession, DayKey, Note, PlannedWorkout, Quantity, WorkoutRoutine, type Entry, type Plan } from '@oyl/all-of-oyl'
 import { formatDayHeading } from '@oyl/all-of-oyl/format'
 import { core } from '../../../vitest-setup.js'
 
@@ -10,12 +10,22 @@ const today = () => DayKey.from(new Date(), 'UTC')
 const at = (t: DayKey, h: number) => new Date(`${t.value}T${String(h).padStart(2, '0')}:00:00Z`)
 
 const run = new Activity({ name: 'Run', slug: 'run' })
+const routine = new WorkoutRoutine({ name: 'Push day', slug: 'push_day', category: 'strength', exercises: [{ name: 'Bench press', sets: 3, target: { kind: 'reps', amount: 8 }, load: 40, restSeconds: 60 }] }, { visibility: 'public' })
 
-async function stores(entries: Entry[] = [], activities: Activity[] = [run]) {
+async function stores(entries: Entry[] = [], activities: Activity[] = [run], plans: Plan[] = []) {
   const { signal } = await core()
   const jRev = signal(0)
+  const pRev = signal(0)
   const all = [...entries]
+  const planned = [...plans]
   return {
+    planner: {
+      agendaFor: (day: DayKey) => { pRev.get(); return planned.filter((p) => p.due?.equals(day)) },
+      add: vi.fn(async (p: Plan) => { planned.push(p); pRev.set(pRev.get() + 1); return p }),
+      complete: vi.fn(async (id: string, on: DayKey, entryId?: string) => { planned.find((p) => p.id === id)!.complete(on, entryId as any); pRev.set(pRev.get() + 1) }),
+      remove: vi.fn(async (id: string) => { const i = planned.findIndex((p) => p.id === id); if (i >= 0) planned.splice(i, 1); pRev.set(pRev.get() + 1) }),
+    },
+    routines: { all: () => [routine], save: vi.fn(async (r: WorkoutRoutine) => r), remove: vi.fn(async () => {}) },
     journal: {
       entriesOn: (day: DayKey) => { jRev.get(); return all.filter((e) => DayKey.from(e.occurredAt, 'UTC').equals(day)) },
       add: vi.fn(async (e: Entry) => { all.push(e); jRev.set(jRev.get() + 1); return e }),
@@ -28,7 +38,7 @@ async function stores(entries: Entry[] = [], activities: Activity[] = [run]) {
 describe('oyl-training', () => {
   it('shows today, the logger and the empty state', async () => {
     const s = await stores()
-    const { root } = await render(<oyl-training store={s.journal} activities={s.activities} tz="UTC" />)
+    const { root } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
     expect(q(root, 'oyl-day-nav')!.shadowRoot!.querySelector('h2')).toHaveTextContent(formatDayHeading(today()))
     expect(q(root, 'oyl-activity-form')).not.toBeNull()
     expect(q(root, '[data-role="empty"]')).toHaveTextContent(`No activities logged for ${formatDayHeading(today())}`)
@@ -42,7 +52,7 @@ describe('oyl-training', () => {
     const yesterday = new ActivitySession({ occurredAt: at(t.addDays(-1), 7), activity: run })
     const note = new Note({ occurredAt: at(t, 9), text: 'not a session' })
     const s = await stores([early, late, yesterday, note])
-    const { root } = await render(<oyl-training store={s.journal} activities={s.activities} tz="UTC" />)
+    const { root } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
     const rows = qa(root, 'oyl-item-row') as any[]
     expect(rows.map((r) => [r.label, r.value])).toEqual([['Run', '15 min'], ['Run', '30 min · 5 km']])
     expect(q(root, '[data-role="summary"]')).toHaveTextContent('2 sessions · 45 min')
@@ -52,11 +62,49 @@ describe('oyl-training', () => {
     const t = today()
     const one = new ActivitySession({ occurredAt: at(t, 7), activity: run, quantities: [Quantity.of(20, 'minutes')] })
     const s = await stores([one])
-    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} tz="UTC" />)
+    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
     q(root, 'oyl-item-row')!.dispatchEvent(new CustomEvent('remove', { detail: one.id, bubbles: true, composed: true }))
     await flush(); await waitForChanges()
     expect(s.journal.remove).toHaveBeenCalledWith(one.id)
     expect(qa(root, 'oyl-item-row')).toHaveLength(0)
     expect(q(root, 'oyl-day-nav')!.getAttribute('announcement') ?? (q(root, 'oyl-day-nav') as any).announcement).toBe('Session deleted')
+  })
+
+  it('lists the day\'s planned workouts with their exercises in the person\'s units', async () => {
+    const w = new PlannedWorkout({ title: 'Push day', day: today(), exercises: routine.exercises })
+    const s = await stores([], [run], [w])
+    const { root } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" units="imperial" />)
+    const row = q(root, '[data-role="workouts"] oyl-item-row') as any
+    expect(row.label).toBe('Push day')
+    expect(row.lines).toEqual(['Bench press: 3 × 8 reps @ 88.2 lb · rest 1 min'])
+    expect(row.value).toBe('~4 min') // 3 × 24 s + 2 × 60 s rest
+    expect(row.action).toEqual({ act: 'done', label: 'Mark done' })
+  })
+
+  it('Mark done logs a Workout session (creating the private activity) and completes the plan with it', async () => {
+    const w = new PlannedWorkout({ title: 'Push day', day: today(), exercises: routine.exercises })
+    const s = await stores([], [run], [w])
+    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
+    q(root, '[data-role="workouts"] oyl-item-row')!.dispatchEvent(new CustomEvent('act', { detail: { act: 'done', itemId: w.id }, bubbles: true, composed: true }))
+    await flush(); await flush(); await waitForChanges()
+    const created = s.activities.add.mock.calls[0][0] as any
+    expect([created.slug, created.toJSON().visibility]).toEqual(['workout', 'private'])
+    const session = s.journal.add.mock.calls[0][0] as any
+    expect(session.kind).toBe('activity-session')
+    expect(session.note).toBe('Push day')
+    expect(s.planner.complete).toHaveBeenCalledWith(w.id, w.day, session.id)
+    const row = q(root, '[data-role="workouts"] oyl-item-row') as any
+    expect(row.value).toBe('Done')
+    expect(row.action).toBeUndefined()
+  })
+
+  it('removing a planned workout goes through the planner', async () => {
+    const w = new PlannedWorkout({ title: 'Push day', day: today(), exercises: routine.exercises })
+    const s = await stores([], [run], [w])
+    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
+    q(root, '[data-role="workouts"] oyl-item-row')!.dispatchEvent(new CustomEvent('remove', { detail: w.id, bubbles: true, composed: true }))
+    await flush(); await waitForChanges()
+    expect(s.planner.remove).toHaveBeenCalledWith(w.id)
+    expect(q(root, '[data-role="workouts"]')).toBeNull()
   })
 })

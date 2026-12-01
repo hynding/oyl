@@ -398,6 +398,61 @@
           "assign": {
             "owner": "user.id"
           }
+        },
+        {
+          "contentType": "WorkoutRoutine",
+          "actions": [
+            "read"
+          ],
+          "condition": {
+            "kind": "or",
+            "args": [
+              {
+                "kind": "eq",
+                "left": {
+                  "kind": "var",
+                  "name": "record.visibility"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": "public"
+                }
+              },
+              {
+                "kind": "eq",
+                "left": {
+                  "kind": "var",
+                  "name": "record.creatorId"
+                },
+                "right": {
+                  "kind": "var",
+                  "name": "user.id"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "contentType": "WorkoutRoutine",
+          "actions": [
+            "create",
+            "update",
+            "delete"
+          ],
+          "condition": {
+            "kind": "eq",
+            "left": {
+              "kind": "var",
+              "name": "record.creatorId"
+            },
+            "right": {
+              "kind": "var",
+              "name": "user.id"
+            }
+          },
+          "assign": {
+            "creator": "user.id"
+          }
         }
       ]
     }

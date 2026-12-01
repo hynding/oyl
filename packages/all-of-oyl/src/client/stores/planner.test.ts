@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan, Repository } from '../../index.js'
-import { InMemoryRepository, LocalStorageRepository, COLLECTIONS, Task, Cadence, DayKey } from '../../index.js'
+import { InMemoryRepository, LocalStorageRepository, COLLECTIONS, Task, Cadence, DayKey, Id } from '../../index.js'
 import { createPlannerStore } from './planner.js'
 import { effect } from '../reactive/effect.js'
 
@@ -46,6 +46,16 @@ describe('createPlannerStore', () => {
     expect(successor?.status).toBe('open')
     expect(store.get((successor as Task).id)).toBeDefined()
     expect(await repo.list()).toHaveLength(2)
+  })
+
+  it('complete records the entry that fulfilled the plan (a logged workout or meal)', async () => {
+    const { repo } = setup()
+    const store = createPlannerStore(repo)
+    const t = await store.add(task('Workout'))
+    const entryId = Id.of('00000000-0000-4000-8000-0000000000e1')
+    await store.complete(t.id, DUE, entryId)
+    expect(store.get(t.id)?.fulfilledBy).toEqual([entryId])
+    expect((await repo.list())[0]?.fulfilledBy).toEqual([entryId])
   })
 
   it('complete keeps the day agenda when the repo is an enqueue-only stub (online-first)', async () => {

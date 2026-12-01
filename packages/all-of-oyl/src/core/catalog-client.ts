@@ -7,8 +7,8 @@ import { strapiRowToShape } from './strapi-row.js'
 /**
  * Read-mostly client for catalog collections (shared reference data).
  * `create` is user-contributed: it enqueues via the outbox (no owner semantics
- * — that is enforced server-side). There is no delete: catalog entries are
- * managed by administrators, not individual users.
+ * — that is enforced server-side). `remove` enqueues a delete the server honours only
+ * for the entry's creator (a person's private copy); library entries are admin-managed.
  */
 export interface CatalogClient<T> {
   search(q: string): Promise<T[]>
@@ -16,6 +16,8 @@ export interface CatalogClient<T> {
   get(id: Id): Promise<T | undefined>
   /** Enqueues a catalog save mutation via the outbox — does not hit the network. */
   create(item: T): void
+  /** Enqueues a delete via the outbox; the server refuses it unless the caller created the entry. */
+  remove(id: Id): void
 }
 
 /**
@@ -56,5 +58,9 @@ export function createCatalogClient<T extends { id: Id }>(deps: {
     outbox.enqueue({ entity: path, op: 'save', payload: codec.toJSON(item), baseUpdatedAt: null })
   }
 
-  return { search, list, get, create }
+  function remove(id: Id): void {
+    outbox.enqueue({ entity: path, op: 'delete', payload: { id }, baseUpdatedAt: null })
+  }
+
+  return { search, list, get, create, remove }
 }

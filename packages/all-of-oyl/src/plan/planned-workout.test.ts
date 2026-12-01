@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { PlannedWorkout } from './planned-workout.js'
+import { revivePlan } from '../index.js'
+import { DayKey } from '../core/day-key.js'
+import { Id } from '../core/id.js'
+import { DomainError } from '../core/domain-error.js'
+
+const routineId = Id.of('00000000-0000-4000-8000-000000000041')
+const exercises = [
+  { name: 'Squat', sets: 5, target: { kind: 'reps' as const, amount: 5 }, load: 60 },
+  { name: 'Run', sets: 1, target: { kind: 'distance' as const, amount: 3 } },
+]
+
+describe('PlannedWorkout', () => {
+  it('is a plan due on its day carrying a snapshot of exercises', () => {
+    const w = new PlannedWorkout({ title: '5×5', day: DayKey.of('2026-12-02'), routineId, exercises })
+    expect(w.kind).toBe('planned-workout')
+    expect(w.due?.value).toBe('2026-12-02')
+    expect(w.routineId).toBe(routineId)
+    expect(w.exercises).toHaveLength(2)
+  })
+
+  it('stores its payload in details and revives through revivePlan, status included', () => {
+    const w = new PlannedWorkout({ title: '5×5', day: DayKey.of('2026-12-02'), routineId, exercises })
+    w.complete(DayKey.of('2026-12-02'), Id.of('00000000-0000-4000-8000-000000000051'))
+    const json = w.toJSON()
+    expect(json.details).toEqual({ routineId, exercises })
+    const back = revivePlan(JSON.parse(JSON.stringify(json)))
+    expect(back.kind).toBe('planned-workout')
+    expect(back.toJSON()).toEqual(json)
+  })
+
+  it('needs at least one exercise and a details payload', () => {
+    let caught: unknown
+    try { new PlannedWorkout({ title: 'x', day: DayKey.of('2026-12-02'), exercises: [] }) } catch (e) { caught = e }
+    expect((caught as DomainError).code).toBe('INVALID_QUANTITY')
+    const json = new PlannedWorkout({ title: 'x', day: DayKey.of('2026-12-02'), exercises }).toJSON()
+    const { details: _d, ...noDetails } = json
+    caught = undefined
+    try { PlannedWorkout.fromJSON(noDetails) } catch (e) { caught = e }
+    expect((caught as DomainError).code).toBe('MALFORMED_JSON')
+  })
+})

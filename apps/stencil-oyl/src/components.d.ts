@@ -8,7 +8,7 @@ import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AccountsWriter } from "./components/oyl-account-form/oyl-account-form";
 import { AuthSession, ProfilePatch, Signal } from "@oyl/all-of-oyl/client";
 import { ActivitiesStore, SessionWriter } from "./components/oyl-activity-form/oyl-activity-form";
-import { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, Units, User } from "@oyl/all-of-oyl";
+import { Consumption, DayKey, DayRange, Entry, Exercise, Id, Plan, Review, Units, User } from "@oyl/all-of-oyl";
 import { App, BootWindow, ConnectionSettings } from "./boot/types.js";
 import { AuthApi } from "./components/oyl-auth-form/oyl-auth-form";
 import { BudgetsWriter } from "./components/oyl-budget-form/oyl-budget-form";
@@ -37,14 +37,16 @@ import { Diagnostics } from "./components/oyl-status/oyl-status";
 import { StatusActions } from "./boot/data-tools.js";
 import { SubscriptionsWriter } from "./components/oyl-subscription-form/oyl-subscription-form";
 import { ThemeState } from "./boot/theme.js";
-import { TrainingReader } from "./components/oyl-training/oyl-training";
+import { TrainingReader, WorkoutPlanner } from "./components/oyl-training/oyl-training";
 import { ActivitiesStore as ActivitiesStore1 } from "./components/oyl-activity-form/oyl-activity-form.js";
+import { RoutinesStore } from "./components/oyl-workout-planner/oyl-workout-planner.js";
 import { AccountsReader, Direction, TransactionWriter } from "./components/oyl-transaction-form/oyl-transaction-form";
 import { VaultStore } from "./components/oyl-vault/oyl-vault";
+import { PlanWriter, RoutinesStore as RoutinesStore1 } from "./components/oyl-workout-planner/oyl-workout-planner";
 export { AccountsWriter } from "./components/oyl-account-form/oyl-account-form";
 export { AuthSession, ProfilePatch, Signal } from "@oyl/all-of-oyl/client";
 export { ActivitiesStore, SessionWriter } from "./components/oyl-activity-form/oyl-activity-form";
-export { Consumption, DayKey, DayRange, Entry, Id, Plan, Review, Units, User } from "@oyl/all-of-oyl";
+export { Consumption, DayKey, DayRange, Entry, Exercise, Id, Plan, Review, Units, User } from "@oyl/all-of-oyl";
 export { App, BootWindow, ConnectionSettings } from "./boot/types.js";
 export { AuthApi } from "./components/oyl-auth-form/oyl-auth-form";
 export { BudgetsWriter } from "./components/oyl-budget-form/oyl-budget-form";
@@ -73,10 +75,12 @@ export { Diagnostics } from "./components/oyl-status/oyl-status";
 export { StatusActions } from "./boot/data-tools.js";
 export { SubscriptionsWriter } from "./components/oyl-subscription-form/oyl-subscription-form";
 export { ThemeState } from "./boot/theme.js";
-export { TrainingReader } from "./components/oyl-training/oyl-training";
+export { TrainingReader, WorkoutPlanner } from "./components/oyl-training/oyl-training";
 export { ActivitiesStore as ActivitiesStore1 } from "./components/oyl-activity-form/oyl-activity-form.js";
+export { RoutinesStore } from "./components/oyl-workout-planner/oyl-workout-planner.js";
 export { AccountsReader, Direction, TransactionWriter } from "./components/oyl-transaction-form/oyl-transaction-form";
 export { VaultStore } from "./components/oyl-vault/oyl-vault";
+export { PlanWriter, RoutinesStore as RoutinesStore1 } from "./components/oyl-workout-planner/oyl-workout-planner";
 export namespace Components {
     /**
      * Add an account: a name and its currency.
@@ -600,12 +604,18 @@ export namespace Components {
         "themeState": ThemeState;
     }
     /**
-     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions), a day
-     * summary (sessions · minutes), the activity logger, and the day's sessions newest first
-     * with inline delete.
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
+     * workouts), the day's planned workouts (Mark done logs a "Workout" session and completes
+     * the plan with it), "Plan a workout" from the routine library, a day summary
+     * (sessions · minutes), the activity logger, and the day's sessions newest first.
      */
     interface OylTraining {
         "activities": ActivitiesStore1;
+        /**
+          * Plans (planned workouts live there, and show in the Planner agenda too).
+         */
+        "planner": WorkoutPlanner;
+        "routines": RoutinesStore;
         "store": TrainingReader;
         /**
           * @default 'UTC'
@@ -656,6 +666,36 @@ export namespace Components {
          */
         "day": DayKey;
         "store": MealWriter1;
+        /**
+          * @default 'metric'
+         */
+        "units": Units;
+    }
+    /**
+     * The exercise list of a workout with − / + steppers per field: sets, the per-set target
+     * (reps, seconds or distance), load, and rest. Steps happen in the person's units (5 lb or
+     * 2.5 kg, 0.25 mi or 0.5 km) and are stored in SI. Purely controlled: emits the new list.
+     */
+    interface OylWorkoutEditor {
+        /**
+          * @default []
+         */
+        "exercises": readonly Exercise[];
+        /**
+          * @default 'metric'
+         */
+        "units": Units;
+    }
+    /**
+     * "Plan a workout": pick a routine from the library or your own, adjust its exercises
+     * with steppers (and "Apply progression" for the routine's built-in step), then add it to
+     * the shown day as a PlannedWorkout snapshot — or keep the adjusted version as your own
+     * routine. Library entries never change from here.
+     */
+    interface OylWorkoutPlanner {
+        "day": DayKey;
+        "planner": PlanWriter;
+        "routines": RoutinesStore1;
         /**
           * @default 'metric'
          */
@@ -773,6 +813,14 @@ export interface OylTransactionFormCustomEvent<T> extends CustomEvent<T> {
 export interface OylWaterLogCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylWaterLogElement;
+}
+export interface OylWorkoutEditorCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylWorkoutEditorElement;
+}
+export interface OylWorkoutPlannerCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylWorkoutPlannerElement;
 }
 declare global {
     interface HTMLOylAccountFormElementEventMap {
@@ -1482,9 +1530,10 @@ declare global {
         new (): HTMLOylThemePickerElement;
     };
     /**
-     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions), a day
-     * summary (sessions · minutes), the activity logger, and the day's sessions newest first
-     * with inline delete.
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
+     * workouts), the day's planned workouts (Mark done logs a "Workout" session and completes
+     * the plan with it), "Plan a workout" from the routine library, a day summary
+     * (sessions · minutes), the activity logger, and the day's sessions newest first.
      */
     interface HTMLOylTrainingElement extends Components.OylTraining, HTMLStencilElement {
     }
@@ -1550,6 +1599,51 @@ declare global {
         prototype: HTMLOylWaterLogElement;
         new (): HTMLOylWaterLogElement;
     };
+    interface HTMLOylWorkoutEditorElementEventMap {
+        "exercisesChange": Exercise[];
+    }
+    /**
+     * The exercise list of a workout with − / + steppers per field: sets, the per-set target
+     * (reps, seconds or distance), load, and rest. Steps happen in the person's units (5 lb or
+     * 2.5 kg, 0.25 mi or 0.5 km) and are stored in SI. Purely controlled: emits the new list.
+     */
+    interface HTMLOylWorkoutEditorElement extends Components.OylWorkoutEditor, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylWorkoutEditorElementEventMap>(type: K, listener: (this: HTMLOylWorkoutEditorElement, ev: OylWorkoutEditorCustomEvent<HTMLOylWorkoutEditorElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylWorkoutEditorElementEventMap>(type: K, listener: (this: HTMLOylWorkoutEditorElement, ev: OylWorkoutEditorCustomEvent<HTMLOylWorkoutEditorElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylWorkoutEditorElement: {
+        prototype: HTMLOylWorkoutEditorElement;
+        new (): HTMLOylWorkoutEditorElement;
+    };
+    interface HTMLOylWorkoutPlannerElementEventMap {
+        "planned": void;
+    }
+    /**
+     * "Plan a workout": pick a routine from the library or your own, adjust its exercises
+     * with steppers (and "Apply progression" for the routine's built-in step), then add it to
+     * the shown day as a PlannedWorkout snapshot — or keep the adjusted version as your own
+     * routine. Library entries never change from here.
+     */
+    interface HTMLOylWorkoutPlannerElement extends Components.OylWorkoutPlanner, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylWorkoutPlannerElementEventMap>(type: K, listener: (this: HTMLOylWorkoutPlannerElement, ev: OylWorkoutPlannerCustomEvent<HTMLOylWorkoutPlannerElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylWorkoutPlannerElementEventMap>(type: K, listener: (this: HTMLOylWorkoutPlannerElement, ev: OylWorkoutPlannerCustomEvent<HTMLOylWorkoutPlannerElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylWorkoutPlannerElement: {
+        prototype: HTMLOylWorkoutPlannerElement;
+        new (): HTMLOylWorkoutPlannerElement;
+    };
     interface HTMLElementTagNameMap {
         "oyl-account-form": HTMLOylAccountFormElement;
         "oyl-account-menu": HTMLOylAccountMenuElement;
@@ -1594,6 +1688,8 @@ declare global {
         "oyl-transaction-form": HTMLOylTransactionFormElement;
         "oyl-vault": HTMLOylVaultElement;
         "oyl-water-log": HTMLOylWaterLogElement;
+        "oyl-workout-editor": HTMLOylWorkoutEditorElement;
+        "oyl-workout-planner": HTMLOylWorkoutPlannerElement;
     }
 }
 declare namespace LocalJSX {
@@ -2229,12 +2325,18 @@ declare namespace LocalJSX {
         "themeState": ThemeState;
     }
     /**
-     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions), a day
-     * summary (sessions · minutes), the activity logger, and the day's sessions newest first
-     * with inline delete.
+     * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
+     * workouts), the day's planned workouts (Mark done logs a "Workout" session and completes
+     * the plan with it), "Plan a workout" from the routine library, a day summary
+     * (sessions · minutes), the activity logger, and the day's sessions newest first.
      */
     interface OylTraining {
         "activities": ActivitiesStore1;
+        /**
+          * Plans (planned workouts live there, and show in the Planner agenda too).
+         */
+        "planner": WorkoutPlanner;
+        "routines": RoutinesStore;
         "store": TrainingReader;
         /**
           * @default 'UTC'
@@ -2293,6 +2395,44 @@ declare namespace LocalJSX {
          */
         "onLogged"?: (event: OylWaterLogCustomEvent<void>) => void;
         "store": MealWriter1;
+        /**
+          * @default 'metric'
+         */
+        "units"?: Units;
+    }
+    /**
+     * The exercise list of a workout with − / + steppers per field: sets, the per-set target
+     * (reps, seconds or distance), load, and rest. Steps happen in the person's units (5 lb or
+     * 2.5 kg, 0.25 mi or 0.5 km) and are stored in SI. Purely controlled: emits the new list.
+     */
+    interface OylWorkoutEditor {
+        /**
+          * @default []
+         */
+        "exercises"?: readonly Exercise[];
+        /**
+          * detail = the exercise list after a step.
+         */
+        "onExercisesChange"?: (event: OylWorkoutEditorCustomEvent<Exercise[]>) => void;
+        /**
+          * @default 'metric'
+         */
+        "units"?: Units;
+    }
+    /**
+     * "Plan a workout": pick a routine from the library or your own, adjust its exercises
+     * with steppers (and "Apply progression" for the routine's built-in step), then add it to
+     * the shown day as a PlannedWorkout snapshot — or keep the adjusted version as your own
+     * routine. Library entries never change from here.
+     */
+    interface OylWorkoutPlanner {
+        "day": DayKey;
+        /**
+          * A workout was added to the plan.
+         */
+        "onPlanned"?: (event: OylWorkoutPlannerCustomEvent<void>) => void;
+        "planner": PlanWriter;
+        "routines": RoutinesStore1;
         /**
           * @default 'metric'
          */
@@ -2386,6 +2526,12 @@ declare namespace LocalJSX {
     interface OylWaterLogAttributes {
         "units": Units;
     }
+    interface OylWorkoutEditorAttributes {
+        "units": Units;
+    }
+    interface OylWorkoutPlannerAttributes {
+        "units": Units;
+    }
 
     interface IntrinsicElements {
         "oyl-account-form": OylAccountForm;
@@ -2431,6 +2577,8 @@ declare namespace LocalJSX {
         "oyl-transaction-form": OylTransactionForm;
         "oyl-vault": Omit<OylVault, keyof OylVaultAttributes> & { [K in keyof OylVault & keyof OylVaultAttributes]?: OylVault[K] } & { [K in keyof OylVault & keyof OylVaultAttributes as `attr:${K}`]?: OylVaultAttributes[K] } & { [K in keyof OylVault & keyof OylVaultAttributes as `prop:${K}`]?: OylVault[K] };
         "oyl-water-log": Omit<OylWaterLog, keyof OylWaterLogAttributes> & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes]?: OylWaterLog[K] } & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes as `attr:${K}`]?: OylWaterLogAttributes[K] } & { [K in keyof OylWaterLog & keyof OylWaterLogAttributes as `prop:${K}`]?: OylWaterLog[K] };
+        "oyl-workout-editor": Omit<OylWorkoutEditor, keyof OylWorkoutEditorAttributes> & { [K in keyof OylWorkoutEditor & keyof OylWorkoutEditorAttributes]?: OylWorkoutEditor[K] } & { [K in keyof OylWorkoutEditor & keyof OylWorkoutEditorAttributes as `attr:${K}`]?: OylWorkoutEditorAttributes[K] } & { [K in keyof OylWorkoutEditor & keyof OylWorkoutEditorAttributes as `prop:${K}`]?: OylWorkoutEditor[K] };
+        "oyl-workout-planner": Omit<OylWorkoutPlanner, keyof OylWorkoutPlannerAttributes> & { [K in keyof OylWorkoutPlanner & keyof OylWorkoutPlannerAttributes]?: OylWorkoutPlanner[K] } & { [K in keyof OylWorkoutPlanner & keyof OylWorkoutPlannerAttributes as `attr:${K}`]?: OylWorkoutPlannerAttributes[K] } & { [K in keyof OylWorkoutPlanner & keyof OylWorkoutPlannerAttributes as `prop:${K}`]?: OylWorkoutPlanner[K] };
     }
 }
 export { LocalJSX as JSX };
@@ -2658,9 +2806,10 @@ declare module "@stencil/core" {
              */
             "oyl-theme-picker": LocalJSX.IntrinsicElements["oyl-theme-picker"] & JSXBase.HTMLAttributes<HTMLOylThemePickerElement>;
             /**
-             * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions), a day
-             * summary (sessions · minutes), the activity logger, and the day's sessions newest first
-             * with inline delete.
+             * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
+             * workouts), the day's planned workouts (Mark done logs a "Workout" session and completes
+             * the plan with it), "Plan a workout" from the routine library, a day summary
+             * (sessions · minutes), the activity logger, and the day's sessions newest first.
              */
             "oyl-training": LocalJSX.IntrinsicElements["oyl-training"] & JSXBase.HTMLAttributes<HTMLOylTrainingElement>;
             /**
@@ -2684,6 +2833,19 @@ declare module "@stencil/core" {
              * day's water tile and in Goals/Insights like any other nutrient.
              */
             "oyl-water-log": LocalJSX.IntrinsicElements["oyl-water-log"] & JSXBase.HTMLAttributes<HTMLOylWaterLogElement>;
+            /**
+             * The exercise list of a workout with − / + steppers per field: sets, the per-set target
+             * (reps, seconds or distance), load, and rest. Steps happen in the person's units (5 lb or
+             * 2.5 kg, 0.25 mi or 0.5 km) and are stored in SI. Purely controlled: emits the new list.
+             */
+            "oyl-workout-editor": LocalJSX.IntrinsicElements["oyl-workout-editor"] & JSXBase.HTMLAttributes<HTMLOylWorkoutEditorElement>;
+            /**
+             * "Plan a workout": pick a routine from the library or your own, adjust its exercises
+             * with steppers (and "Apply progression" for the routine's built-in step), then add it to
+             * the shown day as a PlannedWorkout snapshot — or keep the adjusted version as your own
+             * routine. Library entries never change from here.
+             */
+            "oyl-workout-planner": LocalJSX.IntrinsicElements["oyl-workout-planner"] & JSXBase.HTMLAttributes<HTMLOylWorkoutPlannerElement>;
         }
     }
 }

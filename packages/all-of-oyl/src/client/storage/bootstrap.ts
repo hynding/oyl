@@ -30,6 +30,7 @@ export const PATH_BY_COLLECTION: Record<CollectionName, string> = {
   users: 'profiles',
   lifeAreas: 'life-areas',
   activities: 'activities',
+  workoutRoutines: 'workout-routines',
   consumables: 'consumables',
   consumableProducts: 'consumable-products',
   accounts: 'accounts',
@@ -77,7 +78,7 @@ const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'tr
  * Catalog collections with a live Strapi backend. `lifeAreas` has no content-type yet,
  * so it gets a no-network client — a live one would 404 `/api/life-areas` on every boot.
  */
-export const CATALOG_BACKED = new Set<CollectionName>(['activities', 'consumables', 'consumableProducts'])
+export const CATALOG_BACKED = new Set<CollectionName>(['activities', 'workoutRoutines', 'consumables', 'consumableProducts'])
 
 /** ES-only outbox mutation id (the browser passes crypto.randomUUID via makeRepositories' `newId`). */
 export function fallbackId(): string {
@@ -222,7 +223,7 @@ function catalogRepoAdapter(client: CatalogClient<any>): Repository<any> {
     get: (id) => client.get(id),
     save: async (item) => { client.create(item); return item },
     saveMany: async (items) => { for (const i of items) client.create(i); return items },
-    delete: async () => {},
+    delete: async (id) => { client.remove(id) },
     purge: async () => {},
   }
 }
@@ -238,6 +239,7 @@ function emptyCatalogClient(): CatalogClient<any> {
     list: async () => [],
     get: async () => undefined,
     create: () => {},
+    remove: () => {},
   }
 }
 

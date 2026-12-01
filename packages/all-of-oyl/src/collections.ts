@@ -2,6 +2,7 @@ import { revivePlan } from './index.js'
 import { User } from './user/user.js'
 import { LifeArea } from './core/life-area.js'
 import { Activity } from './activity/activity.js'
+import { WorkoutRoutine } from './fitness/workout-routine.js'
 import { ActivitySession } from './activity/activity-session.js'
 import { Consumable } from './nutrition/consumable.js'
 import { ConsumableProduct } from './nutrition/consumable-product.js'
@@ -43,6 +44,7 @@ export const COLLECTIONS = {
   users: classCodec(User.fromJSON),
   lifeAreas: classCodec(LifeArea.fromJSON),
   activities: classCodec(Activity.fromJSON),
+  workoutRoutines: classCodec(WorkoutRoutine.fromJSON),
   consumables: classCodec(Consumable.fromJSON),
   consumableProducts: classCodec(ConsumableProduct.fromJSON),
   accounts: classCodec(Account.fromJSON),
@@ -71,7 +73,7 @@ export type EntityKind = 'catalog' | 'personal' | 'system'
 
 /** Authoritative kind per collection — drives the data-access path. */
 export const KINDS: Record<CollectionName, EntityKind> = {
-  users: 'personal', lifeAreas: 'catalog', activities: 'catalog', consumables: 'catalog',
+  users: 'personal', lifeAreas: 'catalog', activities: 'catalog', workoutRoutines: 'catalog', consumables: 'catalog',
   consumableProducts: 'catalog',
   accounts: 'personal',
   notes: 'personal', consumptions: 'personal', transactions: 'personal',
