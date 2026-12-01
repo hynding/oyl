@@ -5,7 +5,8 @@
  * The profile is server-backed (/profiles): a save survives the reload it triggers, and the
  * chosen units drive how weight, water and distance are shown and typed on other screens.
  */
-import { test, expect } from '../lib/fixtures'
+import { test, expect, registerUser } from '../lib/fixtures'
+import { API_URL } from '../lib/urls'
 import { deepText, navTo } from './lib'
 
 const form = (page: import('@playwright/test').Page) => page.locator('oyl-profile-form')
@@ -88,4 +89,18 @@ test('log out from the profile page clears the session', async ({ page, signIn }
   await page.locator('oyl-profile ui-button[data-act="logout"] button').click()
   await expect(page).toHaveURL('/login')
   expect(await page.evaluate(() => localStorage.getItem('oyl/auth'))).toBeNull()
+})
+
+test('one profile per person: a second device creating its own profile lands on the first', async ({ request }) => {
+  const user = await registerUser(request)
+  const auth = { Authorization: `Bearer ${user.jwt}` }
+  const put = (id: string, data: Record<string, unknown>) =>
+    request.put(`${API_URL}/profiles/${id}`, { headers: auth, data: { data: { recordId: id, ...data } } })
+  const phone = crypto.randomUUID() // recordIds are globally unique: fresh ones per run/project
+  const laptop = crypto.randomUUID()
+  expect((await put(phone, { displayName: 'Phone', timezone: 'UTC', defaultCurrency: 'USD', units: 'metric' })).ok()).toBe(true)
+  expect((await put(laptop, { displayName: 'Laptop', timezone: 'America/New_York', defaultCurrency: 'USD', units: 'imperial' })).ok()).toBe(true)
+  const rows = ((await (await request.get(`${API_URL}/profiles`, { headers: auth })).json()) as { data: Record<string, unknown>[] }).data
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({ recordId: phone, units: 'imperial', timezone: 'America/New_York' })
 })

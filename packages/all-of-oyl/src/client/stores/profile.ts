@@ -2,7 +2,7 @@ import { signal } from '../reactive/signal.js'
 import { User } from '../../index.js'
 import type { Repository } from '../../index.js'
 import type { StorageLike } from '../ports.js'
-import { PROFILE_ID_KEY } from '../storage/keys.js'
+import { PROFILE_ID_KEY, PROFILE_KEY } from '../storage/keys.js'
 
 export type ProfilePatch = Partial<{ displayName: string, timezone: string, defaultCurrency: string, units: 'metric'|'imperial', birthday: string, weightKg: number, heightCm: number, gender: string, location: string }>
 
@@ -13,18 +13,35 @@ export function resolveTimezone(profile: User | null, browserTz: string): string
 
 /**
  * The current-user profile over repos.users. Single-user: the pinned id (oyl/profile-id),
- * else the first record. save() is create-or-update + re-pin.
+ * else the first record (the server keeps one per owner). save() is create-or-update + re-pin.
+ * Every load/adopt/save also snapshots the profile (oyl/profile) so the next boot can
+ * restore() tz/units synchronously and take the fresh copy from /bootstrap via adopt().
  */
 export function createProfileStore(repos: { users: Repository<User> }, storage: Pick<StorageLike, 'getItem' | 'setItem'>) {
   const profile = signal(null as User | null)
 
-  async function load() {
-    const all = await repos.users.list()
+  function remember(u: User) {
+    storage.setItem(PROFILE_ID_KEY, u.id)
+    storage.setItem(PROFILE_KEY, JSON.stringify(u.toJSON()))
+    profile.set(u)
+  }
+
+  /** Pick the current profile out of a full list (a read, or the bootstrap payload). */
+  function adopt(all: User[]) {
     if (all.length === 0) { profile.set(null); return }
     const pinned = storage.getItem(PROFILE_ID_KEY)
-    const current = ((pinned && all.find((u) => u.id === pinned)) || all[0]) as User
-    storage.setItem(PROFILE_ID_KEY, current.id)
-    profile.set(current)
+    remember(((pinned && all.find((u) => u.id === pinned)) || all[0]) as User)
+  }
+
+  async function load() {
+    adopt(await repos.users.list())
+  }
+
+  /** The last snapshot, without a request (boot); null when none or unreadable. */
+  function restore() {
+    const raw = storage.getItem(PROFILE_KEY)
+    if (!raw) { profile.set(null); return }
+    try { profile.set(User.fromJSON(JSON.parse(raw))) } catch { profile.set(null) }
   }
 
   async function save(patch: ProfilePatch) {
@@ -44,10 +61,14 @@ export function createProfileStore(repos: { users: Repository<User> }, storage: 
       location: pick('location', undefined),
     })
     if (cur?.meta) next.meta = cur.meta
-    const saved = await repos.users.save(next)
-    storage.setItem(PROFILE_ID_KEY, saved.id)
-    profile.set(saved)
+    remember(await repos.users.save(next))
   }
 
-  return { profile, load, save }
+  /** Sign-out: forget the snapshot (it holds body facts) — the next account starts clean. */
+  function clear() {
+    storage.setItem(PROFILE_KEY, '')
+    profile.set(null)
+  }
+
+  return { profile, load, adopt, restore, save, clear }
 }

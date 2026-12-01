@@ -43,4 +43,17 @@ describe('profile content-type — owner scoping (booted)', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]!.units).toBe('metric')
   })
+
+  it('a PUT under a new recordId lands on the existing profile (one per owner)', async () => {
+    const { jwt } = await registerUser(baseUrl, `profileC-${Date.now()}`)
+    const first = new User({ displayName: 'Phone', timezone: 'UTC', defaultCurrency: 'USD', units: 'metric' })
+    const second = new User({ displayName: 'Laptop', timezone: 'America/New_York', defaultCurrency: 'USD', units: 'imperial' })
+    expect((await put(jwt, first.id, first.toJSON())).status).toBe(200)
+    expect((await put(jwt, second.id, second.toJSON())).status).toBe(200)
+    const rows = await list(jwt)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.recordId).toBe(first.id)
+    expect(rows[0]!.units).toBe('imperial')
+    expect(rows[0]!.timezone).toBe('America/New_York')
+  })
 })

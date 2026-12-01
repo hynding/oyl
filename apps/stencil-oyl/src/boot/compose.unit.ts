@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { AUTH_KEY, API_BASE_URL_KEY, STORAGE_MODE_KEY } from '@oyl/all-of-oyl/client'
-import { createApp } from './compose.js'
+import { AUTH_KEY, API_BASE_URL_KEY, PROFILE_KEY, STORAGE_MODE_KEY } from '@oyl/all-of-oyl/client'
+import { accountIsEmpty, createApp } from './compose.js'
 import type { BootWindow } from './types.js'
 
 /** A Storage over a Map (happy-dom is not loaded in the unit project). */
@@ -84,13 +84,35 @@ describe('createApp boot order', () => {
     expect(log.filter((u) => u.includes('/profiles'))).toEqual([])
   })
 
-  it('signed in: the stored profile timezone drives the boot tz', async () => {
+  it('signed in: the profile snapshot drives the boot tz, and the profile rides /bootstrap (no /profiles call)', async () => {
     const log: string[] = []
-    const row = { id: 3, documentId: 'd3', recordId: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
-    const { win } = fakeWindow('/journal', { storage: remoteSignedIn(), fetch: apiFetch(log, {}, { profiles: [row] }) })
+    const user = { id: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const row = { id: 3, documentId: 'd3', recordId: user.id, displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const storage = remoteSignedIn()
+    storage.setItem(PROFILE_KEY, JSON.stringify(user))
+    const { win, calls } = fakeWindow('/journal', { storage, fetch: apiFetch(log, { profiles: [row] }) })
     const app = await createApp(win)
     expect(app.tz).toBe('Pacific/Auckland')
     expect(app.profileStore.profile.get()?.units).toBe('imperial')
+    expect(log.filter((u) => u.includes('/profiles'))).toEqual([])
+    expect(calls).not.toContain('reload')
+  })
+
+  it('signed in on a new device: adopts the bootstrap profile and reloads once to rebuild with its tz/units', async () => {
+    const log: string[] = []
+    const row = { id: 3, documentId: 'd3', recordId: '0b8a6c55-6d5f-4b0e-9a3e-3f1f5a3c2a11', displayName: 'Me', timezone: 'Pacific/Auckland', defaultCurrency: 'NZD', units: 'imperial' }
+    const storage = remoteSignedIn()
+    const { win, calls } = fakeWindow('/journal', { storage, fetch: apiFetch(log, { profiles: [row] }) })
+    const app = await createApp(win)
+    expect(app.profileStore.profile.get()?.timezone).toBe('Pacific/Auckland')
+    expect(calls.filter((c) => c === 'reload')).toHaveLength(1)
+    expect(JSON.parse(storage.getItem(PROFILE_KEY)!).units).toBe('imperial')
+  })
+
+  it('a saved profile alone does not make the account non-empty (?seed still works)', () => {
+    const counts = { get: () => ({ users: 1 }) }
+    expect(accountIsEmpty({ counts })).toBe(true)
+    expect(accountIsEmpty({ counts: { get: () => ({ users: 1, notes: 1 }) } })).toBe(false)
   })
 
   it('with a session: boots from one /bootstrap and lands on the requested route', async () => {

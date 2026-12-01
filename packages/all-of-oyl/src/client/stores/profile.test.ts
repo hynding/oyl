@@ -48,3 +48,42 @@ describe('createProfileStore', () => {
     expect(store.profile.get()?.displayName).toBe('Avery') // preserved
   })
 })
+
+describe('createProfileStore — boot without a profile request', () => {
+  it('restore() reads back the last loaded/saved profile from storage, with no repo read', async () => {
+    const repos = makeRepos()
+    await createProfileStore(repos, storage).save({ displayName: 'A', timezone: 'Asia/Tokyo', units: 'imperial' })
+    const store = createProfileStore({ users: { list: () => { throw new Error('no network at boot') } } } as any, storage)
+    store.restore()
+    expect(store.profile.get()?.timezone).toBe('Asia/Tokyo')
+    expect(store.profile.get()?.units).toBe('imperial')
+  })
+
+  it('restore() is null with nothing cached, and ignores a corrupt snapshot', () => {
+    const store = createProfileStore(makeRepos(), storage)
+    store.restore()
+    expect(store.profile.get()).toBe(null)
+    storage.setItem('oyl/profile', '{not json')
+    store.restore()
+    expect(store.profile.get()).toBe(null)
+  })
+
+  it('adopt(rows) takes the bootstrap list like load() and refreshes the snapshot', () => {
+    const store = createProfileStore(makeRepos(), storage)
+    const u = new User({ displayName: 'B', timezone: 'Europe/Paris', defaultCurrency: 'EUR' })
+    store.adopt([u])
+    expect(store.profile.get()?.id).toBe(u.id)
+    const again = createProfileStore(makeRepos(), storage)
+    again.restore()
+    expect(again.profile.get()?.timezone).toBe('Europe/Paris')
+  })
+
+  it('clear() forgets the snapshot, so restore() is null afterwards', async () => {
+    const store = createProfileStore(makeRepos(), storage)
+    await store.save({ displayName: 'C', weightKg: 80 })
+    store.clear()
+    expect(store.profile.get()).toBe(null)
+    store.restore()
+    expect(store.profile.get()).toBe(null)
+  })
+})

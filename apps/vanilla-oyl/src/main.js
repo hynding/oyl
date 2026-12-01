@@ -94,7 +94,8 @@ async function boot() {
   const ports = browserDataPorts(globalThis)
   const { repos, outbox, flush } = makeRepositories(storage, { api, connectivity, newId: ports.newId })
   const profileStore = createProfileStore(repos, storage)
-  await profileStore.load()
+  // users is server-backed (/profiles): read it only with a session, and never let it block boot.
+  if (authState.session.get()) await profileStore.load().catch(() => {})
   const browserTz = defaultTimezone()
   const tz = resolveTimezone(profileStore.profile.get(), browserTz)
   // refresh() boots from ONE GET /bootstrap (all collections in a single round trip);
