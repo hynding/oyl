@@ -131,19 +131,33 @@ export class OylNutrition {
 
   private food = (id: Id) => this.catalog.find((c) => c.id === id)
 
-  /** Log every food of the meal (at now on today, else noon of that day in the profile's tz), then complete the plan. */
+  /** Meals whose "Ate this" is in flight: a second click must not log the foods twice. */
+  private eating = new Set<Id>()
+
+  /**
+   * Log every food of the meal (at now on today, else noon of that day in the profile's tz),
+   * then complete the plan with the first. The meal is claimed for the whole call, so a
+   * repeat click while it runs is ignored.
+   */
   private async ateThis(m: PlannedMeal) {
-    if (!this.planner) return
-    const clock = now()
-    const at = DayKey.from(clock, this.tz).equals(m.day) ? clock : m.day.noonIn(this.tz)
-    const { consumptions, missing } = mealConsumptions(m.items, this.food, at)
-    if (consumptions.length === 0) {
-      this.announcement = `Can't log ${m.title}: its foods are no longer in the catalog`
-      return
+    if (!this.planner || this.eating.has(m.id)) return
+    this.eating.add(m.id)
+    try {
+      const clock = now()
+      const at = DayKey.from(clock, this.tz).equals(m.day) ? clock : m.day.noonIn(this.tz)
+      const { consumptions, missing } = mealConsumptions(m.items, this.food, at)
+      if (consumptions.length === 0) {
+        this.announcement = `Can't log ${m.title}: its foods are no longer in the catalog`
+        return
+      }
+      for (const c of consumptions) await this.store.add(c)
+      await this.planner.complete(m.id, m.day, consumptions[0]!.id)
+      this.announcement = missing > 0 ? `${m.title} logged (${missing} unknown food${missing === 1 ? '' : 's'} skipped)` : `${m.title} logged`
+    } catch {
+      this.announcement = `Couldn't log ${m.title}. Check the day's meals before trying again.`
+    } finally {
+      this.eating.delete(m.id)
     }
-    for (const c of consumptions) await this.store.add(c)
-    await this.planner.complete(m.id, m.day, consumptions[0]!.id)
-    this.announcement = missing > 0 ? `${m.title} logged (${missing} unknown food${missing === 1 ? '' : 's'} skipped)` : `${m.title} logged`
   }
 
   private onMealAct = (e: CustomEvent<{ act: string; itemId: string }>) => {
@@ -154,8 +168,11 @@ export class OylNutrition {
 
   private onMealRemove = (e: CustomEvent<string>) => {
     e.stopPropagation()
-    void this.planner?.remove(e.detail as Id)
-    this.announcement = 'Planned meal removed'
+    if (!this.planner) return
+    this.planner.remove(e.detail as Id).then(
+      () => { this.announcement = 'Planned meal removed' },
+      () => { this.announcement = "Couldn't remove the planned meal" },
+    )
   }
 
   private onPlanned = (e: Event) => {

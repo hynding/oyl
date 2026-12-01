@@ -82,6 +82,7 @@ test('save an adjusted plate as my own meal, find it after a reload, then delete
   await expect(editor(page).locator('[data-role="item"]')).toHaveCount(2)
   await planner(page).locator('summary').click()
   await act(page, 'delete-meal').click()
+  await act(page, 'confirm-delete-meal').click()
   await expect(planner(page).locator('ui-select[name="template"] select option', { hasText: name })).toHaveCount(0)
   await awaitOutboxDrained(page)
   await page.reload()
@@ -111,4 +112,17 @@ test('the meal library is admin-managed: another person cannot change or delete 
   const back = ((await (await request.get(`${API_URL}/meal-templates/${mine}`, { headers: as(someone) })).json()) as { data: Record<string, unknown> }).data
   expect(back['visibility']).toBe('private')
   expect(back['notes'] ?? null).toBeNull()
+})
+
+test('a public food is only its creator’s to change or delete: others get 404, never a 403 that signs them out (both backends)', async ({ request }) => {
+  const creator = await registerUser(request)
+  const someone = await registerUser(request)
+  const as = (u: { jwt: string }) => ({ Authorization: `Bearer ${u.jwt}` })
+  const id = crypto.randomUUID()
+  const food = { recordId: id, name: 'Shared food', slug: 'shared_food', facts: { calories: 100 }, visibility: 'public' }
+  expect((await request.put(`${API_URL}/consumables/${id}`, { headers: as(creator), data: { data: food } })).ok()).toBe(true)
+  expect((await request.put(`${API_URL}/consumables/${id}`, { headers: as(someone), data: { data: { ...food, name: 'Hijacked' } } })).status()).toBe(404)
+  expect((await request.delete(`${API_URL}/consumables/${id}`, { headers: as(someone) })).status()).toBe(404)
+  const row = ((await (await request.get(`${API_URL}/consumables/${id}`, { headers: as(someone) })).json()) as { data: Record<string, unknown> }).data
+  expect(row['name']).toBe('Shared food')
 })
