@@ -13,9 +13,9 @@ const tileRows = (root: HTMLElement) => qa(root, '[data-role="totals"] .tiles').
 const pickFilter = (root: HTMLElement, value: string) => q(root, 'ui-select[name="ledgerFilter"]')!.dispatchEvent(new CustomEvent('uiChange', { detail: { value }, bubbles: true, composed: true }))
 
 const checking = new Account({ name: 'Checking', currency: 'USD' })
-const tx = (major: number, direction: 'expense' | 'income', day: DayKey, extra: Partial<{ currency: string; note: string; accountId: string }> = {}) =>
+const tx = (major: number, direction: 'expense' | 'income', day: DayKey, extra: Partial<{ currency: string; note: string; accountId: string; hour: string }> = {}) =>
   new Transaction({
-    occurredAt: new Date(`${day.value}T12:00:00Z`), amount: Money.fromMajor(major, extra.currency ?? 'USD'), category: direction === 'income' ? 'salary' : 'groceries', direction,
+    occurredAt: new Date(`${day.value}T${extra.hour ?? '12'}:00:00Z`), amount: Money.fromMajor(major, extra.currency ?? 'USD'), category: direction === 'income' ? 'salary' : 'groceries', direction,
     ...(extra.note ? { note: extra.note } : {}), ...(extra.accountId ? { accountId: extra.accountId as never } : {}),
   })
 
@@ -66,7 +66,8 @@ describe('oyl-finance', () => {
   it('totals per currency and lists the month newest first with account names and signs', async () => {
     const t = today()
     const s = await stores([
-      tx(10, 'expense', t.addDays(-1), { accountId: checking.id, note: 'weekly shop' }),
+      // Earlier in the month — but still this month on the 1st, when "yesterday" is last month's.
+      tx(10, 'expense', t.value.endsWith('-01') ? t : t.addDays(-1), { accountId: checking.id, note: 'weekly shop', hour: '06' }),
       tx(30, 'income', t),
       tx(5, 'expense', t, { currency: 'EUR' }),
       tx(99, 'expense', t.addDays(-45)),
