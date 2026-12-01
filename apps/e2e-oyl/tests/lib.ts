@@ -6,6 +6,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test'
 export { awaitOutboxDrained, primeLocalMode } from '../lib/actions'
+import { awaitOutboxDrained } from '../lib/actions'
 
 /** Navigate via the primary nav (exercises the link interceptor, not page.goto). */
 export async function navTo(page: Page, route: string): Promise<void> {
@@ -43,7 +44,7 @@ export async function addTask(page: Page, title: string, due?: string): Promise<
 
 /** Add a consumable to the catalog through the stencil nutrition screen's disclosure form. */
 export async function addConsumable(page: Page, name: string, calories: string): Promise<void> {
-  const details = page.locator('oyl-nutrition details')
+  const details = page.locator('oyl-nutrition .catalog-section details')
   if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await details.locator('summary').click()
   const form = page.locator('oyl-consumable-form')
   await form.locator('ui-field[name="name"] input').fill(name)
@@ -145,4 +146,18 @@ export async function addGoal(page: Page, opts: { preset?: string; name?: string
   await form.locator('ui-field[name="target"] input').fill(opts.target)
   if (opts.period) await form.locator('ui-select[name="period"] select').selectOption(opts.period)
   await form.locator('ui-button[type="submit"] button').click()
+}
+
+/**
+ * Admin: publish the starter workout + meal libraries from Status and wait for the drain.
+ * Tests publish concurrently from different admin accounts: a starter food another admin
+ * created between this one's read and its PUT is refused with a 404 (only a creator may
+ * change a consumable) — expected, and settled by the outbox — so it's allowed here.
+ */
+export async function publishLibrary(page: Page, hygiene: { allow: (re: RegExp) => void }): Promise<void> {
+  hygiene.allow(/\/api\/consumables\/5a17f000-/)
+  await page.goto('/status')
+  await page.locator('oyl-status ui-button[data-act="publish-library"] button').click()
+  await expect.poll(() => deepText(page.locator('oyl-notice-host'))).toContain('to the shared library')
+  await awaitOutboxDrained(page)
 }

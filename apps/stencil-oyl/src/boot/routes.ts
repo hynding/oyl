@@ -118,6 +118,8 @@ export function buildRoutes(app: App, doc: Document): Routes {
       el.units = units()
       el.consumables = app.dataState.consumables
       el.consumableProducts = app.dataState.consumableProducts
+      el.planner = app.dataState.planner
+      el.templates = app.dataState.mealTemplates
       el.tz = app.tz
       return el
     },

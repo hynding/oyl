@@ -26,3 +26,6 @@ details oyl-consumable-form { padding: var(--space-4); }
   .tile b { font-size: var(--step-0); }
   .tile small { font-size: 0.56rem; letter-spacing: 0.02em; }
 }
+section { display: grid; gap: var(--space-2); }
+h3 { margin: 0; font-size: var(--step-0); }
+.summary { font-size: var(--step--1); color: var(--color-muted); font-variant-numeric: tabular-nums; }

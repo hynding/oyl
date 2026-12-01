@@ -99,18 +99,41 @@ Planned workouts also appear in the Planner agenda.
 
 ## PR 4 — Meal plan library + planned meals
 
-**Domain.** `MealTemplate` (catalog): `name, slug, mealType (breakfast | lunch | dinner | snack),
-items: { consumableId, servings }[], notes?`. `PlannedMeal` gains optional `items` (multi-food,
-in `details`) and `mealType`; the single-consumable form stays valid.
+**Domain.** `MealTemplate` (catalog, `nutrition/meal-template.ts`): `name, slug, mealType
+(breakfast | lunch | dinner | snack), items: MealItem[], notes?` where `MealItem` is
+`{ consumableId, servings }` (`nutrition/meal-item.ts`; `stepServings` moves ±½, floor ½).
+`PlannedMeal` gains `items` (always set; the first item is also the row's `consumableId` /
+`servings`), `mealType?` and `templateId?` — they ride the plan row's `details` json only when
+the meal has several foods, a slot or a template, so a simple planned meal stays column-only.
+`groceryList` sums every item. `mealNutrients(items, lookup)` totals a plate (counting unknown
+foods); `mealConsumptions(items, lookup, at)` builds the Consumptions for "Ate this".
+Names and slugs of routines and meal templates are capped at `NAME_MAX` (120); planned titles
+are cut to it in the planners.
 
-**Backend.** Catalog content-type `meal-template`. Starter templates reference starter
-consumables (published with them by the same admin action).
+**Backend.** Catalog content-type `meal-template` (`items` json, `mealType` enum, `notes` text,
+`visibility` default private, `creator`), same rules as `workout-routine` on both backends
+(PHP overlay `MealTemplateApiController`): admins publish/update public rows, everyone else's
+rows are private, a non-creator PUT/DELETE answers 404 (never 403, which signs the client out),
+an omitted `notes` is cleared.
 
-**UX (Nutrition screen).** "Plan meals" for the shown day: pick a template per meal slot or
-compose one, adjust servings per item with steppers (½ steps), swap an item from the catalog,
-see the planned day's totals vs. what's logged. "Ate this" logs the Consumption(s) and
-completes the plan; "Save as my template" stores a private copy. Planned meals also appear in
-the Planner agenda; the existing grocery-list aggregation keeps working off `consumableId`s.
+**Starter library.** `starterConsumables()` (24 whole foods, per household serving, rounded
+from USDA FDC) and `starterMealTemplates()` (14 meals across all four slots) with fixed ids.
+Status → "Publish starter workout & meal libraries" publishes routines, the foods that aren't
+in the catalog yet (a consumable can only be changed by its creator, so re-sending another
+admin's row would be refused), and the meal templates.
+
+**UX (Nutrition screen).** "Planned meals" for the shown day, by slot: food lines
+("1½ × Rolled oats (½ cup dry)"), calories, and "Planned N kcal · logged M kcal"; "Ate this"
+logs one Consumption per food (now on today, noon of that day in the profile's timezone
+otherwise) and completes the plan with the first; delete. "Plan a meal" (`oyl-meal-planner`):
+meal slot, "Start from" (the slot's library meals, then "(mine)", then "Build my own"), title,
+`oyl-meal-items-editor` (− / + servings in ½ steps, "Swap…" and "Add food…" pickers over the
+catalog, remove), live plate totals, Reset, "Add to <day>", and "Save as my meal" / delete
+mine. Planned meals also appear in the Planner agenda.
+
+**Sync.** Catalog lists (fan-out `CatalogClient.list` and `decodeBootstrap`) keep writes still
+queued in the outbox, so a refresh before the drain doesn't hide a just-saved meal or routine;
+a PUT answered 404 settles instead of blocking the outbox.
 
 ## Deploy note (every PR with a schema change)
 

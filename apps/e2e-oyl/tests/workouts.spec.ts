@@ -8,7 +8,7 @@
 import { test, expect, registerUser } from '../lib/fixtures'
 import { API_URL } from '../lib/urls'
 import type { Page } from '@playwright/test'
-import { awaitOutboxDrained, deepText } from './lib'
+import { awaitOutboxDrained, deepText, publishLibrary } from './lib'
 
 test.use({ admin: true })
 
@@ -19,20 +19,14 @@ const workoutRows = (page: Page) => page.locator('oyl-training [data-role="worko
 const step = (page: Page, i: number, field: string, dir: 1 | -1) =>
   editor(page).locator(`button[data-index="${i}"][data-field="${field}"][data-dir="${dir}"]`)
 
-async function publishLibrary(page: Page) {
-  await page.goto('/status')
-  await page.locator('oyl-status ui-button[data-act="publish-library"] button').click()
-  await expect.poll(() => deepText(page.locator('oyl-notice-host'))).toContain('starter routines to the shared library')
-  await awaitOutboxDrained(page)
-}
 
 async function pickRoutine(page: Page, label: string) {
   await planner(page).locator('ui-select[name="routine"] select').selectOption({ label })
 }
 
-test('plan a library routine with adjustments, mark it done, and it all persists', async ({ page, signIn }) => {
+test('plan a library routine with adjustments, mark it done, and it all persists', async ({ page, signIn, hygiene }) => {
   await signIn('/status')
-  await publishLibrary(page)
+  await publishLibrary(page, hygiene)
   await page.goto('/training')
   await pickRoutine(page, 'Push day')
   await expect.poll(() => deepText(editor(page).locator('[data-role="exercise"]').first())).toContain('Bench press')
@@ -62,9 +56,9 @@ test('plan a library routine with adjustments, mark it done, and it all persists
   await expect.poll(() => deepText(page.locator('oyl-planner'))).toContain('Push day')
 })
 
-test('save an adjusted routine as my own, find it after a reload, then delete it', async ({ page, signIn }) => {
+test('save an adjusted routine as my own, find it after a reload, then delete it', async ({ page, signIn, hygiene }) => {
   await signIn('/status')
-  await publishLibrary(page)
+  await publishLibrary(page, hygiene)
   await page.goto('/training')
   await pickRoutine(page, 'Easy run')
   await expect(editor(page).locator('[data-role="exercise"]')).toHaveCount(1) // the one-exercise routine is loaded
