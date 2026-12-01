@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
-import { kindOf } from '@oyl/all-of-oyl'
+import { kindOf, MEAL_TYPES } from '@oyl/all-of-oyl'
 
 const SRC_DIR = path.resolve(__dirname, '..', 'src')
 
@@ -778,6 +778,23 @@ describe('parity: workout-routine schema ↔ manifest (catalog kind)', () => {
     expect([f['type'], f['required'], f['unique']]).toEqual(['string', true, true])
     expect((attrs['exercises'] as Record<string, unknown>)['type']).toBe('json')
     expect((attrs['category'] as Record<string, unknown>)['enum']).toEqual(['strength', 'cardio', 'mobility', 'hiit', 'other'])
+    expect((attrs['creator'] as Record<string, unknown>)['target']).toBe('plugin::users-permissions.user')
+    expect((attrs['visibility'] as Record<string, unknown>)['default']).toBe('private')
+  })
+})
+
+describe('parity: meal-template schema ↔ manifest (catalog kind)', () => {
+  it('kindOf("mealTemplates") is catalog', () => {
+    expect(kindOf('mealTemplates')).toBe('catalog')
+  })
+
+  const attrs = attributes(loadSchema('meal-template'))
+
+  it('has recordId, the template fields, a creator and a private-by-default visibility', () => {
+    const f = attrs['recordId'] as Record<string, unknown>
+    expect([f['type'], f['required'], f['unique']]).toEqual(['string', true, true])
+    expect((attrs['items'] as Record<string, unknown>)['type']).toBe('json')
+    expect((attrs['mealType'] as Record<string, unknown>)['enum']).toEqual([...MEAL_TYPES])
     expect((attrs['creator'] as Record<string, unknown>)['target']).toBe('plugin::users-permissions.user')
     expect((attrs['visibility'] as Record<string, unknown>)['default']).toBe('private')
   })

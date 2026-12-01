@@ -3,6 +3,7 @@ import { User } from './user/user.js'
 import { LifeArea } from './core/life-area.js'
 import { Activity } from './activity/activity.js'
 import { WorkoutRoutine } from './fitness/workout-routine.js'
+import { MealTemplate } from './nutrition/meal-template.js'
 import { ActivitySession } from './activity/activity-session.js'
 import { Consumable } from './nutrition/consumable.js'
 import { ConsumableProduct } from './nutrition/consumable-product.js'
@@ -47,6 +48,7 @@ export const COLLECTIONS = {
   workoutRoutines: classCodec(WorkoutRoutine.fromJSON),
   consumables: classCodec(Consumable.fromJSON),
   consumableProducts: classCodec(ConsumableProduct.fromJSON),
+  mealTemplates: classCodec(MealTemplate.fromJSON),
   accounts: classCodec(Account.fromJSON),
   notes: classCodec(Note.fromJSON),
   consumptions: classCodec(Consumption.fromJSON),
@@ -74,7 +76,7 @@ export type EntityKind = 'catalog' | 'personal' | 'system'
 /** Authoritative kind per collection — drives the data-access path. */
 export const KINDS: Record<CollectionName, EntityKind> = {
   users: 'personal', lifeAreas: 'catalog', activities: 'catalog', workoutRoutines: 'catalog', consumables: 'catalog',
-  consumableProducts: 'catalog',
+  consumableProducts: 'catalog', mealTemplates: 'catalog',
   accounts: 'personal',
   notes: 'personal', consumptions: 'personal', transactions: 'personal',
   measurements: 'personal', activitySessions: 'personal',

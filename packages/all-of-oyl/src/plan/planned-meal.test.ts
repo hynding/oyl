@@ -65,4 +65,34 @@ describe('PlannedMeal', () => {
       expect((caught as DomainError)?.code).toBe('MALFORMED_JSON')
     }
   })
+
+  it('holds a multi-food meal with its type and template in details, and round-trips', () => {
+    const other = Id.of('00000000-0000-4000-8000-000000000034')
+    const templateId = Id.of('00000000-0000-4000-8000-000000000077')
+    const meal = new PlannedMeal({ title: 'Breakfast', day: day('2026-06-02'), items: [{ consumableId, servings: 1 }, { consumableId: other, servings: 0.5 }], mealType: 'breakfast', templateId })
+    expect(meal.consumableId).toBe(consumableId)
+    expect(meal.servings).toBe(1)
+    const json = meal.toJSON()
+    expect(json['details']).toEqual({ items: [{ consumableId, servings: 1 }, { consumableId: other, servings: 0.5 }], mealType: 'breakfast', templateId })
+    const back = PlannedMeal.fromJSON(json)
+    expect(back.items).toEqual(meal.items)
+    expect(back.mealType).toBe('breakfast')
+    expect(back.templateId).toBe(templateId)
+    expect(back.toJSON()).toEqual(json)
+  })
+
+  it('keeps a simple meal column-only, and reads one without details as a single item', () => {
+    const meal = new PlannedMeal({ title: 'Oats', day: day('2026-06-02'), consumableId, servings: 2 })
+    expect('details' in meal.toJSON()).toBe(false)
+    expect(PlannedMeal.fromJSON(meal.toJSON()).items).toEqual([{ consumableId, servings: 2 }])
+  })
+
+  it('rejects an empty item list and malformed details', () => {
+    const code = (fn: () => unknown) => { try { fn(); return undefined } catch (e) { return (e as DomainError).code } }
+    expect(code(() => new PlannedMeal({ title: 'x', day: day('2026-06-02'), items: [] }))).toBe('INVALID_QUANTITY')
+    const json = new PlannedMeal({ title: 'x', day: day('2026-06-02'), consumableId }).toJSON()
+    expect(code(() => PlannedMeal.fromJSON({ ...json, details: 'x' }))).toBe('MALFORMED_JSON')
+    expect(code(() => PlannedMeal.fromJSON({ ...json, details: { items: 'x' } }))).toBe('MALFORMED_JSON')
+    expect(code(() => PlannedMeal.fromJSON({ ...json, details: { mealType: 'brunch' } }))).toBe('MALFORMED_JSON')
+  })
 })

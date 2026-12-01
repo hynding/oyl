@@ -1,5 +1,5 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
-import { PlannedWorkout, WorkoutRoutine, progressExercise, toSlug, type DayKey, type Exercise, type Id, type Plan, type Units } from '@oyl/all-of-oyl'
+import { PlannedWorkout, WorkoutRoutine, progressExercise, toSlug, NAME_MAX, type DayKey, type Exercise, type Id, type Plan, type Units } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
 import { formatDayHeading } from '@oyl/all-of-oyl/format'
 
@@ -106,7 +106,8 @@ export class OylWorkoutPlanner {
     this.error = ''
     try {
       if (this.exercises.length === 0) throw new Error('Pick a routine to plan')
-      const title = (this.field('title')?.value ?? this.title).trim() || this.selected?.name || 'Workout'
+      // Capped: an over-long title would fail the backend's string column and wedge the outbox.
+      const title = ((this.field('title')?.value ?? this.title).trim() || this.selected?.name || 'Workout').slice(0, NAME_MAX)
       await this.planner.add(new PlannedWorkout({
         title, day: this.day, exercises: this.exercises,
         ...(this.selected ? { routineId: this.selected.id } : {}),
