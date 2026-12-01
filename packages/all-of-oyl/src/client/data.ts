@@ -106,7 +106,7 @@ export function createDataState<TTheme = unknown>(
       // One-request path: GET /bootstrap returned every backed collection — distribute
       // the decoded lists to the stores (zero per-collection reads) and derive counts
       // from the same payload. Unbacked stores (vault) hydrate off empty repos.
-      const lists = decodeBootstrap(payload)
+      const lists = decodeBootstrap(payload, outbox)
       opts.onBootstrap?.(lists, payload)
       await Promise.all([
         journal.hydrate({

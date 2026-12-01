@@ -43,9 +43,14 @@ export function createCatalogClient<T extends { id: Id }>(deps: {
     return data.map(decode)
   }
 
+  /**
+   * Server rows with this path's still-queued writes laid over them, in queue order: a
+   * refresh before the outbox drains must not make a just-created entry vanish (the next
+   * "create if missing" would then make a duplicate) or bring back a just-deleted one.
+   */
   async function list(): Promise<T[]> {
     const { data } = await api.find(path)
-    return data.map(decode)
+    return withQueuedWrites(data.map(decode), path, codec, outbox)
   }
 
   async function get(id: Id): Promise<T | undefined> {
@@ -63,4 +68,20 @@ export function createCatalogClient<T extends { id: Id }>(deps: {
   }
 
   return { search, list, get, create, remove }
+}
+
+/**
+ * Lay a path's still-queued outbox writes over server rows, in queue order (saves replace
+ * or add by id, deletes drop). Used wherever a catalog list is (re)read from the server.
+ */
+export function withQueuedWrites<T extends { id: Id }>(items: readonly T[], path: string, codec: Codec<T>, outbox: WriteOutbox): T[] {
+  const byId = new Map<Id, T>(items.map((item) => [item.id, item]))
+  for (const m of outbox.peekAll()) {
+    if (m.entity !== path) continue
+    const id = (m.payload as { id?: Id } | null)?.id
+    if (id === undefined) continue
+    if (m.op === 'delete') { byId.delete(id); continue }
+    try { byId.set(id, codec.fromJSON(m.payload)) } catch { /* an undecodable queued write is the flusher's problem */ }
+  }
+  return [...byId.values()]
 }

@@ -10,6 +10,7 @@ export interface ApiClient {
   /** 404 → undefined */
   findOne(path: string, id: string): Promise<unknown | undefined>
   create(path: string, data: unknown): Promise<unknown>
+  /** 404 → undefined (the write is refused for good; the outbox drops it rather than retry). */
   update(path: string, id: string, data: unknown): Promise<unknown>
   remove(path: string, id: string): Promise<void>
   /**
@@ -91,6 +92,9 @@ export function createApiClient(opts: {
     async update(path, id, data) {
       const url = `${root}/${path}/${id}`
       const result = await request('PUT', url, { data })
+      // 404: the record id belongs to someone else (or the row is gone). Retrying can never
+      // succeed, so it reads as settled — throwing would wedge every later outbox write.
+      if (result === undefined) return undefined
       const envelope = result as { data: unknown }
       return envelope.data
     },

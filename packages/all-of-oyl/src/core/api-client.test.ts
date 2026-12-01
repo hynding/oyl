@@ -222,6 +222,11 @@ describe('createApiClient', () => {
       expect(init.method).toBe('PUT')
       expect(JSON.parse(init.body as string)).toEqual({ data: { title: 'Updated' } })
     })
+
+    it('settles a 404 (a record id someone else owns) as undefined instead of throwing', async () => {
+      const client = createApiClient({ baseUrl, fetch: makeFetch(404, { error: { message: 'Not Found' } }), getToken })
+      await expect(client.update('articles', 'abc', { title: 'x' })).resolves.toBeUndefined()
+    })
   })
 
   describe('remove', () => {
