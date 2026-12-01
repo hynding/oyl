@@ -738,7 +738,7 @@ describe('parity: plan schema ↔ manifest (personal kind)', () => {
   it('plan schema stores every plan kind the client revives', () => {
     const f = attrs['kind'] as Record<string, unknown>
     expect(f['type']).toBe('enumeration')
-    expect(f['enum']).toEqual(expect.arrayContaining(['task', 'appointment', 'planned-meal']))
+    expect(f['enum']).toEqual(expect.arrayContaining(['task', 'appointment', 'planned-meal', 'planned-workout']))
   })
 
   it('plan schema has owner manyToOne relation (personal shape)', () => {
@@ -763,5 +763,22 @@ describe('parity: profile schema ↔ manifest (personal kind)', () => {
 
   it('profile units enum matches the User codec', () => {
     expect((attrs['units'] as Record<string, unknown>)['enum']).toEqual(['metric', 'imperial'])
+  })
+})
+
+describe('parity: workout-routine schema ↔ manifest (catalog kind)', () => {
+  it('kindOf("workoutRoutines") is catalog', () => {
+    expect(kindOf('workoutRoutines')).toBe('catalog')
+  })
+
+  const attrs = attributes(loadSchema('workout-routine'))
+
+  it('has recordId, the routine fields, a creator and a private-by-default visibility', () => {
+    const f = attrs['recordId'] as Record<string, unknown>
+    expect([f['type'], f['required'], f['unique']]).toEqual(['string', true, true])
+    expect((attrs['exercises'] as Record<string, unknown>)['type']).toBe('json')
+    expect((attrs['category'] as Record<string, unknown>)['enum']).toEqual(['strength', 'cardio', 'mobility', 'hiit', 'other'])
+    expect((attrs['creator'] as Record<string, unknown>)['target']).toBe('plugin::users-permissions.user')
+    expect((attrs['visibility'] as Record<string, unknown>)['default']).toBe('private')
   })
 })

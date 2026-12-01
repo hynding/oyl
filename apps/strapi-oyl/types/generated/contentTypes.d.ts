@@ -935,7 +935,7 @@ export interface ApiPlanPlan extends Struct.CollectionTypeSchema {
     durationMinutes: Schema.Attribute.Integer
     fulfilledBy: Schema.Attribute.JSON
     kind: Schema.Attribute.Enumeration<
-      ["task", "appointment", "planned-meal"]
+      ["task", "appointment", "planned-meal", "planned-workout"]
     > &
       Schema.Attribute.Required
     locale: Schema.Attribute.String & Schema.Attribute.Private
@@ -1042,6 +1042,52 @@ export interface ApiTransactionTransaction extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime
     updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
       Schema.Attribute.Private
+  }
+}
+
+export interface ApiWorkoutRoutineWorkoutRoutine
+  extends Struct.CollectionTypeSchema {
+  collectionName: "workout_routines"
+  info: {
+    description: "Library of workout routines. Public rows are the shared library (admins author them); private rows are a person's own copies."
+    displayName: "Workout routine"
+    pluralName: "workout-routines"
+    singularName: "workout-routine"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    category: Schema.Attribute.Enumeration<
+      ["strength", "cardio", "mobility", "hiit", "other"]
+    > &
+      Schema.Attribute.DefaultTo<"other">
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    creator: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    description: Schema.Attribute.Text
+    exercises: Schema.Attribute.JSON & Schema.Attribute.Required
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::workout-routine.workout-routine"
+    > &
+      Schema.Attribute.Private
+    name: Schema.Attribute.String & Schema.Attribute.Required
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    slug: Schema.Attribute.String & Schema.Attribute.Required
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    visibility: Schema.Attribute.Enumeration<["private", "public"]> &
+      Schema.Attribute.DefaultTo<"private">
   }
 }
 
@@ -1594,6 +1640,7 @@ declare module "@strapi/strapi" {
       "api::plan.plan": ApiPlanPlan
       "api::profile.profile": ApiProfileProfile
       "api::transaction.transaction": ApiTransactionTransaction
+      "api::workout-routine.workout-routine": ApiWorkoutRoutineWorkoutRoutine
       "plugin::content-releases.release": PluginContentReleasesRelease
       "plugin::content-releases.release-action": PluginContentReleasesReleaseAction
       "plugin::i18n.locale": PluginI18NLocale

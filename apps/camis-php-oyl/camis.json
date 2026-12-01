@@ -2,6 +2,75 @@
   "version": 1,
   "contentTypes": [
     {
+      "name": "WorkoutRoutine",
+      "kind": "collection",
+      "names": {
+        "display": "Workout routine",
+        "plural": "WorkoutRoutines",
+        "collection": "workout_routines"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "slug",
+          "required": true
+        },
+        {
+          "type": "enumeration",
+          "name": "category",
+          "values": [
+            "strength",
+            "cardio",
+            "mobility",
+            "hiit",
+            "other"
+          ],
+          "default": "other"
+        },
+        {
+          "type": "text",
+          "name": "description"
+        },
+        {
+          "type": "json",
+          "name": "exercises",
+          "required": true
+        },
+        {
+          "type": "relation",
+          "name": "creator",
+          "relationKind": "manyToOne",
+          "target": "User"
+        },
+        {
+          "type": "enumeration",
+          "name": "visibility",
+          "values": [
+            "private",
+            "public"
+          ],
+          "default": "private"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
       "name": "Transaction",
       "kind": "collection",
       "names": {
@@ -155,7 +224,8 @@
           "values": [
             "task",
             "appointment",
-            "planned-meal"
+            "planned-meal",
+            "planned-workout"
           ]
         },
         {

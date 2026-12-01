@@ -25,6 +25,7 @@ function fakeCatalog(initial = []) {
     list: async () => [...items],
     get: async (/** @type {import('@oyl/all-of-oyl').Id} */ id) => items.find((a) => a.id === id),
     create: (/** @type {Activity} */ item) => { items.push(item) },
+    remove: () => {},
   }
 }
 
@@ -181,6 +182,7 @@ describe('<oyl-activity-picker>', () => {
       list: async () => [],
       get: async () => undefined,
       create: () => {},
+      remove: () => {},
     }
 
     const el = picker(catalog)

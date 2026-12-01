@@ -32,6 +32,10 @@ const profileController = resolve(
   OVERLAY,
   "app/Http/Controllers/Api/ProfileApiController.php",
 )
+const routineController = resolve(
+  OVERLAY,
+  "app/Http/Controllers/Api/WorkoutRoutineApiController.php",
+)
 
 const hasPhp = (): boolean => {
   try {
@@ -134,6 +138,12 @@ describe("overlay PHP", () => {
     expect(src).toMatch(/orderBy\('id'\)/)
     for (const fn of ["index", "store", "update"]) expect(src).toContain(`public function ${fn}(`)
   })
+  it("workout routines: only admins publish to the library (same allowlist as /access)", () => {
+    const src = readFileSync(routineController, "utf8")
+    expect(src).toContain("extends Generated")
+    expect(src).toContain("OylAdmins::isAdmin(")
+    expect(src).toContain("config('oyl.admin_emails'")
+  })
   it("/access is JWT-guarded and reads the allowlist through config (survives config:cache)", () => {
     const src = readFileSync(routes, "utf8")
     expect(src).toMatch(/Route::middleware\(StrapiJwtGuard::class\)->get\('\/access'/)
@@ -141,7 +151,7 @@ describe("overlay PHP", () => {
     expect(readFileSync(oylConfig, "utf8")).toContain("env('OYL_ADMIN_EMAILS'")
   })
   it.skipIf(!hasPhp())("lints", () => {
-    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController])
+    for (const f of [routes, product, money, admins, oylConfig, txController, budgetController, profileController, routineController])
       expect(execFileSync("php", ["-l", f], { encoding: "utf8" })).toContain(
         "No syntax errors",
       )

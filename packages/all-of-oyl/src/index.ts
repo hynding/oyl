@@ -90,6 +90,11 @@ export { Budget } from './goal/budget.js'
 export { Task } from './plan/task.js'
 export { Appointment } from './plan/appointment.js'
 export { PlannedMeal } from './plan/planned-meal.js'
+export { PlannedWorkout } from './plan/planned-workout.js'
+export { WorkoutRoutine, ROUTINE_CATEGORIES, type RoutineCategory } from './fitness/workout-routine.js'
+export { starterRoutines } from './fitness/starter-routines.js'
+export { workoutSession, WORKOUT_ACTIVITY } from './fitness/workout-session.js'
+export { type Exercise, type ExerciseField, type TargetKind, parseExercise, exerciseToJSON, adjustExercise, progressExercise, estimateMinutes } from './fitness/exercise.js'
 export { Project } from './plan/project.js'
 export { DayPlan, type DayPlanSlot } from './plan/day-plan.js'
 export { Planner, type ScheduledSlot } from './plan/planner.js'
@@ -170,11 +175,13 @@ import type { Plan } from './core/plan.js'
 import { Task } from './plan/task.js'
 import { Appointment } from './plan/appointment.js'
 import { PlannedMeal } from './plan/planned-meal.js'
+import { PlannedWorkout } from './plan/planned-workout.js'
 
 const PLAN_REVIVERS: Readonly<Record<string, (shape: unknown) => Plan>> = {
   task: Task.fromJSON,
   appointment: Appointment.fromJSON,
   'planned-meal': PlannedMeal.fromJSON,
+  'planned-workout': PlannedWorkout.fromJSON,
 }
 
 /** Revive a heterogeneous plan shape by its kind discriminant. */

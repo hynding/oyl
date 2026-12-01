@@ -68,25 +68,34 @@ quantities use units `minutes` and `km` (entry converts from miles when imperial
 
 ## PR 3 — Workout routine library + planned workouts
 
-**Domain.** `WorkoutRoutine` (catalog): `name, slug, description?, category (strength | cardio |
-mobility | hiit | other), exercises: Exercise[]`. `Exercise`: `name, activitySlug?, sets,
-target: { kind: 'reps' | 'seconds' | 'distance', amount }, load?: { amount, unit: 'kg' }, restSeconds?,
-progression?: { field: 'reps' | 'load' | 'seconds' | 'distance', step }`.
-`PlannedWorkout extends Plan` (`kind: 'planned-workout'`, `due` day, `routineId?`, `exercises`
-snapshot carrying the user's adjustments).
+**Domain.** `WorkoutRoutine` (catalog): `name, slug, category (strength | cardio | mobility |
+hiit | other), description?, exercises: Exercise[]`. `Exercise` (plain data,
+`fitness/exercise.ts`): `name, sets, target: { kind: 'reps' | 'seconds' | 'distance', amount }`
+(distance in km), `load?` (kg), `restSeconds?`, `progression?: { field: 'amount' | 'load', step }`.
+`adjustExercise` / `progressExercise` clamp at floors; `estimateMinutes` (3 s/rep, 6 min/km,
+plus rest between sets). `PlannedWorkout extends Plan` (`kind: 'planned-workout'`, `due` day,
+`routineId?`, `exercises` snapshot) — its payload rides the plan row's `details` json.
+`workoutSession()` turns a done workout into one ActivitySession.
 
-**Backend.** Catalog content-type `workout-routine` (`exercises` json, `visibility`, `creator`).
-Starter library (~10 common routines: full-body strength, push/pull/legs, 5×5, 7-minute HIIT,
-couch-to-5k week 1, easy run, mobility flow…) shipped as data in `all-of-oyl` and published by
-an admin-only Status action "Publish starter library" (catalog upsert by fixed recordIds —
-idempotent). CMS editing via Strapi admin for public entries.
+**Backend.** Catalog content-type `workout-routine` (`exercises` json, `visibility` default
+private, `creator`). Only admins (`OYL_ADMIN_EMAILS`) store `public` rows — anyone else's
+routine is forced private — and any admin may update a public row (the library is
+admin-managed). Both backends (Strapi controller; PHP overlay `WorkoutRoutineApiController`).
+The plan `kind` enum gains `planned-workout`. Catalog `remove()` now enqueues a delete (the
+server honours it for the creator only), so people can delete their own routines.
 
-**UX (Training screen).** "Plan a workout" picks a routine for the shown day, opening an editor:
-per exercise, steppers (− / +) for sets, reps/seconds/distance and load, unit labels from
-`profile.units`, rest time; "Apply progression" bumps every exercise by its step (the rep/load
-adjustment); "Save as my routine" stores a private catalog copy. Planned workouts also appear in
-the Planner agenda. "Mark done" logs one ActivitySession per distinct activity (minutes +
-quantities) and completes the plan with those ids.
+**Starter library.** `starterRoutines()` (11 routines: full-body, push/pull/legs, 5×5,
+7-minute HIIT, couch-to-5K week 1, easy run, bodyweight basics, core, mobility flow) with
+fixed ids, published from Status → "Publish starter workout library" (admin; idempotent).
+CMS editing of public entries: Strapi admin, or edit the data and re-publish.
+
+**UX (Training screen).** "Planned workouts" for the shown day (exercise lines in the
+person's units; Mark done logs a session under a private "Workout" activity and completes the
+plan with its id; delete). "Plan a workout" (`oyl-workout-planner`): routine picker (library,
+then "(mine)"), title, `oyl-workout-editor` with − / + steppers for sets, reps/seconds/distance,
+load and rest (load ±2.5 kg or ±5 lb on the lb grid, distance ±0.5 km or ±0.25 mi; stored
+SI), "Apply progression", "Reset", "Add to <day>", and "Save as my routine" / delete mine.
+Planned workouts also appear in the Planner agenda.
 
 ## PR 4 — Meal plan library + planned meals
 

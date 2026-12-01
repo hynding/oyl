@@ -100,6 +100,8 @@ export function buildRoutes(app: App, doc: Document): Routes {
       el.store = app.dataState.journal
       el.units = units()
       el.activities = app.dataState.activities
+      el.planner = app.dataState.planner
+      el.routines = app.dataState.workoutRoutines
       el.tz = app.tz
       return el
     },
