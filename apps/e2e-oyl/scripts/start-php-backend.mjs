@@ -16,6 +16,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { useOylDataFixture } from './oyl-data-fixture.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const LARAVEL = path.resolve(__dirname, '..', '..', 'camis-php-oyl', 'laravel')
@@ -63,6 +64,9 @@ const stopAll = (signal) => {
 process.on('SIGTERM', () => stopAll('SIGTERM'))
 process.on('SIGINT', () => stopAll('SIGINT'))
 process.on('exit', stopStrapi)
+
+// The food database: built once here so strapi (child) and PHP read the same fixture file.
+useOylDataFixture()
 
 const strapiEnv = { ...process.env, JWT_SECRET }
 strapi = spawn(process.execPath, [path.join(__dirname, 'start-backend.mjs')], {
@@ -112,6 +116,8 @@ const env = {
   // (10/min per client) would 429 everything after the tenth. Strapi throttles neither
   // route this way, so lifting it here keeps the two backends comparable.
   CAMIS_AUTH_THROTTLE_PER_MINUTE: '100000',
+  // /api/food-db/* (also inherited via process.env; explicit so the dependency is visible).
+  OYL_DATA_SQLITE: process.env.OYL_DATA_SQLITE,
 }
 
 const check = spawnSync('php', ['artisan', 'camis:strapi-schema-check'], {
