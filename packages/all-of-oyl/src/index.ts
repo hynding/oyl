@@ -83,6 +83,18 @@ export { mealNutrients } from './nutrition/meal-totals.js'
 export { mealConsumptions } from './nutrition/eat-meal.js'
 export { starterConsumables, starterMealTemplates } from './nutrition/starter-meals.js'
 export { sumNutrients } from './nutrition/totals.js'
+export {
+  SEED_NUTRIENTS,
+  SEED_SOURCES,
+  canonicalUpc,
+  servingOptions,
+  sourceLabel,
+  toCatalogRecords,
+  type SeedFood,
+  type SeedFoodSummary,
+  type SeedServing,
+  type SeedSource,
+} from './nutrition/seed-food.js'
 export { Account } from './finance/account.js'
 export { Transaction, type TransactionDirection } from './finance/transaction.js'
 export { Measurement } from './track/measurement.js'
