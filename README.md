@@ -38,9 +38,20 @@ pnpm e2e                  # Playwright browser suite (servers auto-start)
 pnpm vanilla dev          # the legacy vanilla-JS app, http://localhost:8041 (backend on :1340)
 ```
 
+**Food search** (Nutrition → Search foods) needs the food database: run `pnpm oyl-data:fetch` once (it downloads the pinned [oyl-data](https://github.com/hynding/oyl-data) release into `.cache/oyl-data/`, about 84 MB). Without it the app works as before, with no search option.
+
 Natively the app boots against `http://localhost:1340/api` with no configuration. In Docker the backend is published on 3340, so go to **Status → Connection**, set `http://localhost:3340/api`, **Apply & reload**, then sign in.
 
 See [`CLAUDE.md`](CLAUDE.md) for the full port map, per-package test/typecheck commands, and project conventions, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for development practices (Definition of Done, testing, workflow, git).
+
+## Third-party data
+
+Food search copies foods from the [oyl-data](https://github.com/hynding/oyl-data) database, which is built from:
+
+- **Open Food Facts** — Contains data from Open Food Facts (https://openfoodfacts.org), ODbL 1.0. Product data © Open Food Facts contributors under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/); the derived database is offered under ODbL by oyl-data (see its `LICENSE-DATA.md`).
+- **USDA FoodData Central** — Source: USDA FoodData Central (https://fdc.nal.usda.gov). Public domain.
+
+The app shows the same attribution under its search results, with a link to the release in use, and labels each copied catalog item with its source.
 
 ## License
 

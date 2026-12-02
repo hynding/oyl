@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process"
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
@@ -131,5 +131,84 @@ describe("scripts/dreamhost/publish-api.sh preflight (behavioural)", () => {
     const res = setup(["php", "composer"])
     expect(res.stderr).not.toContain("php/composer missing")
     expect(res.status, res.stderr).toBe(0)
+  })
+})
+
+// The food database step: fakes record the remote steps in order (ssh logs which script its stdin
+// carried and its remote command; rsync and curl log themselves) without running any of them.
+describe("scripts/dreamhost/publish-api.sh oyl-data (behavioural)", () => {
+  let tmp: string
+  afterEach(() => { if (tmp) rmSync(tmp, { recursive: true, force: true }) })
+
+  const writeExec = (path: string, body: string) => { writeFileSync(path, body); chmodSync(path, 0o755) }
+  const publish = (args: string[], opts: { status?: string; apiUrl?: boolean } = {}) => {
+    tmp = mkdtempSync(join(tmpdir(), "publish-api-data-"))
+    const script = join(tmp, "scripts", "dreamhost", "publish-api.sh")
+    mkdirSync(join(tmp, "scripts", "dreamhost"), { recursive: true })
+    mkdirSync(join(tmp, "scripts", "oyl-data"), { recursive: true })
+    copyFileSync(SCRIPT, script)
+    for (const f of ["fetch.sh", "release.env"]) copyFileSync(resolve(SCRIPT, "..", "..", "oyl-data", f), join(tmp, "scripts", "oyl-data", f))
+    mkdirSync(join(tmp, "apps", "camis-php-oyl", "laravel"), { recursive: true })
+    writeFileSync(join(tmp, "apps", "camis-php-oyl", "laravel", "artisan"), "")
+    const bin = join(tmp, "bin"); const log = join(tmp, "steps.log")
+    mkdirSync(bin)
+    writeExec(join(bin, "git"), "#!/bin/bash\nprintf 'abc1234\\n'\n")
+    writeExec(join(bin, "rsync"), `#!/bin/bash\nfor a in "$@"; do [[ $a == -n ]] && { echo "rsync-dry" >> '${log}'; exit 0; }; done\necho rsync >> '${log}'\n`)
+    writeExec(join(bin, "ssh"), [
+      "#!/bin/bash",
+      "input=\"$(cat)\"",
+      "kind=none",
+      "[[ $input == *'oyl-data fetch'* && $input == *'OYL_DATA_TAG='* ]] && kind=fetch",
+      "[[ $input == *'camis:strapi-schema-check'* ]] && kind=remote-body",
+      `printf 'ssh %s | %s\\n' "$kind" "\${@: -1}" >> '${log}'`,
+    ].join("\n"))
+    writeExec(join(bin, "curl"), [
+      "#!/bin/bash",
+      "url=\"${@: -1}\"",
+      `echo "curl $url" >> '${log}'`,
+      "case \"$url\" in *_health) printf 204 ;; *food-db/status) printf '%s' \"$FAKE_STATUS\" ;; esac",
+    ].join("\n"))
+    const res = spawnSync("bash", [script, ...args], {
+      env: {
+        PATH: `${bin}:${process.env.PATH ?? ""}`, HOME: "/nonexistent", DH_SSH: "x@y", DH_API_ROOT: "camis",
+        ...(opts.apiUrl === false ? {} : { DH_API_URL: "https://api.test" }),
+        FAKE_STATUS: opts.status ?? '{"data":{"available":true,"release":"v2026.11.18"}}',
+      },
+      encoding: "utf8",
+    })
+    const steps = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []
+    return { res, steps }
+  }
+
+  it("downloads the pinned release before the rsync and flips `current` only after the schema check", () => {
+    const { res, steps } = publish([])
+    expect(res.status, res.stderr).toBe(0)
+    const at = (re: RegExp) => steps.findIndex((s) => re.test(s))
+    const fetch = at(/^ssh fetch \| .*--dir camis\/oyl-data --no-switch/)
+    const rsync = at(/^rsync$/)
+    const body = at(/^ssh remote-body/)
+    const flip = at(/^ssh fetch \| .*--dir camis\/oyl-data --switch-only/)
+    expect([fetch, rsync, body, flip].every((i) => i >= 0), steps.join("\n")).toBe(true)
+    expect(fetch).toBeLessThan(rsync)
+    expect(rsync).toBeLessThan(body)
+    expect(body).toBeLessThan(flip)
+    // the remote shell is a login shell (DreamHost's PHP/sqlite tools) reading the piped script
+    expect(steps[fetch]).toContain("bash -l -s --")
+  })
+
+  it("with DH_API_URL, fails unless /api/food-db/status reports available, pointing at the README", () => {
+    const ok = publish([])
+    expect(ok.steps).toContain("curl https://api.test/api/food-db/status")
+    const off = publish([], { status: '{"data":{"available":false}}' })
+    expect(off.res.status).toBe(1)
+    expect(off.res.stderr).toContain("food database")
+    expect(off.res.stderr).toContain("apps/camis-php-oyl/README.md")
+  })
+
+  it("--dry-run runs no remote fetch", () => {
+    const { res, steps } = publish(["--dry-run"])
+    expect(res.status, res.stderr).toBe(0)
+    expect(steps.some((s) => s.startsWith("ssh fetch"))).toBe(false)
+    expect(steps).toContain("rsync-dry")
   })
 })
