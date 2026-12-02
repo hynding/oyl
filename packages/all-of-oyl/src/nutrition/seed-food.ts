@@ -1,4 +1,6 @@
+import { Id } from '../core/id.js'
 import { NAME_MAX, toSlug } from '../core/slug.js'
+import { uuidV5 } from '../core/uuid-v5.js'
 import { Consumable } from './consumable.js'
 import { ConsumableProduct } from './consumable-product.js'
 import { type NutrientUnit } from './nutrient-registry.js'
@@ -76,6 +78,16 @@ export const SEED_NUTRIENTS: ReadonlyArray<{ id: string; unit: NutrientUnit; slu
   { id: 'vitamin_c', unit: 'mg', slug: 'vitamin-c' },
 ]
 
+/**
+ * Namespace for copy ids. Copies are named, not random: `consumable|<sourceId>|<amount>|<unit>`
+ * and `product|<sourceId>`. Two clients copying the same food (and serving) at the same moment
+ * therefore write the SAME record ids, and the backends converge them onto one row — the
+ * product through the UPC dedupe, the consumable because a PUT of someone else's record id is
+ * refused (404, which the outbox settles) instead of making a second row. Never change these
+ * strings or the namespace: existing copies would stop matching their re-copies.
+ */
+const COPY_NAMESPACE = 'bd856114-e779-464c-9ecc-4339d689ff6a'
+
 /** Attribution texts from oyl-data's LICENSE-DATA.md (D7). */
 export const SEED_SOURCES = {
   off: {
@@ -130,7 +142,9 @@ export function servingOptions(food: SeedFood): SeedServing[] {
  * The catalog copy of `food` sized by the serving `servingKey` (from `servingOptions`):
  * a Consumable, plus a linked ConsumableProduct for packaged products. Facts are per that
  * serving — label-stated per-serving values where the label gives them, else per100 × size / 100 —
- * rounded to 2 decimals. Fresh ids; dedupe against the catalog is the caller's job.
+ * rounded to 2 decimals. Ids are derived from the food and serving (see COPY_NAMESPACE), so the
+ * same pick anywhere yields the same records; reusing a copy already in the catalog is the
+ * caller's job.
  */
 export function toCatalogRecords(
   food: SeedFood,
@@ -150,10 +164,15 @@ export function toCatalogRecords(
       ? food.brand !== undefined ? ` — ${food.brand}` : ''
       : index === 0 ? '' : ` (${serving.household ?? serving.label})`
   const name = fitName(food.name, suffix)
-  const consumable = new Consumable({ name, slug: toSlug(name), facts, ...allergens, ...source })
+  const size = facts.servingSize!
+  const consumable = new Consumable({
+    id: Id.of(uuidV5(COPY_NAMESPACE, `consumable|${food.id}|${size.amount}|${size.unit}`)),
+    name, slug: toSlug(name), facts, ...allergens, ...source,
+  })
   if (food.kind !== 'product') return { consumable }
 
   const product = new ConsumableProduct({
+    id: Id.of(uuidV5(COPY_NAMESPACE, `product|${food.id}`)),
     consumableId: consumable.id,
     name: fitName(food.name, ''),
     ...(food.brand !== undefined ? { brand: food.brand } : {}),

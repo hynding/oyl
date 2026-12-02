@@ -24,6 +24,8 @@ const lemonade = FOODS['off:00000008770000']!
 const pretzels = FOODS['off:00070552502000']!
 
 const RELEASE = 'v2026.11.18'
+/** uuid.uuid5(UUID('bd856114-e779-464c-9ecc-4339d689ff6a'), '<kind>|<sourceId>[|<amount>|<unit>]') in Python. */
+const PINNED = { jifConsumable: '62213140-f656-59c0-b8b5-8c1015107cac', jifProduct: 'f8554110-6ae3-5acd-bab1-08435caf72ef', bananaCup: '6444d4a6-b001-5720-8a31-0e7c1a5550bb' }
 
 describe('SEED_NUTRIENTS', () => {
   it('maps every D3 row onto a registry nutrient in its canonical unit (no conversion needed)', () => {
@@ -244,3 +246,40 @@ describe('sources', () => {
     expect(SEED_SOURCES.fdc).toEqual({ label: 'USDA', text: 'Source: USDA FoodData Central.', url: 'https://fdc.nal.usda.gov' })
   })
 })
+
+describe('toCatalogRecords — deterministic ids (concurrent copies converge)', () => {
+  it('the same food and serving always yields the same ids, wherever it is copied', () => {
+    const a = toCatalogRecords(jifCreamy, 'serving', RELEASE)
+    const b = toCatalogRecords(jifCreamy, 'serving', 'v2099.01.01') // a later release: still the same copy
+    expect(b.consumable.id).toBe(a.consumable.id)
+    expect(b.product!.id).toBe(a.product!.id)
+    expect(a.product!.consumableId).toBe(a.consumable.id)
+    expect(a.product!.id).not.toBe(a.consumable.id)
+  })
+
+  it('a different serving of a generic food is a different copy; different foods never share ids', () => {
+    const cup = toCatalogRecords(banana, 'portion:1', RELEASE).consumable.id
+    expect(toCatalogRecords(banana, 'portion:1').consumable.id).toBe(cup)
+    expect(toCatalogRecords(banana, 'portion:2').consumable.id).not.toBe(cup)
+    expect(toCatalogRecords(banana, '100g').consumable.id).not.toBe(cup)
+    // One id per distinct (food, amount, unit) — the same rule copyToCatalog's reuse applies.
+    const byKey = new Map<string, string>()
+    for (const f of Object.values(FOODS)) {
+      for (const o of servingOptions(f)) {
+        const r = toCatalogRecords(f, o.key)
+        byKey.set(`consumable|${f.id}|${o.amount}|${o.unit}`, r.consumable.id)
+        if (r.product) byKey.set(`product|${f.id}`, r.product.id)
+      }
+    }
+    expect(new Set(byKey.values()).size).toBe(byKey.size)
+    // The slider's two 60 g portions ("1 miniature", "Quantity not specified") are one copy.
+    expect(toCatalogRecords(slider, 'portion:1').consumable.id).toBe(toCatalogRecords(slider, 'portion:0').consumable.id)
+  })
+
+  it('ids are pinned: changing the derivation would split every existing copy from its re-copies', () => {
+    expect(toCatalogRecords(jifCreamy, 'serving').consumable.id).toBe(PINNED.jifConsumable)
+    expect(toCatalogRecords(jifCreamy, 'serving').product!.id).toBe(PINNED.jifProduct)
+    expect(toCatalogRecords(banana, 'portion:1').consumable.id).toBe(PINNED.bananaCup)
+  })
+})
+
