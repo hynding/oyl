@@ -4,11 +4,11 @@ A personal productivity stack for tracking daily activities, goals, and nutritio
 
 ## Members
 
-- **`@oyl/all-of-oyl`** (`packages/all-of-oyl`) — shared zero-dependency TypeScript domain core (`src/`: journal, planner, vault, goals, insights, sharing, plus the offline-first sync engine). The single source of truth.
+- **`@oyl/all-of-oyl`** (`packages/all-of-oyl`) — shared zero-dependency TypeScript domain core (`src/`: journal, planner, nutrition, fitness, finance, vault, goals, insights, sharing) plus the shared client layer (`/client`: signals, stores, the boot read and the write outbox). The single source of truth.
 - **`@oyl/ui-oyl`** (`packages/ui-oyl`) — domain-agnostic Stencil component library: design tokens, the eight themes and the `ui-*` primitives.
 - **`@oyl/stencil-oyl`** (`apps/stencil-oyl`) — the web app: a Stencil shell + screens composed from `ui-oyl` and the shared client layer; online-first, account-required; deployed to the production host.
-- **`@oyl/strapi-oyl-app`** (`apps/strapi-oyl`) — backend-agnostic Strapi 5 reference backend for the OYL sync protocol (`docs/oyl-sync-protocol-v1.md`).
-- **`@oyl/camis-php-oyl`** (`apps/camis-php-oyl`) — the same API as `strapi-oyl`, generated as a Laravel app by [camis](https://github.com/hynding/camis) for PHP shared hosting.
+- **`@oyl/strapi-oyl-app`** (`apps/strapi-oyl`) — the Strapi 5 backend; it owns the database schema and roles (and serves `pnpm dev` locally).
+- **`@oyl/camis-php-oyl`** (`apps/camis-php-oyl`) — the same API as `strapi-oyl` on the same database, generated as a Laravel app by [camis](https://github.com/hynding/camis) — the production API on the production host.
 - **`@oyl/e2e-oyl`** (`apps/e2e-oyl`) — Playwright browser suite driving the real app against the real backend.
 - **`@oyl/ocari-oyl`** (`packages/ocari-oyl`) — receipt/document image parsing CLI (OCR + local LLM).
 - **`@oyl/vanilla-oyl`** (`apps/vanilla-oyl`) — the original zero-dependency vanilla-JS app, **frozen legacy** since the Stencil cutover: still runs and is unit-tested, kept for reference (`apps/vanilla-oyl/README.md`).

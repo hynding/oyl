@@ -47,11 +47,13 @@ the environment wins, so the suite can also be pointed at a real release.
   the backends' `OYL_ADMIN_EMAILS` allowlist (`@admin.example.com`, set in
   `scripts/start-backend.mjs` / `start-php-backend.mjs`). The Status screen is
   admin-only — a spec that opens `/status` needs it; a plain user lands on `/journal` instead.
-- **Backed vs unbacked**: only notes, consumptions, accounts, transactions, budgets,
-  measurements, activity-sessions, and goals are server-backed (`BACKED` in
-  `packages/all-of-oyl/src/client/storage/bootstrap.ts`). Assert persistence across `page.reload()`
-  ONLY for backed collections (use `awaitOutboxDrained(page)` first). Planner/vault/users
-  are in-session only until they gain backends — when they do, add round-trip tests.
+- **Backed vs unbacked**: server-backed are notes, consumptions, accounts, transactions,
+  budgets, measurements, activity-sessions, goals, plans and the profile (`users`), plus the
+  catalogs (activities, workout routines, consumables, consumable products, meal templates)
+  — `BACKED`/`CATALOG_BACKED` in `packages/all-of-oyl/src/client/storage/bootstrap.ts`.
+  Assert persistence across `page.reload()` ONLY for those (use `awaitOutboxDrained(page)`
+  first). Projects, day plans and the vault are in-session only until they gain backends —
+  when they do, add round-trip tests.
 - **Both projects run every spec**: desktop (1280×800) and mobile (Pixel 7). Guard
   mobile-only assertions with `test.skip(!isMobile, ...)`. Playwright CSS pierces the
   app's open shadow roots — selectors reach into the primitives: `ui-field[name=…] input`,
