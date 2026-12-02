@@ -422,7 +422,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `packages/all-of-oyl/src/client/stores/food-search.ts` + `food-search.test.ts`, `packages/all-of-oyl/src/client/index.ts` (export `createFoodSearchStore`, `type FoodSearchStore`, `type FoodDbStatus`)
 
-- [ ] **Step 1: failing tests** (fake `fetch`/`ApiClient`, real `signal`):
+- [x] **Step 1: failing tests** (fake `fetch`/`ApiClient`, real `signal`):
   - `probe()` sets `availability` from a 200; a network error or non-200 leaves `{available:false}` and does not throw.
   - `search` sends `q`/`kind`/`page`/`pageSize` and returns `{items, hasMore}`.
   - `get` URL-encodes the id.
@@ -433,8 +433,13 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
     - creates a new one for a different portion;
     - reuses by `sourceId` or by `upc` for products;
     - takes the "product visible, parent not" path, creating a consumable only.
-- [ ] **Step 2: implement.**
-- [ ] **Step 3: gate + commit.** `pnpm all-of test`, `typecheck:src` and `build`. Commit as `feat(all-of-oyl): food-search client store`.
+- [x] **Step 2: implement.**
+- [x] **Step 3: gate + commit.** `pnpm all-of test`, `typecheck:src` and `build`. Commit as `feat(all-of-oyl): food-search client store`.
+- **Done 2026-12-02.**
+  - **`probe()`** adopts a status only when it says `available: true` and carries a `release`. A 500, a bad body or a network error leaves `{ available: false }`.
+  - **`search`** omits unset params. A 503 or other failure comes through as `ApiClient`'s `HttpRepositoryError`, for the UI's error state.
+  - **`copyToCatalog`** takes the catalog stores' `all()`/`add()` slice (`CatalogTargets`) and returns `{ consumableId, consumableProductId?, name, reused }`.
+  - **Dedupe beyond the plan.** On the "product visible, parent not" path, a second pick reuses the consumable copy the first pick made (same `sourceId` and serving), so the user doesn't get one new copy per pick.
 
 ## Task 9: `oyl-food-search` component
 
