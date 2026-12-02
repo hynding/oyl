@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\FoodDbController;
 use App\Http\Middleware\OylOmitNulls;
-use App\Http\Middleware\OylSerializeUpserts;
 use App\Http\Middleware\StrapiJwtGuard;
 use App\Http\Serializers\AccountSerializer;
 use App\Http\Serializers\ActivitySerializer;
@@ -46,12 +45,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-// Concurrent PUTs for one new record (two tabs draining one outbox) must not both insert:
-// the generated upsert is check-then-insert with no unique index behind it. Route
+// strapi-oyl answers an unset field as an absent key; camis answers Strapi's null. Route
 // middleware groups resolve at dispatch, so pushing from here (inside route loading) applies
 // to every api route, generated ones included — bootstrap/app.php is generated, not overlay.
-Route::getFacadeRoot()->pushMiddlewareToGroup('api', OylSerializeUpserts::class);
-// strapi-oyl answers an unset field as an absent key; camis answers Strapi's null.
 Route::getFacadeRoot()->pushMiddlewareToGroup('api', OylOmitNulls::class);
 
 /**
@@ -166,8 +162,8 @@ Route::get('/google/config', fn () => response()->json(['configured' => false]))
 
 /**
  * The oyl-data food database (mirrors apps/strapi-oyl/src/api/food-db): `status` is public (the
- * client probes it before sign-in, like /google/config); the data routes need a JWT. Reads only,
- * so OylSerializeUpserts passes them straight through.
+ * client probes it before sign-in, like /google/config); the data routes need a JWT. Reads only;
+ * OylOmitNulls leaves their bodies as they are (held to strapi-oyl's goldens).
  */
 Route::get('/food-db/status', [FoodDbController::class, 'status']);
 Route::middleware(StrapiJwtGuard::class)->group(function (): void {
