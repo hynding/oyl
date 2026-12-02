@@ -9,6 +9,7 @@
         "plural": "WorkoutRoutines",
         "collection": "workout_routines"
       },
+      "description": "Library of workout routines. Public rows are the shared library (admins author them); private rows are a person's own copies.",
       "fields": [
         {
           "type": "string",
@@ -402,6 +403,7 @@
         "plural": "MealTemplates",
         "collection": "meal_templates"
       },
+      "description": "Library of planned meals: consumables with servings. Public rows are the shared library (admins author them); private rows are a person's own.",
       "fields": [
         {
           "type": "string",
@@ -491,7 +493,8 @@
         },
         {
           "type": "text",
-          "name": "refreshToken"
+          "name": "refreshToken",
+          "private": true
         },
         {
           "type": "relation",
@@ -1030,6 +1033,7 @@
         "collection": "components_nutrition_additional_nutrients",
         "group": "nutrition"
       },
+      "description": "An extensible nutrient (registry slug + canonical-unit amount).",
       "fields": [
         {
           "type": "string",
@@ -1049,6 +1053,7 @@
         "collection": "components_nutrition_nutrition_facts",
         "group": "nutrition"
       },
+      "description": "FDA nutrition facts mirroring the domain NutritionFacts: typed amount columns + nested servingSize + extensible additional nutrients. (ingredients/allergens live on consumable/consumable-product, not here — Consumption has facts but no ingredients.)",
       "fields": [
         {
           "type": "decimal",
@@ -1134,6 +1139,7 @@
         "collection": "components_nutrition_serving_sizes",
         "group": "nutrition"
       },
+      "description": "A serving size mirroring the domain ServingSize: amount + unit (+ optional household measure).",
       "fields": [
         {
           "type": "decimal",
@@ -1157,6 +1163,7 @@
         "collection": "components_finance_money",
         "group": "finance"
       },
+      "description": "A monetary amount mirroring the domain Money: minor units (biginteger, overflow-safe, negatives allowed for refunds) + ISO currency + exponent.",
       "fields": [
         {
           "type": "bigInteger",
@@ -1178,6 +1185,7 @@
         "collection": "components_activity_quantities",
         "group": "activity"
       },
+      "description": "An activity quantity mirroring the domain Quantity: amount + unit.",
       "fields": [
         {
           "type": "float",
