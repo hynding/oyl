@@ -445,7 +445,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `apps/stencil-oyl/src/components/oyl-food-search/{oyl-food-search.tsx,oyl-food-search.css,oyl-food-search.spec.tsx}`, `apps/stencil-oyl/src/nutrition/format.ts` (+ `format.unit.ts`: `foodResultMeta(summary, units)` and `catalogMeta(consumable)`, which appends `sourceLabel`)
 
-- [ ] **Step 1: failing specs** (fake store through `core()` signals; fake timers for the debounce):
+- [x] **Step 1: failing specs** (fake store through `core()` signals; fake timers for the debounce):
   - 1 char doesn't search; 2+ chars searches once after 250 ms; a stale response arriving after a newer one is ignored.
   - The kind segment re-queries.
   - Rows render name and meta.
@@ -455,11 +455,19 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - Empty and error states render.
   - The attribution footer shows both texts and the release link.
   - **No `details` element and no `ui-button[type=submit]` in the shadow root** (a guard spec).
-- [ ] **Step 2: implement.**
+- [x] **Step 2: implement.**
   - Uses the `ui-field`, `ui-segment`, `ui-select` and `ui-button` primitives, which are already registered in `src/global/app.ts`.
   - Handlers are stable and read `this.*` at call time (the CLAUDE.md `ui-*` listener gotcha).
   - The `picked` event name doesn't collide with any native event.
-- [ ] **Step 3: gate + commit.** `pnpm stencil test|typecheck|build`. Commit as `feat(stencil-oyl): oyl-food-search`.
+- [x] **Step 3: gate + commit.** `pnpm stencil test|typecheck|build`. Commit as `feat(stencil-oyl): oyl-food-search`.
+- **Done 2026-12-02.**
+  - **One delegated click handler** on the component's wrapper reads `data-act`/`data-id` from `composedPath()`, so no `ui-button` keeps a stale per-row listener.
+  - **Search only.** Kind changes re-query immediately. Typing below 2 characters clears the results and drops anything still in flight.
+  - **Fixture.** The spec reads all-of-oyl's `seed-food.fixtures.json` for real `SeedFood`s.
+  - **Debounce.** Its spec uses fake timers (`setTimeout`/`clearTimeout` only, started after the first render). The other specs wait in real time.
+  - **Single-option foods** show a "Serving: …" line instead of the select.
+  - **Errors** are user-facing text ("Food search is unavailable right now…"). The server's status code is not shown.
+  - **Format helpers:** `foodResultMeta` gives `[brand ·] <macros> per 100 g|ml · <source>` and `catalogMeta` gives `<nutrients> · <source>`. They live in `src/nutrition/format.ts`, with unit tests.
 
 ## Task 10: Wire search into Nutrition
 

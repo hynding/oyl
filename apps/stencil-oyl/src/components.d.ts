@@ -16,6 +16,7 @@ import { ConsumablesWriter } from "./components/oyl-consumable-form/oyl-consumab
 import { ContactsWriter } from "./components/oyl-contact-form/oyl-contact-form";
 import { DocumentsWriter } from "./components/oyl-document-form/oyl-document-form";
 import { AccountsStore, BudgetsStore, FinanceReader } from "./components/oyl-finance/oyl-finance";
+import { CatalogWriters, FoodPick, FoodSearchPort } from "./components/oyl-food-search/oyl-food-search";
 import { GiftIdeasWriter } from "./components/oyl-gift-idea-form/oyl-gift-idea-form";
 import { GoalsWriter } from "./components/oyl-goal-form/oyl-goal-form";
 import { GoalsJournal, GoalsStore } from "./components/oyl-goals/oyl-goals";
@@ -56,6 +57,7 @@ export { ConsumablesWriter } from "./components/oyl-consumable-form/oyl-consumab
 export { ContactsWriter } from "./components/oyl-contact-form/oyl-contact-form";
 export { DocumentsWriter } from "./components/oyl-document-form/oyl-document-form";
 export { AccountsStore, BudgetsStore, FinanceReader } from "./components/oyl-finance/oyl-finance";
+export { CatalogWriters, FoodPick, FoodSearchPort } from "./components/oyl-food-search/oyl-food-search";
 export { GiftIdeasWriter } from "./components/oyl-gift-idea-form/oyl-gift-idea-form";
 export { GoalsWriter } from "./components/oyl-goal-form/oyl-goal-form";
 export { GoalsJournal, GoalsStore } from "./components/oyl-goals/oyl-goals";
@@ -220,6 +222,22 @@ export namespace Components {
           * @default 'UTC'
          */
         "tz": string;
+    }
+    /**
+     * Search the oyl-data food database and copy a pick into the catalog. Debounced (250 ms,
+     * 2+ characters); a sequence number drops responses that arrive after a newer query's.
+     * Picking expands that row in place (serving choice + Add to catalog). One delegated click
+     * handler reads `data-act`/`data-id` at call time (ui-* hosts keep their first listener).
+     * Deliberately no <details> and no submit button: it lives inside oyl-meal-form's <form>.
+     */
+    interface OylFoodSearch {
+        "consumableProducts": CatalogWriters['consumableProducts'];
+        "consumables": CatalogWriters['consumables'];
+        "store": FoodSearchPort;
+        /**
+          * @default 'metric'
+         */
+        "units": Units;
     }
     /**
      * Add a gift idea for a contact. Without contacts it shows a hint instead of the fields.
@@ -784,6 +802,10 @@ export interface OylEntryRowCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylEntryRowElement;
 }
+export interface OylFoodSearchCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLOylFoodSearchElement;
+}
 export interface OylGiftIdeaFormCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLOylGiftIdeaFormElement;
@@ -1104,6 +1126,30 @@ declare global {
     var HTMLOylFinanceElement: {
         prototype: HTMLOylFinanceElement;
         new (): HTMLOylFinanceElement;
+    };
+    interface HTMLOylFoodSearchElementEventMap {
+        "picked": FoodPick;
+    }
+    /**
+     * Search the oyl-data food database and copy a pick into the catalog. Debounced (250 ms,
+     * 2+ characters); a sequence number drops responses that arrive after a newer query's.
+     * Picking expands that row in place (serving choice + Add to catalog). One delegated click
+     * handler reads `data-act`/`data-id` at call time (ui-* hosts keep their first listener).
+     * Deliberately no <details> and no submit button: it lives inside oyl-meal-form's <form>.
+     */
+    interface HTMLOylFoodSearchElement extends Components.OylFoodSearch, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLOylFoodSearchElementEventMap>(type: K, listener: (this: HTMLOylFoodSearchElement, ev: OylFoodSearchCustomEvent<HTMLOylFoodSearchElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLOylFoodSearchElementEventMap>(type: K, listener: (this: HTMLOylFoodSearchElement, ev: OylFoodSearchCustomEvent<HTMLOylFoodSearchElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLOylFoodSearchElement: {
+        prototype: HTMLOylFoodSearchElement;
+        new (): HTMLOylFoodSearchElement;
     };
     interface HTMLOylGiftIdeaFormElementEventMap {
         "added": void;
@@ -1754,6 +1800,7 @@ declare global {
         "oyl-document-form": HTMLOylDocumentFormElement;
         "oyl-entry-row": HTMLOylEntryRowElement;
         "oyl-finance": HTMLOylFinanceElement;
+        "oyl-food-search": HTMLOylFoodSearchElement;
         "oyl-gift-idea-form": HTMLOylGiftIdeaFormElement;
         "oyl-goal-form": HTMLOylGoalFormElement;
         "oyl-goals": HTMLOylGoalsElement;
@@ -1961,6 +2008,26 @@ declare namespace LocalJSX {
           * @default 'UTC'
          */
         "tz"?: string;
+    }
+    /**
+     * Search the oyl-data food database and copy a pick into the catalog. Debounced (250 ms,
+     * 2+ characters); a sequence number drops responses that arrive after a newer query's.
+     * Picking expands that row in place (serving choice + Add to catalog). One delegated click
+     * handler reads `data-act`/`data-id` at call time (ui-* hosts keep their first listener).
+     * Deliberately no <details> and no submit button: it lives inside oyl-meal-form's <form>.
+     */
+    interface OylFoodSearch {
+        "consumableProducts": CatalogWriters['consumableProducts'];
+        "consumables": CatalogWriters['consumables'];
+        /**
+          * A food was copied into (or found in) the catalog.
+         */
+        "onPicked"?: (event: OylFoodSearchCustomEvent<FoodPick>) => void;
+        "store": FoodSearchPort;
+        /**
+          * @default 'metric'
+         */
+        "units"?: Units;
     }
     /**
      * Add a gift idea for a contact. Without contacts it shows a hint instead of the fields.
@@ -2602,6 +2669,9 @@ declare namespace LocalJSX {
     interface OylFinanceAttributes {
         "tz": string;
     }
+    interface OylFoodSearchAttributes {
+        "units": Units;
+    }
     interface OylGoalsAttributes {
         "tz": string;
     }
@@ -2694,6 +2764,7 @@ declare namespace LocalJSX {
         "oyl-document-form": OylDocumentForm;
         "oyl-entry-row": Omit<OylEntryRow, keyof OylEntryRowAttributes> & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes]?: OylEntryRow[K] } & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes as `attr:${K}`]?: OylEntryRowAttributes[K] } & { [K in keyof OylEntryRow & keyof OylEntryRowAttributes as `prop:${K}`]?: OylEntryRow[K] };
         "oyl-finance": Omit<OylFinance, keyof OylFinanceAttributes> & { [K in keyof OylFinance & keyof OylFinanceAttributes]?: OylFinance[K] } & { [K in keyof OylFinance & keyof OylFinanceAttributes as `attr:${K}`]?: OylFinanceAttributes[K] } & { [K in keyof OylFinance & keyof OylFinanceAttributes as `prop:${K}`]?: OylFinance[K] };
+        "oyl-food-search": Omit<OylFoodSearch, keyof OylFoodSearchAttributes> & { [K in keyof OylFoodSearch & keyof OylFoodSearchAttributes]?: OylFoodSearch[K] } & { [K in keyof OylFoodSearch & keyof OylFoodSearchAttributes as `attr:${K}`]?: OylFoodSearchAttributes[K] } & { [K in keyof OylFoodSearch & keyof OylFoodSearchAttributes as `prop:${K}`]?: OylFoodSearch[K] };
         "oyl-gift-idea-form": OylGiftIdeaForm;
         "oyl-goal-form": OylGoalForm;
         "oyl-goals": Omit<OylGoals, keyof OylGoalsAttributes> & { [K in keyof OylGoals & keyof OylGoalsAttributes]?: OylGoals[K] } & { [K in keyof OylGoals & keyof OylGoalsAttributes as `attr:${K}`]?: OylGoalsAttributes[K] } & { [K in keyof OylGoals & keyof OylGoalsAttributes as `prop:${K}`]?: OylGoals[K] };
@@ -2797,6 +2868,14 @@ declare module "@stencil/core" {
              * vanilla's (`periodWindowOf('month', today)`, `budgetStatus`, `accountBalance/Spend`).
              */
             "oyl-finance": LocalJSX.IntrinsicElements["oyl-finance"] & JSXBase.HTMLAttributes<HTMLOylFinanceElement>;
+            /**
+             * Search the oyl-data food database and copy a pick into the catalog. Debounced (250 ms,
+             * 2+ characters); a sequence number drops responses that arrive after a newer query's.
+             * Picking expands that row in place (serving choice + Add to catalog). One delegated click
+             * handler reads `data-act`/`data-id` at call time (ui-* hosts keep their first listener).
+             * Deliberately no <details> and no submit button: it lives inside oyl-meal-form's <form>.
+             */
+            "oyl-food-search": LocalJSX.IntrinsicElements["oyl-food-search"] & JSXBase.HTMLAttributes<HTMLOylFoodSearchElement>;
             /**
              * Add a gift idea for a contact. Without contacts it shows a hint instead of the fields.
              * The form owns `contactId` and re-derives it when the contact list changes (kept when still
