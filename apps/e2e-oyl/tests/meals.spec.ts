@@ -126,3 +126,29 @@ test('a public food is only its creator’s to change or delete: others get 404,
   const row = ((await (await request.get(`${API_URL}/consumables/${id}`, { headers: as(someone) })).json()) as { data: Record<string, unknown> }).data
   expect(row['name']).toBe('Shared food')
 })
+
+test('a food saved without a visibility (as the app sends it) is public; an update without one keeps it as it was (both backends)', async ({ request }) => {
+  const creator = await registerUser(request)
+  const someone = await registerUser(request)
+  const as = (u: { jwt: string }) => ({ Authorization: `Bearer ${u.jwt}` })
+  const read = async (id: string, u: { jwt: string }) => {
+    const res = await request.get(`${API_URL}/consumables/${id}`, { headers: as(u) })
+    return res.status() === 404 ? undefined : ((await res.json()) as { data: Record<string, unknown> }).data
+  }
+
+  // The Consumable codec carries no visibility: the backend default must apply (Strapi's schema default is public).
+  const id = crypto.randomUUID()
+  const food = { name: 'Default-visibility food', slug: 'default_visibility_food', facts: { calories: 50 } }
+  expect((await request.put(`${API_URL}/consumables/${id}`, { headers: as(creator), data: { data: food } })).ok()).toBe(true)
+  expect((await read(id, someone))?.['visibility']).toBe('public')
+  const posted = crypto.randomUUID()
+  expect((await request.post(`${API_URL}/consumables`, { headers: as(creator), data: { data: { ...food, recordId: posted } } })).ok()).toBe(true)
+  expect((await read(posted, someone))?.['visibility']).toBe('public')
+
+  // A food made private stays private through a later PUT that omits visibility.
+  const hidden = crypto.randomUUID()
+  expect((await request.put(`${API_URL}/consumables/${hidden}`, { headers: as(creator), data: { data: { ...food, visibility: 'private' } } })).ok()).toBe(true)
+  expect((await request.put(`${API_URL}/consumables/${hidden}`, { headers: as(creator), data: { data: { ...food, name: 'Renamed' } } })).ok()).toBe(true)
+  expect((await read(hidden, creator))?.['visibility']).toBe('private')
+  expect(await read(hidden, someone)).toBeUndefined()
+})
