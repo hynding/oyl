@@ -5,6 +5,7 @@ Relational content-types: personal (owner-scoped, e.g. `note`) and catalog (`cre
 - Routes mount under `/api` → `ApiClient` base URL is `http://host/api`. JWT-gated; the `authenticated` role gets only the relevant content-type actions via bootstrap (`src/index.ts`). CORS (`config/middlewares.ts`) allows `http://localhost:8041`.
 - `GET /api/bootstrap` (`src/api/bootstrap/`) returns every backed collection keyed by REST plural path — add new content-types to this controller.
 - `GET /api/access` → `{ admin }` (`src/api/access/` + `src/utils/admins.ts`, env `OYL_ADMIN_EMAILS`). Keep the matcher in step with camis-php-oyl's `app/Support/OylAdmins.php` (a php-app test cross-checks).
+- `/api/food-db/*` (`src/api/food-db/`, `src/utils/oyl-data.ts`): read-only better-sqlite3 on `OYL_DATA_SQLITE` (`config/oyl-data.ts`), opened lazily + memoized; schema-checked against `SUPPORTED_SCHEMA`. `status` is public+authenticated, the rest authenticated. Tests use the six-food fixture (`test/fixtures/oyl-data/`, built by `scripts/build-oyl-data-fixture.mjs`; `test/boot.ts` points tests at it) and write the goldens PHP is held to (`test/golden.ts`; `UPDATE_GOLDEN=1` rewrites). `oyl-data-real.test.ts` runs only when a release is fetched.
 - Google sign-in + Drive is server-brokered (`src/api/google/`): backend owns the OAuth code exchange + token storage; callback redirects to the single `APP_URL` and hands the session back as `#google=<jwt>`. Scope `drive.file` only. Unset `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` hides the feature entirely.
 
 ## Build / tests

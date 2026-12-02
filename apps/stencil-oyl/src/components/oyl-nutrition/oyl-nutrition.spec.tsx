@@ -76,6 +76,17 @@ describe('oyl-nutrition', () => {
     expect(navQ(root, '[aria-live]')).toHaveTextContent('Consumable added')
   })
 
+  it('passes the food search to the composer; a copied catalog row names its source', async () => {
+    const { signal } = await core()
+    const copy = new Consumable({ name: 'Creamy Peanut Butter — Jif', facts: { calories: 90 }, sourceId: 'off:00051500241288' })
+    const s = await stores([], [oats, copy])
+    const foodSearch = { availability: signal({ available: false }), search: vi.fn(), get: vi.fn(), copyToCatalog: vi.fn() }
+    const { root } = await render(<oyl-nutrition store={s.journal} consumables={s.consumables} consumableProducts={s.products} foodSearch={foodSearch} tz="UTC" />)
+    expect((q(root, 'oyl-meal-form') as HTMLElement & { foodSearch: unknown }).foodSearch).toBe(foodSearch)
+    const metas = qa(root, 'ol.catalog li .meta').map((m) => m.textContent)
+    expect(metas).toEqual(['150 kcal · 5g P', '90 kcal · Open Food Facts'])
+  })
+
   it('the catalog list reacts to an added consumable', async () => {
     const s = await stores()
     const { root, waitForChanges } = await render(<oyl-nutrition store={s.journal} consumables={s.consumables} consumableProducts={s.products} tz="UTC" />)

@@ -29,6 +29,8 @@
  *      afterAll.  We snapshot all listeners before destroy() and restore them
  *      afterward.
  */
+import { execFileSync } from 'child_process'
+import { existsSync } from 'fs'
 import { createRequire } from 'module'
 import path from 'path'
 
@@ -38,6 +40,8 @@ const { createStrapi } = req('@strapi/strapi') as typeof import('@strapi/strapi'
 
 const APP_DIR = path.resolve(__dirname, '..')
 const DIST_DIR = path.resolve(APP_DIR, 'dist')
+/** Built from test/fixtures/oyl-data by scripts/build-oyl-data-fixture.mjs (its default --out). */
+export const OYL_DATA_FIXTURE = path.join(APP_DIR, '.tmp', 'oyl-data-fixture', 'current', 'oyl-data.sqlite')
 
 let app: ReturnType<typeof createStrapi> | null = null
 
@@ -52,6 +56,11 @@ export async function boot(): Promise<{ baseUrl: string; stop: () => Promise<voi
   process.env['API_TOKEN_SALT'] ??= 'test'
   process.env['TRANSFER_TOKEN_SALT'] ??= 'test'
   process.env['ENCRYPTION_KEY'] ??= 'testtesttesttesttesttesttesttest'
+  // The food database: the committed fixture (never the real release), unless a test chose a path.
+  if (process.env['OYL_DATA_SQLITE'] === undefined) {
+    if (!existsSync(OYL_DATA_FIXTURE)) execFileSync(process.execPath, [path.join(APP_DIR, 'scripts', 'build-oyl-data-fixture.mjs')])
+    process.env['OYL_DATA_SQLITE'] = OYL_DATA_FIXTURE
+  }
 
   // Snapshot existing SIGTERM/SIGINT listeners so we can remove the ones
   // Strapi adds (they call process.exit() and would kill the vitest fork).

@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Hand-written OYL routes. camis mirrors this file from overlay/ on every build; it is
 // required inside the generated StrapiErrors group, so errors here carry the Strapi envelope.
 
+use App\Http\Controllers\Api\FoodDbController;
 use App\Http\Middleware\OylSerializeUpserts;
 use App\Http\Middleware\StrapiJwtGuard;
 use App\Http\Serializers\AccountSerializer;
@@ -159,3 +160,15 @@ Route::middleware(StrapiJwtGuard::class)->get('/access', fn (Request $request) =
 
 /** Pre-auth probe from the client; Google OAuth is not part of this backend. */
 Route::get('/google/config', fn () => response()->json(['configured' => false]));
+
+/**
+ * The oyl-data food database (mirrors apps/strapi-oyl/src/api/food-db): `status` is public (the
+ * client probes it before sign-in, like /google/config); the data routes need a JWT. Reads only,
+ * so OylSerializeUpserts passes them straight through.
+ */
+Route::get('/food-db/status', [FoodDbController::class, 'status']);
+Route::middleware(StrapiJwtGuard::class)->group(function (): void {
+    Route::get('/food-db/search', [FoodDbController::class, 'search']);
+    Route::get('/food-db/foods/{id}', [FoodDbController::class, 'findOne']);
+    Route::get('/food-db/barcodes/{code}', [FoodDbController::class, 'barcode']);
+});

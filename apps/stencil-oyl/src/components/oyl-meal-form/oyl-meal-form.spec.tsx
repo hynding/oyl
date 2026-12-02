@@ -130,4 +130,73 @@ describe('oyl-meal-form', () => {
     await flush(); await waitForChanges()
     expect(s.journal.add).toHaveBeenCalledTimes(1)
   })
+
+  describe('food database search', () => {
+    async function withSearch(available: boolean) {
+      const { signal } = await core()
+      const s = await stores([oats, banana], [brandOats])
+      const products = { all: s.products.all, add: vi.fn(async (p: ConsumableProduct) => p) }
+      const foodSearch = {
+        availability: signal(available ? { available: true, release: 'v2026.11.18' } : { available: false }),
+        search: vi.fn(async () => ({ items: [], hasMore: false })),
+        get: vi.fn(),
+        copyToCatalog: vi.fn(),
+      }
+      const r = await render(<oyl-meal-form store={s.journal} consumables={s.consumables} consumableProducts={products} foodSearch={foodSearch} day={day} units="imperial" />)
+      return { ...r, s, foodSearch, availability: foodSearch.availability }
+    }
+    const segValues = (root: HTMLElement) => ((q(root, 'ui-segment') as any).options as Array<{ value: string }>).map((o) => o.value)
+
+    it('without a food search, or while it is unavailable, the segment is catalog/adhoc only', async () => {
+      const s = await stores()
+      const { root } = await render(<oyl-meal-form store={s.journal} consumables={s.consumables} consumableProducts={s.products} day={day} />)
+      expect(segValues(root)).toEqual(['catalog', 'adhoc'])
+      const off = await withSearch(false)
+      expect(segValues(off.root)).toEqual(['catalog', 'adhoc'])
+    })
+
+    it('offers search once the database is available', async () => {
+      const r = await withSearch(false)
+      r.availability.set({ available: true, release: 'v2026.11.18' })
+      await flush(); await r.waitForChanges()
+      expect(segValues(r.root)).toEqual(['catalog', 'search', 'adhoc'])
+    })
+
+    it('search mode shows oyl-food-search (with the units) and no servings/when/submit', async () => {
+      const r = await withSearch(true)
+      click(segOption(r.root, 'search'))
+      await r.waitForChanges()
+      const fs = q(r.root, 'oyl-food-search') as HTMLElement & { units: string; store: unknown }
+      expect(fs).not.toBeNull()
+      expect(fs.units).toBe('imperial')
+      expect(fs.store).toBe(r.foodSearch)
+      expect(q(r.root, 'ui-button[type="submit"]')).toBeNull()
+      expect(field(r.root, 'servings')).toBeNull()
+      expect(select(r.root, 'consumable')).toBeNull()
+      submit(r.root)
+      await flush()
+      expect(r.s.journal.add).not.toHaveBeenCalled()
+    })
+
+    it('a pick switches to catalog with the copy (and its product) selected, and announces it', async () => {
+      const r = await withSearch(true)
+      click(segOption(r.root, 'search'))
+      await r.waitForChanges()
+      q(r.root, 'oyl-food-search')!.dispatchEvent(new CustomEvent('picked', {
+        detail: { consumableId: oats.id, consumableProductId: brandOats.id, name: 'Oatmeal', reused: false }, bubbles: true, composed: true,
+      }))
+      await flush(); await r.waitForChanges()
+      expect((q(r.root, 'ui-segment') as any).value).toBe('catalog')
+      expect(select(r.root, 'consumable').value).toBe(oats.id)
+      expect(select(r.root, 'consumableProduct').value).toBe(brandOats.id)
+      expect(q(r.root, '[data-role="status"]')!.textContent).toBe('Added Oatmeal — ready to log')
+
+      click(segOption(r.root, 'search'))
+      await r.waitForChanges()
+      q(r.root, 'oyl-food-search')!.dispatchEvent(new CustomEvent('picked', { detail: { consumableId: banana.id, name: 'Banana', reused: true }, bubbles: true, composed: true }))
+      await flush(); await r.waitForChanges()
+      expect(select(r.root, 'consumable').value).toBe(banana.id)
+      expect(q(r.root, '[data-role="status"]')!.textContent).toBe('Already in your catalog — selected')
+    })
+  })
 })

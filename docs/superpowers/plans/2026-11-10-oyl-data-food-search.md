@@ -274,33 +274,37 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 - root `package.json` (script `"oyl-data:fetch": "bash scripts/oyl-data/fetch.sh"`), `.gitignore` (`.cache/`)
 - `apps/camis-php-oyl/test/oyl-data-fetch.test.ts`. The deploy-script guards already live in this package; see `publish-api.test.ts`.
 
-- [ ] **Step 1: failing tests.** Use a fake `curl` on `PATH` that serves fixture files: a tiny gz and its manifest, with hashes computed in the test and written to a temp `release.env` passed through `OYL_DATA_RELEASE_ENV`. Cover:
+- [x] **Step 1: failing tests.** Use a fake `curl` on `PATH` that serves fixture files: a tiny gz and its manifest, with hashes computed in the test and written to a temp `release.env` passed through `OYL_DATA_RELEASE_ENV`. Cover:
   - a fresh fetch creates `<dir>/<tag>/oyl-data.sqlite` and makes `<dir>/current` a **relative** symlink to `<tag>`;
   - a re-run makes no curl calls;
   - a gz hash mismatch, a sqlite hash mismatch, and a `meta.release` that differs from the pinned tag each exit non-zero and leave no `<tag>` dir and no changed `current`;
   - `--keep 2` prunes the oldest of three tag dirs;
   - `pin.sh <tag>` rewrites the two hash lines from a fake `SHA256SUMS`.
-- [ ] **Step 2: implement.** `set -euo pipefail`. Source `release.env` only when `OYL_DATA_TAG` is unset, so the remote invocation can prepend it. Work in a temp dir under `<dir>`, then `mv`. Hold no secrets.
-- [ ] **Step 3: gate + commit.** `pnpm php-app test`. Commit as `feat(oyl-data): pinned release + verified fetch script`.
+- [x] **Step 2: implement.** `set -euo pipefail`. Source `release.env` only when `OYL_DATA_TAG` is unset, so the remote invocation can prepend it. Work in a temp dir under `<dir>`, then `mv`. Hold no secrets.
+- [x] **Step 3: gate + commit.** `pnpm php-app test`. Commit as `feat(oyl-data): pinned release + verified fetch script`.
+
+  Done 2026-12-01. Beyond the list above, `fetch.sh` also checks `meta.schema_version` against the pin, and `pin.sh` refuses a release whose `manifest.json` names another tag or schema version (so `v2026.11.10`, which predates `meta.release`, can't be pinned). Tests pass on macOS (BSD `mv` fallback) and on Linux (GNU `mv -T`, the CI/production path). A real `pnpm oyl-data:fetch` installs 40,388 foods; a rerun downloads nothing.
 
 ## Task 2: Fixture DB
 
 **Files:** `apps/strapi-oyl/test/fixtures/oyl-data/schema.sql` (verbatim oyl-data `scripts/nutrition/schema.sql` plus `CREATE TABLE meta …`, with a header naming the oyl-data commit), `apps/strapi-oyl/test/fixtures/oyl-data/fixture.sql` (the D6 rows), `apps/strapi-oyl/scripts/build-oyl-data-fixture.mjs`, `apps/strapi-oyl/test/oyl-data-fixture.test.ts`
 
-- [ ] **Step 1: failing test.** After building, the DB:
+- [x] **Step 1: failing test.** After building, the DB:
   - opens read-only;
   - has `meta.schema_version = 1`;
   - `foods_fts MATCH '"banana"*'` returns `fdc:173944`;
   - `food_barcodes` resolves `051500241288`;
   - `meta.release = 'fixture'`.
-- [ ] **Step 2: implement.** Extract the rows with a one-off query against a local release build, which is not committed. The builder runs `db.exec(schema)`, then `db.exec(fixture)`, then `optimize`. It writes atomically and is idempotent.
-- [ ] **Step 3: gate + commit.** Commit as `test(strapi-oyl): oyl-data fixture database`.
+- [x] **Step 2: implement.** Extract the rows with a one-off query against a local release build, which is not committed. The builder runs `db.exec(schema)`, then `db.exec(fixture)`, then `optimize`. It writes atomically and is idempotent.
+- [x] **Step 3: gate + commit.** Commit as `test(strapi-oyl): oyl-data fixture database`.
+
+  Done 2026-12-01. The fixture holds 6 foods and 136 KB of rows copied from `v2026.11.18`, matching the release exactly across all 12 tables (checked with a `-quote` diff). The builder loads with `foreign_keys` off, because the reference rows are dumped in id order, then fails unless `PRAGMA foreign_key_check` is clean. The D2 expression `{name brand description}: "peanut" "butt"*` finds both Jifs. The extraction script was one-off and isn't committed; each file header names its source.
 
 ## Task 3: Strapi read layer
 
 **Files:** `apps/strapi-oyl/config/oyl-data.ts` (`sqlite: env('OYL_DATA_SQLITE', path.join(__dirname, '..', '..', '..', '..', '.cache', 'oyl-data', 'current', 'oyl-data.sqlite'))`. Compiled config runs from `dist/config/`; `config/database.ts` resolves two levels up to the app dir, so verify four levels reach the repo root.) `apps/strapi-oyl/src/utils/oyl-data.ts`, `apps/strapi-oyl/test/oyl-data-util.test.ts`, `apps/strapi-oyl/test/oyl-data-real.test.ts`
 
-- [ ] **Step 1: failing unit tests** (no Strapi boot; like `nutrition-facts-util.test.ts`):
+- [x] **Step 1: failing unit tests** (no Strapi boot; like `nutrition-facts-util.test.ts`):
   - `toMatchExpression('Peanut  Butt')` gives `{name brand description}: "peanut" "butt"*`; punctuation and quotes are stripped; 9 tokens are truncated to 8; an all-symbol input gives `null`.
   - `parseSearchParams` defaults and caps per D2 return typed errors.
   - `openOylData(path)`:
@@ -317,14 +321,16 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - `getFood` and `getByBarcode` return the D2 `SeedFood` shape (portions, allergens, nutrients with `perServing` for the Jif creamy), and an unknown id gives `undefined`.
   - `SUPPORTED_SCHEMA.nutrition` equals `OYL_DATA_SCHEMA_VERSION` parsed from `scripts/oyl-data/release.env`.
   - `oyl-data-real.test.ts` is `describe.skipIf(!existsSync(<repo>/.cache/oyl-data/current/oyl-data.sqlite))`. It runs the same queries against the real file to catch drift when the pin is bumped.
-- [ ] **Step 2: implement** pure functions over a `Database`, plus a memoized `getOylData(strapi)` that reads `strapi.config.get('oyl-data.sqlite')` and logs one `strapi.log.warn` when unavailable.
-- [ ] **Step 3: gate + commit.** `pnpm strapi-app build && pnpm --filter @oyl/strapi-oyl-app test`. Commit as `feat(strapi-oyl): read-only oyl-data access layer`.
+- [x] **Step 2: implement** pure functions over a `Database`, plus a memoized `getOylData(strapi)` that reads `strapi.config.get('oyl-data.sqlite')` and logs one `strapi.log.warn` when unavailable.
+- [x] **Step 3: gate + commit.** `pnpm strapi-app build && pnpm --filter @oyl/strapi-oyl-app test`. Commit as `feat(strapi-oyl): read-only oyl-data access layer`.
+
+  Done 2026-12-01. `openOylData` returns `{ ok, handle | reason }`, and the reason only goes to the log. An unreleased file (no `meta.release`) counts as unavailable, so **Task 12's dev note must say to build a sibling oyl-data with `OYL_DATA_RELEASE=dev`** before pointing `OYL_DATA_SQLITE` at it. `kind`/`category` filters also apply to barcode-shaped queries. Ordering ties break on `length(name)`, then `id`, so results are deterministic; the PHP port must match. strapi-oyl compiles with `strict: false`, where `!res.ok` doesn't narrow a union, so test `'handle' in res`. A real Strapi boot exposes the config as `oyl-data.sqlite`, and from `dist/config` it resolves to `<repo>/.cache/…`. On the real release, `banana` returns 20 results with generic foods first, in a few ms.
 
 ## Task 4: Strapi `food-db` API
 
 **Files:** `apps/strapi-oyl/src/api/food-db/routes/food-db.ts`, `apps/strapi-oyl/src/api/food-db/controllers/food-db.ts` (handlers `status`, `search`, `findOne`, `barcode`), `apps/strapi-oyl/src/index.ts` (grants), `apps/strapi-oyl/test/boot.ts` (point `OYL_DATA_SQLITE` at the fixture unless already set; build it if missing), `apps/strapi-oyl/test/food-db.test.ts`, `apps/strapi-oyl/test/food-db-unavailable.test.ts` (pattern: `google-unconfigured.test.ts`)
 
-- [ ] **Step 1: failing boot tests.**
+- [x] **Step 1: failing boot tests.**
   - `status` is 200 both without a token and with one.
   - `search`, `foods/:id` and `barcodes/:code` are 401/403 without a JWT.
   - With a JWT, each D2 status code and body appears, including the 400s.
@@ -332,41 +338,65 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - `Cache-Control` headers are set.
   - **Unavailable** (`OYL_DATA_SQLITE=/nonexistent`): `status` gives `{available:false}` and `search` gives 503 with a Strapi error envelope.
   - The bodies for `search?q=banana`, `search?q=051500241288`, `foods/off%3A00051500241288` and `foods/fdc%3A173944` are compared to golden files in `apps/strapi-oyl/test/fixtures/oyl-data/golden/*.json`, written by this step. Task 5 holds PHP to the same files.
-- [ ] **Step 2: implement.** The routes look like `google.ts`. Grants:
+- [x] **Step 2: implement.** The routes look like `google.ts`. Grants:
   - `api::food-db.food-db.status` to **public and authenticated** (`grantRoleActions`);
   - `search`, `findOne` and `barcode` to authenticated.
-- [ ] **Step 3: gate + commit.** Commit as `feat(strapi-oyl): /food-db status, search, food and barcode endpoints`.
+- [x] **Step 3: gate + commit.** Commit as `feat(strapi-oyl): /food-db status, search, food and barcode endpoints`.
+
+  Done 2026-12-01. **Contract details for the PHP port (Task 5):**
+  - Params are validated before availability is checked: a bad request is 400 even when the DB is unavailable.
+  - A malformed food id (not `^(off|fdc|manual):[A-Za-z0-9_-]{1,64}$`) is 404. A malformed barcode (not 8–14 digits) is **400**, an unknown one 404.
+  - 503 body: `{ data: null, error: { status: 503, name: 'ServiceUnavailableError', message: 'Food database unavailable', details: {} } }`. It never contains the path.
+  - `status` has no `Cache-Control`. Search sends `private, max-age=300`; foods and barcodes send `private, max-age=86400`.
+  - The goldens emit keys in D2 order. Comparisons are structural; under `CI` a missing golden fails instead of being written (`UPDATE_GOLDEN=1` rewrites them).
+  - `boot.ts` points `OYL_DATA_SQLITE` at the fixture (building it if missing) unless a test set it.
 
 ## Task 5: PHP overlay parity
 
 **Files:** `apps/camis-php-oyl/overlay/app/Support/OylData.php` (open, schema check, `toMatchExpression`, queries; the SQL is copied from `oyl-data.ts` with the same order and weights), `apps/camis-php-oyl/overlay/app/Http/Controllers/Api/FoodDbController.php`, `apps/camis-php-oyl/overlay/routes/api-custom.php`, `apps/camis-php-oyl/overlay/config/oyl.php` (add `'data_sqlite' => env('OYL_DATA_SQLITE')`; Task 0 confirmed the overlay config is mirrored and cached), `apps/camis-php-oyl/scripts/dev.mjs` (default `OYL_DATA_SQLITE`), `apps/camis-php-oyl/.env.example`, `apps/camis-php-oyl/test/overlay.test.ts`
 
-- [ ] **Step 1: failing overlay tests.**
+- [x] **Step 1: failing overlay tests.**
   - The new files pass `php -l`.
   - `api-custom.php` registers the four paths, with `status` outside `StrapiJwtGuard` and the rest inside. (`OylSerializeUpserts` is pushed onto the whole `api` group; it only locks record `PUT`s, so these `GET`s pass straight through.)
   - `OylData::SUPPORTED_SCHEMA` matches `release.env`.
   - When the generated app is present, the existing composer-autoload skip pattern applies, and a PHP-side smoke call on the fixture DB returns the same JSON as the Strapi test's golden file (`apps/strapi-oyl/test/fixtures/oyl-data/golden/*.json`, written in Task 4 Step 1 and now shared).
-- [ ] **Step 2: implement.**
+- [x] **Step 2: implement.**
   - Unavailable means `available:false` and `abort(503)`; the routes sit inside the StrapiErrors group, so the response carries the Strapi envelope.
   - Return floats as JSON numbers.
-- [ ] **Step 3: gate + commit.** `pnpm php-app build && pnpm php-app test`. Commit as `feat(camis-php-oyl): /food-db endpoints over the oyl-data SQLite`.
+- [x] **Step 3: gate + commit.** `pnpm php-app build && pnpm php-app test`. Commit as `feat(camis-php-oyl): /food-db endpoints over the oyl-data SQLite`.
+
+  Done 2026-12-01. **How it ended up differing from the plan:**
+  - The contract is pure PHP. `App\Support\OylData` holds the queries; `App\Support\OylFoodDb` builds the status, headers and Strapi-shaped body, and opens the database lazily, so a bad request never touches it. `FoodDbController` only adapts to Laravel.
+  - The tests run with `php` alone, no Laravel app needed. They live in `test/food-db.test.ts` rather than `overlay.test.ts`.
+  - **Errors aren't `abort()`.** The generated StrapiErrors renderer names a 400 or 503 `HttpError` and drops `data`/`details`, so OylFoodDb builds Strapi's exact envelope itself.
+  - **More goldens.** strapi-oyl now also goldens `status`, `status-unavailable`, `error-400-q`, `error-400-barcode`, `error-404-food` and `error-503`, 10 in all, via `test/golden.ts`. The PHP test fails if any golden lacks a PHP case.
+  - **Parity beyond the goldens.** The test imports strapi-oyl's `oyl-data.ts` and compares answers case by case: `toMatchExpression` (including NFKC full-width and Roman-numeral input), `parseSearchParams` values and messages, 20 searches across filters, pages and barcodes, every fixture food and barcode, and `open` on bad files. strapi-oyl's `src/utils/better-sqlite3.d.ts` lets camis's strict `tsc` follow that import.
+  - **Warning throttle.** PHP re-opens the file every request, so the "unavailable" warning is throttled with `Cache::add` to once per reason per hour.
+  - **PDO constants.** It uses `Pdo\Sqlite::ATTR_OPEN_FLAGS`/`OPEN_READONLY` when that class exists (PHP 8.4+; local is 8.5) and falls back to the `PDO::SQLITE_*` spellings on the host's 8.3.
+  - **Live check.** The rebuilt app, served with `artisan serve` on a Strapi-schema DB, matches 8 goldens. The guard returns 401 without a JWT, and with no DB it returns 503 with one log line. Symfony writes `Cache-Control: max-age=300, private`, the same directives in a different order.
 
 ## Task 6: `sourceId` / `sourceRelease` on the catalog types
 
 **Files:** `packages/all-of-oyl/src/nutrition/{consumable,consumable-product}.ts` + tests, `apps/strapi-oyl/src/api/consumable/content-types/consumable/schema.json`, `apps/strapi-oyl/src/api/consumable-product/content-types/consumable-product/schema.json`, both controllers (`create`/`update` destructuring and data), `apps/strapi-oyl/test/{parity,consumable.catalog,consumable-product.upc}.test.ts`, `apps/camis-php-oyl/camis.json` (regenerated)
 
-- [ ] **Step 1: failing tests.**
+- [x] **Step 1: failing tests.**
   - Domain: both fields round-trip through `toJSON`/`fromJSON`, a malformed `sourceId` is rejected, and absent fields stay absent.
   - Parity: both schemas declare string `sourceId`/`sourceRelease`.
   - Strapi catalog tests: PUT with `sourceId` reads back on `find`, `findOne` and `/bootstrap`.
-- [ ] **Step 2: implement.** Then run `pnpm php-app run import` and commit `camis.json`. `roles.json` should not change.
-- [ ] **Step 3: gate + commit.** Run all-of-oyl, strapi and php-app tests, then `E2E_BACKEND=php pnpm e2e --project desktop tests/nutrition.spec.ts` for a smoke run. Commit as `feat: catalog items carry their seed source (sourceId, sourceRelease)`. **Before the eventual merge to `master`: Strapi schema sync against production MySQL** (`apps/camis-php-oyl/README.md` "Schema sync").
+- [x] **Step 2: implement.** Then run `pnpm php-app run import` and commit `camis.json`. `roles.json` should not change.
+- [x] **Step 3: gate + commit.** Run all-of-oyl, strapi and php-app tests, then `E2E_BACKEND=php pnpm e2e --project desktop tests/nutrition.spec.ts` for a smoke run. Commit as `feat: catalog items carry their seed source (sourceId, sourceRelease)`. **Before the eventual merge to `master`: Strapi schema sync against production MySQL** (`apps/camis-php-oyl/README.md` "Schema sync").
+- **Done 2026-12-01.**
+  - **Validation** lives in a new `nutrition/seed-source.ts` that both classes share. `sourceId` must be `<source>:<key>` (`[a-z]{1,16}:[A-Za-z0-9_-]{1,64}`, matching oyl-data's food ids). `sourceRelease` is 1–64 of `[A-Za-z0-9._-]`, so `dev` and `fixture` builds pass too. A bad string is `INVALID_VALUE`; a non-string in JSON is `MALFORMED_JSON`. `strapiRowToShape` already drops SQL nulls, so absent columns decode as absent.
+  - **Strapi:** both attributes are plain `{ "type": "string" }`. Every create/update path passes them as `?? null`, so a PUT replaces them like the other optional columns. The new catalog tests cover PUT/POST, `find`, `findOne` and `/bootstrap` for both types, including the UPC PUT path.
+  - **PHP:** `camis.json` gains the two columns; `roles.json` and the overlay are unchanged, because `ConsumableProductApiController` passes `data.*` through to the generated serializers. **`laravel/` must be rebuilt (`pnpm php-app build`)** before the PHP e2e sees the fields; the serializers list columns explicitly. A live probe of the rebuilt API round-tripped both fields on PUT, GET and `/bootstrap`, including the UPC path.
+  - **Known divergence (pre-existing, unchanged):** a PUT that *omits* an optional column clears it on Strapi but keeps it on PHP, whose generated update merges. The same is true of `ingredients`/`allergens`. Clients always PUT whole records, so copies are unaffected.
+  - **Schema sync is still owed** against production MySQL before this branch merges to `master`.
 
 ## Task 7: `seed-food.ts` mapping
 
 **Files:** `packages/all-of-oyl/src/nutrition/seed-food.ts` + `seed-food.test.ts`, `packages/all-of-oyl/src/index.ts` (exports: `SeedFood`, `SeedFoodSummary`, `SeedServing`, `servingOptions`, `toCatalogRecords`, `canonicalUpc`, `SEED_SOURCES`, `sourceLabel`)
 
-- [ ] **Step 1: failing tests** (use the D6 foods as literal JSON):
+- [x] **Step 1: failing tests** (use the D6 foods as literal JSON):
   - Every table row in D3 maps correctly, and the unit of each mapped id equals `nutrientDef(slug).canonicalUnit`.
   - `water`, `caffeine` and `vitamin_e` are dropped.
   - Products have exactly one serving option: label-stated `perServing` wins for the Jif creamy, `per100 × 33/100` applies for the crunchy, and pretzels get `100 g`.
@@ -376,14 +406,23 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - A product yields a consumable and a linked product (`consumableId`, `upc`, `brand`, `netWeight`, `allergens`, `sourceId` on both). A generic yields a consumable only.
   - `new Consumable(...)` accepts every output (no `DomainError`).
   - `sourceLabel('off:…')` is "Open Food Facts", `fdc:` gives "USDA", and an absent id gives `undefined`.
-- [ ] **Step 2: implement.** Pure functions; no client imports.
-- [ ] **Step 3: gate + commit.** Commit as `feat(all-of-oyl): map oyl-data seed foods onto Consumable/ConsumableProduct`.
+- [x] **Step 2: implement.** Pure functions; no client imports.
+- [x] **Step 3: gate + commit.** Commit as `feat(all-of-oyl): map oyl-data seed foods onto Consumable/ConsumableProduct`.
+- **Done 2026-12-02.**
+  - **Fixture as data.** The six D6 foods live in `src/nutrition/seed-food.fixtures.json`, exactly as `getFood` serves them. The build leaves the file out. strapi-oyl's `oyl-data-util.test.ts` checks it against the fixture DB and fails if it drifts.
+  - **Nutrient map.** `SEED_NUTRIENTS` is exported and carries oyl-data's unit for each row. The all-of-oyl test checks that unit against `nutrientDef(slug).canonicalUnit`, and the strapi test checks it against the `nutrients` table.
+  - **Unit mismatch (the real data showed it).** 981 products state an `ml` serving on a per-100 g basis. 663 of them state every value per serving, and 318 state none. A product's label serving is offered only when its unit matches the basis, or when every mapped value is label-stated. Otherwise the product falls back to `100 g`/`100 ml`, because deriving the values would assume a density.
+  - **Serving keys** are `serving` (the label serving), `portion:<i>`, `100g` and `100ml`. `toCatalogRecords(food, servingKey, release?)` returns real `Consumable`/`ConsumableProduct` instances with fresh ids. `labelStated` marks the label serving.
+  - **Household text.** It is the portion description, or the label serving's description. The ` (<household>)` name suffix uses the option label when there is no household (`Bananas, raw (100 g)`).
+  - **`servingsPerContainer`** is copied only with the label serving. The label's count means nothing for a 100 g copy.
+  - **Long names.** 109 real foods run past `NAME_MAX` (120) once the brand is added. The base name is cut with `…`, and the brand or household suffix is kept.
+  - **Rounding** is half-up on the decimal value: `0.33 × 1.5` gives `0.5`, not `0.49`.
 
 ## Task 8: `food-search` client store
 
 **Files:** `packages/all-of-oyl/src/client/stores/food-search.ts` + `food-search.test.ts`, `packages/all-of-oyl/src/client/index.ts` (export `createFoodSearchStore`, `type FoodSearchStore`, `type FoodDbStatus`)
 
-- [ ] **Step 1: failing tests** (fake `fetch`/`ApiClient`, real `signal`):
+- [x] **Step 1: failing tests** (fake `fetch`/`ApiClient`, real `signal`):
   - `probe()` sets `availability` from a 200; a network error or non-200 leaves `{available:false}` and does not throw.
   - `search` sends `q`/`kind`/`page`/`pageSize` and returns `{items, hasMore}`.
   - `get` URL-encodes the id.
@@ -394,14 +433,19 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
     - creates a new one for a different portion;
     - reuses by `sourceId` or by `upc` for products;
     - takes the "product visible, parent not" path, creating a consumable only.
-- [ ] **Step 2: implement.**
-- [ ] **Step 3: gate + commit.** `pnpm all-of test`, `typecheck:src` and `build`. Commit as `feat(all-of-oyl): food-search client store`.
+- [x] **Step 2: implement.**
+- [x] **Step 3: gate + commit.** `pnpm all-of test`, `typecheck:src` and `build`. Commit as `feat(all-of-oyl): food-search client store`.
+- **Done 2026-12-02.**
+  - **`probe()`** adopts a status only when it says `available: true` and carries a `release`. A 500, a bad body or a network error leaves `{ available: false }`.
+  - **`search`** omits unset params. A 503 or other failure comes through as `ApiClient`'s `HttpRepositoryError`, for the UI's error state.
+  - **`copyToCatalog`** takes the catalog stores' `all()`/`add()` slice (`CatalogTargets`) and returns `{ consumableId, consumableProductId?, name, reused }`.
+  - **Dedupe beyond the plan.** On the "product visible, parent not" path, a second pick reuses the consumable copy the first pick made (same `sourceId` and serving), so the user doesn't get one new copy per pick.
 
 ## Task 9: `oyl-food-search` component
 
 **Files:** `apps/stencil-oyl/src/components/oyl-food-search/{oyl-food-search.tsx,oyl-food-search.css,oyl-food-search.spec.tsx}`, `apps/stencil-oyl/src/nutrition/format.ts` (+ `format.unit.ts`: `foodResultMeta(summary, units)` and `catalogMeta(consumable)`, which appends `sourceLabel`)
 
-- [ ] **Step 1: failing specs** (fake store through `core()` signals; fake timers for the debounce):
+- [x] **Step 1: failing specs** (fake store through `core()` signals; fake timers for the debounce):
   - 1 char doesn't search; 2+ chars searches once after 250 ms; a stale response arriving after a newer one is ignored.
   - The kind segment re-queries.
   - Rows render name and meta.
@@ -411,17 +455,25 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - Empty and error states render.
   - The attribution footer shows both texts and the release link.
   - **No `details` element and no `ui-button[type=submit]` in the shadow root** (a guard spec).
-- [ ] **Step 2: implement.**
+- [x] **Step 2: implement.**
   - Uses the `ui-field`, `ui-segment`, `ui-select` and `ui-button` primitives, which are already registered in `src/global/app.ts`.
   - Handlers are stable and read `this.*` at call time (the CLAUDE.md `ui-*` listener gotcha).
   - The `picked` event name doesn't collide with any native event.
-- [ ] **Step 3: gate + commit.** `pnpm stencil test|typecheck|build`. Commit as `feat(stencil-oyl): oyl-food-search`.
+- [x] **Step 3: gate + commit.** `pnpm stencil test|typecheck|build`. Commit as `feat(stencil-oyl): oyl-food-search`.
+- **Done 2026-12-02.**
+  - **One delegated click handler** on the component's wrapper reads `data-act`/`data-id` from `composedPath()`, so no `ui-button` keeps a stale per-row listener.
+  - **Search only.** Kind changes re-query immediately. Typing below 2 characters clears the results and drops anything still in flight.
+  - **Fixture.** The spec reads all-of-oyl's `seed-food.fixtures.json` for real `SeedFood`s.
+  - **Debounce.** Its spec uses fake timers (`setTimeout`/`clearTimeout` only, started after the first render). The other specs wait in real time.
+  - **Single-option foods** show a "Serving: …" line instead of the select.
+  - **Errors** are user-facing text ("Food search is unavailable right now…"). The server's status code is not shown.
+  - **Format helpers:** `foodResultMeta` gives `[brand ·] <macros> per 100 g|ml · <source>` and `catalogMeta` gives `<nutrients> · <source>`. They live in `src/nutrition/format.ts`, with unit tests.
 
 ## Task 10: Wire search into Nutrition
 
 **Files:** `apps/stencil-oyl/src/components/oyl-meal-form/{oyl-meal-form.tsx,oyl-meal-form.spec.tsx}`, `apps/stencil-oyl/src/components/oyl-nutrition/{oyl-nutrition.tsx,oyl-nutrition.spec.tsx}`, `apps/stencil-oyl/src/boot/{compose.ts,compose.unit.ts,routes.ts,routes.unit.ts}`
 
-- [ ] **Step 1: failing specs.**
+- [x] **Step 1: failing specs.**
   - `oyl-meal-form`:
     - with no `foodSearch`, or with `available:false`, the segment has exactly `catalog`/`adhoc`, so existing specs stay green;
     - with `available:true`, `search` appears;
@@ -432,34 +484,47 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - `oyl-nutrition`: passes `foodSearch` through, and a catalog row with `sourceId: 'off:…'` shows "· Open Food Facts".
   - `routes.unit.ts`: the `nutrition` route sets `el.foodSearch = app.foodSearch`.
   - `compose.unit.ts`: `foodSearch.probe()` is called at boot.
-- [ ] **Step 2: implement.** Mirror `availability` into `@State() searchAvailable` with an `effect`, disposed on disconnect.
-- [ ] **Step 3: gate + commit.** Commit as `feat(stencil-oyl): search the food database from the meal composer`.
+- [x] **Step 2: implement.** Mirror `availability` into `@State() searchAvailable` with an `effect`, disposed on disconnect.
+- [x] **Step 3: gate + commit.** Commit as `feat(stencil-oyl): search the food database from the meal composer`.
+- **Done 2026-12-02.**
+  - **Labels.** The segment keeps its existing labels ("From catalog", "Ad-hoc") and adds "Search foods" (`data-value="search"`).
+  - **When search is offered.** Only while `availability` is `available` **and** both catalog stores have `add`. The meal form's reader interfaces gain an optional `add`. If the database becomes unavailable while the user is in search mode, the form drops back to catalog mode.
+  - **Search mode** hides the servings/when row and the submit button, and ignores form submit and ⌘Enter.
+  - **Pick announcement.** It goes to a new `[data-role="status"]` live line, and a successful log clears it.
+  - **Catalog rows** now render `catalogMeta`.
+  - **Boot.** `compose.ts` builds the store next to the API client and probes it fire-and-forget. The `App` type gains `foodSearch`, and the `nutrition` route passes it.
 
 ## Task 11: e2e
 
 **Files:** `apps/e2e-oyl/scripts/start-backend.mjs` (build the fixture, then `process.env.OYL_DATA_SQLITE ??= <fixture>`), `apps/e2e-oyl/scripts/start-php-backend.mjs` (pass the same env to the PHP server), `apps/e2e-oyl/tests/food-search.spec.ts`, `apps/e2e-oyl/tests/lib.ts` (`searchFood(page, q)` and `pickFood(page, name, servingLabel?)`), `apps/e2e-oyl/README.md` (fixture DB note)
 
-- [ ] **Step 1: spec.** The catalog is shared and dedupe can reuse another test's copy, so assert on names and selections, never counts.
+- [x] **Step 1: spec.** The catalog is shared and dedupe can reuse another test's copy, so assert on names and selections, never counts.
   1. "bananas" shows "Bananas, raw" with "USDA". Pick it, choose the "1 cup, sliced" portion, and add: the composer is in catalog mode with "Bananas, raw (1 cup, sliced)" selected. Log it: the totals tile shows the portion's rounded kcal. `awaitOutboxDrained`, reload, and the meal row and totals persist.
   2. Typing `051500241288` shows only Jif Creamy Peanut Butter. Add it: both selects are preselected, and logging gives the label-stated kcal per serving.
   3. The `product` kind filter hides "Bananas, raw".
   4. The attribution footer contains the OFF and USDA texts; the catalog row of a copied OFF item shows "Open Food Facts".
   5. The existing `nutrition.spec.ts` passes unchanged.
-- [ ] **Step 2: run.** `pnpm e2e --workers=4` green on Strapi; then kill :1341 and run `E2E_BACKEND=php` green.
-- [ ] **Step 3: commit.** Commit as `test(e2e): food search on both backends`.
+- [x] **Step 2: run.** `pnpm e2e --workers=4` green on Strapi; then kill :1341 and run `E2E_BACKEND=php` green.
+- [x] **Step 3: commit.** Commit as `test(e2e): food search on both backends`.
+- **Done 2026-12-02.**
+  - **Fixture wiring.** `scripts/oyl-data-fixture.mjs` (`useOylDataFixture()`) builds the fixture and sets `OYL_DATA_SQLITE ??=` for both starters. The PHP starter builds it before spawning Strapi and passes it explicitly to `artisan serve`.
+  - **Labels** follow the real data: the portion is "cup, sliced (150 g)" and the copy "Bananas, raw (cup, sliced)", 133.5 kcal, shown as 134. The footer link uses the fixture's release, `fixture`.
+  - **Selector.** The mode segment is selected as `ui-segment[name="mode"]`, because Playwright pierces into `oyl-food-search`'s own kind segment while both are rendered.
+  - **Race found by the PHP run.** The desktop and mobile projects copied the same product at the same moment. The server's UPC dedupe converged the second product onto the first, and after the next catalog refresh the losing client's product dropped out, so its product preselection was gone. Its log is still correct, because the consumable carries the same values. The spec now gives each project its own product: desktop uses Jif creamy (label-stated, 90 kcal) and mobile uses Jif extra crunchy (a 13-digit barcode, 196 kcal). The race itself is listed under follow-ups.
+  - **Results.** `pnpm e2e --workers=4`: 234 passed, 2 skipped. `E2E_BACKEND=php`: 226 passed, 10 skipped (the existing Google skips). The new spec passed twice in a row on each backend.
 
 ## Task 12: Deploy + dev wiring + docs
 
 **Files:** `scripts/deploy/publish-api.sh`, `apps/camis-php-oyl/test/publish-api.test.ts`, `docker-compose.yaml`, `apps/camis-php-oyl/README.md`, `README.md`, `CLAUDE.md`
 
-- [ ] **Step 1: failing script test.** Extend `publish-api.test.ts`'s fake `ssh`/`curl` so that:
+- [x] **Step 1: failing script test.** Extend `publish-api.test.ts`'s fake `ssh`/`curl` so that:
   - a remote step pipes `release.env + fetch.sh` with `--dir "$APP_ROOT/oyl-data"` **before** the rsync, and does not flip `current` until after `camis:strapi-schema-check`;
   - with `PROD_API_URL` set, a `GET $PROD_API_URL/api/food-db/status` must contain `"available":true`, or the publish fails with a message pointing at the README;
   - `--dry-run` runs no remote fetch.
-- [ ] **Step 2: implement.** Split `fetch.sh` into `--no-switch` and `--switch-only` modes so the download and the flip can sit either side of the rsync.
+- [x] **Step 2: implement.** Split `fetch.sh` into `--no-switch` and `--switch-only` modes so the download and the flip can sit either side of the rsync.
   - **compose:** `strapi-app` gets `volumes: ['./.cache/oyl-data:/data/oyl-data:ro']` and `OYL_DATA_SQLITE: /data/oyl-data/current/oyl-data.sqlite`.
   - **camis README:** add a one-time setup step for the `OYL_DATA_SQLITE=/home/<user>/<api-root>/oyl-data/current/oyl-data.sqlite` line in `laravel/.env`, and a rollback note: older code is safe against newer data because of the schema check, and the symlink is not rolled back.
-- [ ] **Step 3: docs.**
+- [x] **Step 3: docs.**
   - `CLAUDE.md`:
     - the strapi-oyl row (`/food-db/*`, `OYL_DATA_SQLITE`, read-only better-sqlite3);
     - the stencil-oyl row (`oyl-food-search`, search mode);
@@ -468,11 +533,26 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
     - e2e (fixture DB).
   - `README.md` "Third-party data" (D7).
   - Tick this plan.
-- [ ] **Step 4: final gates + commit.** Root `pnpm test` and `pnpm typecheck`, plus both e2e backends. Commit as `docs: oyl-data food search; deploy fetch step`.
+- [x] **Step 4: final gates + commit.** Root `pnpm test` and `pnpm typecheck`, plus both e2e backends. Commit as `docs: oyl-data food search; deploy fetch step`.
+- **Done 2026-12-02** (code, tests and docs; nothing pushed or deployed).
+  - **`fetch.sh` modes.** It gains `--no-switch`/`--switch-only` (mutually exclusive). `--switch-only` re-verifies the pinned SHA before flipping. The `meta` check falls back to PHP's pdo_sqlite when the host has no `sqlite3` CLI, which is tested with a PATH that lacks `sqlite3`.
+  - **`publish-api.sh` flow:**
+    1. Pipes `release.env` + `fetch.sh` with `--no-switch` before the rsync.
+    2. Runs the unchanged remote body: composer, `config:clear`, schema check, `config:cache`.
+    3. Flips with `--switch-only` in a separate ssh step.
+    4. With `PROD_API_URL` set, requires `"available":true` from `/api/food-db/status`.
+    5. `--dry-run` still runs only the rsync `-n`.
+  - **Tests.** Behavioural tests use fakes that log each step in order.
+  - **Docs.** The camis README gains one-time setup step 9 (`OYL_DATA_SQLITE` in `laravel/.env`, needed **before** the first deploy that ships search) and a "Food database" section (flow, manual check, rollback). The root README gains a fetch note and "Third-party data". Root and package `CLAUDE.md` files are updated, and compose gains the volume + env.
+  - **Still owed before merging to `master`** (outward-facing, not done here):
+    1. Strapi schema sync against production MySQL (Task 6).
+    2. `OYL_DATA_SQLITE` in the host's `laravel/.env`.
+    3. Optionally, one manual run of the fetch on the host (README "Food database") to confirm it reaches github.com and to warm the tag dir.
 
 ## Out of scope / follow-ups
 
 - **OFF live fallback** for barcodes outside the seed: `GET https://world.openfoodfacts.org/api/v2/product/<code>`, proxied and cached server-side, with OFF's required User-Agent and the same ODbL attribution. This only matters once a barcode scanner exists. `/food-db/barcodes/:code` is the seam.
+- **Concurrent first copies of one product** (found by e2e, 2026-12-02). Two clients copying the same product at the same moment each create a product. The server's UPC dedupe keeps one, and on the next refresh the other client loses its local product, so the form drops the preselected product. The logged values are unaffected. A fix would re-resolve the copy by `sourceId`/`upc` after the flush, or let the server answer the PUT with the converged row's id and remap.
 - **Refreshing copies when a new tag ships.** Copies and logged consumptions are snapshots by design. A later "update from source" can compare `sourceRelease`, and per the oyl-data README, mark copies whose source disappeared as archived rather than deleting them.
 - **Other features deferred:**
   - barcode camera scanning;

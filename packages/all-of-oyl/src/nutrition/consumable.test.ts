@@ -110,3 +110,42 @@ describe('Consumable', () => {
     }
   })
 })
+
+describe('Consumable seed source', () => {
+  const shape = {
+    id: '00000000-0000-4000-8000-000000000041',
+    name: 'Bananas, raw',
+    facts: { calories: 89 },
+    sourceId: 'fdc:173944',
+    sourceRelease: 'v2026.11.18',
+  }
+
+  it('carries sourceId and sourceRelease through the constructor and a JSON round-trip', () => {
+    const c = new Consumable({ name: 'Bananas, raw', facts: { calories: 89 }, sourceId: 'fdc:173944', sourceRelease: 'v2026.11.18' })
+    expect(c.sourceId).toBe('fdc:173944')
+    expect(c.sourceRelease).toBe('v2026.11.18')
+    expect(Consumable.fromJSON(shape).toJSON()).toEqual(shape)
+  })
+
+  it('leaves both absent when not given', () => {
+    const json = new Consumable({ name: 'Oatmeal', facts: { calories: 150 } }).toJSON()
+    expect('sourceId' in json).toBe(false)
+    expect('sourceRelease' in json).toBe(false)
+  })
+
+  it('rejects a malformed sourceId or sourceRelease', () => {
+    const codeOf = (fn: () => unknown) => {
+      try {
+        fn()
+      } catch (e) {
+        return (e as DomainError).code
+      }
+      return undefined
+    }
+    expect(codeOf(() => new Consumable({ name: 'X', facts: {}, sourceId: '173944' }))).toBe('INVALID_VALUE')
+    expect(codeOf(() => new Consumable({ name: 'X', facts: {}, sourceRelease: '' }))).toBe('INVALID_VALUE')
+    expect(codeOf(() => Consumable.fromJSON({ ...shape, sourceId: 'not a source' }))).toBe('INVALID_VALUE')
+    expect(codeOf(() => Consumable.fromJSON({ ...shape, sourceId: 42 }))).toBe('MALFORMED_JSON')
+    expect(codeOf(() => Consumable.fromJSON({ ...shape, sourceRelease: 7 }))).toBe('MALFORMED_JSON')
+  })
+})

@@ -1,0 +1,29 @@
+{
+  "data": [
+    {
+      "id": "off:00051500241288",
+      "kind": "product",
+      "name": "Creamy Peanut Butter",
+      "brand": "Jif",
+      "basis": "100g",
+      "serving": {
+        "size": 15,
+        "unit": "g",
+        "description": "1 spoon (15 g)"
+      },
+      "per100": {
+        "carbohydrate": 20,
+        "energy": 600,
+        "fat": 46.7,
+        "protein": 26.7
+      },
+      "source": "off"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 20,
+    "hasMore": false,
+    "release": "fixture"
+  }
+}

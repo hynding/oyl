@@ -2,18 +2,22 @@ import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } f
 import { Consumption, effectiveFacts, type Consumable, type ConsumableProduct, type DayKey, type Entry, type Units } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
 import { NUTRIENT_FIELDS, nutrientFields, readNutrients } from '../../nutrition/format.js'
+import type { CatalogWriters, FoodPick, FoodSearchPort } from '../oyl-food-search/oyl-food-search.js'
 
 export interface MealWriter {
   add(entry: Entry): Promise<unknown>
 }
 export interface ConsumablesReader {
   all(): readonly Consumable[]
+  /** Present on the real store; food search needs it to copy a pick into the catalog. */
+  add?(c: Consumable): Promise<Consumable>
 }
 export interface ConsumableProductsReader {
   all(): readonly ConsumableProduct[]
+  add?(p: ConsumableProduct): Promise<ConsumableProduct>
 }
 
-type Mode = 'catalog' | 'adhoc'
+type Mode = 'catalog' | 'search' | 'adhoc'
 const NO_PRODUCT = { value: '', label: '— no specific product —' }
 
 /**
@@ -33,6 +37,8 @@ export class OylMealForm {
   @Prop() day!: DayKey
   /** Display/entry units (water typed in fl oz when imperial; stored in ml). */
   @Prop() units: Units = 'metric'
+  /** The food database; "Search" is offered only while it reports available. */
+  @Prop() foodSearch?: FoodSearchPort
 
   /** A meal was logged through the store. */
   @Event() logged!: EventEmitter<void>
@@ -44,6 +50,8 @@ export class OylMealForm {
   @State() when = ''
   @State() catalog: readonly Consumable[] = []
   @State() products: readonly ConsumableProduct[] = []
+  @State() searchAvailable = false
+  @State() status = ''
 
   private stop = () => {}
 
@@ -55,6 +63,20 @@ export class OylMealForm {
       this.products = this.consumableProducts?.all() ?? []
       if (!this.catalog.some((c) => c.id === this.consumableId)) this.consumableId = this.catalog[0]?.id ?? ''
     })
+    const stopCatalog = this.stop
+    const stopSearch = effect(() => {
+      this.searchAvailable = this.foodSearch?.availability.get().available === true
+      if (!this.searchAvailable && this.mode === 'search') this.mode = 'catalog'
+    })
+    this.stop = () => { stopCatalog(); stopSearch() }
+  }
+
+  /** Both catalog stores with their writers — what a search pick is copied through. */
+  private writers(): CatalogWriters | undefined {
+    const c = this.consumables
+    const p = this.consumableProducts
+    if (!c.add || !p?.add) return undefined
+    return { consumables: c as CatalogWriters['consumables'], consumableProducts: p as CatalogWriters['consumableProducts'] }
   }
 
   disconnectedCallback() {
@@ -84,14 +106,31 @@ export class OylMealForm {
 
   private onSubmit = (ev: Event) => {
     ev.preventDefault()
-    void this.submit()
+    if (this.mode !== 'search') void this.submit()
   }
 
   private onKeydown = (ev: KeyboardEvent) => {
     if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
       ev.preventDefault()
-      void this.submit()
+      if (this.mode !== 'search') void this.submit()
     }
+  }
+
+  private onMode = (e: CustomEvent<{ value: string }>) => {
+    e.stopPropagation()
+    this.mode = e.detail.value as Mode
+    this.error = ''
+    this.status = ''
+  }
+
+  /** A search pick: back to catalog mode with the copy (and its product) selected, ready to log. */
+  private onPicked = (e: CustomEvent<FoodPick>) => {
+    e.stopPropagation()
+    const pick = e.detail
+    this.mode = 'catalog'
+    this.consumableId = pick.consumableId
+    this.productId = pick.consumableProductId ?? ''
+    this.status = pick.reused ? 'Already in your catalog — selected' : `Added ${pick.name} — ready to log`
   }
 
   private onConsumable = (e: CustomEvent<{ value: string }>) => {
@@ -123,6 +162,7 @@ export class OylMealForm {
           : new Consumption({ occurredAt, consumable: { id: consumable.id, nutrients: consumable.facts }, servings })
       }
       await this.store.add(consumption)
+      this.status = ''
       this.reset()
       this.logged.emit()
     } catch (err) {
@@ -139,18 +179,27 @@ export class OylMealForm {
 
   render() {
     const catalog = this.mode === 'catalog'
+    const writers = this.searchAvailable ? this.writers() : undefined
+    const searching = this.mode === 'search' && writers !== undefined && this.foodSearch !== undefined
     const products = catalog ? this.productsFor(this.consumableId) : []
+    const modes = [
+      { value: 'catalog', label: 'From catalog' },
+      ...(writers ? [{ value: 'search', label: 'Search foods' }] : []),
+      { value: 'adhoc', label: 'Ad-hoc' },
+    ]
     return (
       <ui-card>
         <form onSubmit={this.onSubmit} onKeyDown={this.onKeydown}>
-          <ui-segment
-            name="mode"
-            label="Meal source"
-            options={[{ value: 'catalog', label: 'From catalog' }, { value: 'adhoc', label: 'Ad-hoc' }]}
-            value={this.mode}
-            onUiChange={(e: CustomEvent<{ value: string }>) => { e.stopPropagation(); this.mode = e.detail.value as Mode; this.error = '' }}
-          />
-          {catalog ? (
+          <ui-segment name="mode" label="Meal source" options={modes} value={this.mode} onUiChange={this.onMode} />
+          {searching ? (
+            <oyl-food-search
+              store={this.foodSearch!}
+              consumables={writers!.consumables}
+              consumableProducts={writers!.consumableProducts}
+              units={this.units}
+              onPicked={this.onPicked}
+            />
+          ) : catalog ? (
             <div class="fields">
               <ui-select
                 name="consumable"
@@ -177,14 +226,19 @@ export class OylMealForm {
               </div>
             </div>
           )}
-          <div class="row2">
-            <ui-field name="servings" label="Servings" type="number" value="1" />
-            <ui-field name="when" label="When" type="datetime-local" value={this.when} />
-          </div>
+          {!searching && (
+            <div class="row2">
+              <ui-field name="servings" label="Servings" type="number" value="1" />
+              <ui-field name="when" label="When" type="datetime-local" value={this.when} />
+            </div>
+          )}
+          <p data-role="status" aria-live="polite">{this.status}</p>
           <p data-role="error" aria-live="polite">{this.error}</p>
-          <div class="actions">
-            <ui-button type="submit" variant="primary">Log it</ui-button>
-          </div>
+          {!searching && (
+            <div class="actions">
+              <ui-button type="submit" variant="primary">Log it</ui-button>
+            </div>
+          )}
         </form>
       </ui-card>
     )
