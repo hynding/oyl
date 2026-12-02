@@ -14,6 +14,7 @@ import { spawnSync } from 'child_process'
 import path from 'path'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
+import { useOylDataFixture } from './oyl-data-fixture.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const APP_DIR = path.resolve(__dirname, '..', '..', 'strapi-oyl')
@@ -49,6 +50,9 @@ process.env.GOOGLE_REVOKE_URL = `${FAKE_GOOGLE}/revoke`
 process.env.GOOGLE_REDIRECT_URI = `http://localhost:${PORT}/api/google/callback`
 process.env.APP_URL = APP_ORIGIN
 
+// The food database (/api/food-db/*): the fixture, built fresh (before the chdir below).
+const OYL_DATA = useOylDataFixture()
+
 // DATABASE_FILENAME is resolved relative to the CWD — run from the strapi app dir.
 process.chdir(APP_DIR)
 
@@ -74,4 +78,4 @@ await app.load()
 await new Promise((resolve, reject) => {
   app.server.listen(PORT, (err) => (err ? reject(err) : resolve(undefined)))
 })
-console.log(`[e2e] strapi ready on http://localhost:${PORT} (db: .tmp/e2e.db)`)
+console.log(`[e2e] strapi ready on http://localhost:${PORT} (db: .tmp/e2e.db, food db: ${OYL_DATA})`)

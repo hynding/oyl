@@ -498,14 +498,20 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `apps/e2e-oyl/scripts/start-backend.mjs` (build the fixture, then `process.env.OYL_DATA_SQLITE ??= <fixture>`), `apps/e2e-oyl/scripts/start-php-backend.mjs` (pass the same env to the PHP server), `apps/e2e-oyl/tests/food-search.spec.ts`, `apps/e2e-oyl/tests/lib.ts` (`searchFood(page, q)` and `pickFood(page, name, servingLabel?)`), `apps/e2e-oyl/README.md` (fixture DB note)
 
-- [ ] **Step 1: spec.** The catalog is shared and dedupe can reuse another test's copy, so assert on names and selections, never counts.
+- [x] **Step 1: spec.** The catalog is shared and dedupe can reuse another test's copy, so assert on names and selections, never counts.
   1. "bananas" shows "Bananas, raw" with "USDA". Pick it, choose the "1 cup, sliced" portion, and add: the composer is in catalog mode with "Bananas, raw (1 cup, sliced)" selected. Log it: the totals tile shows the portion's rounded kcal. `awaitOutboxDrained`, reload, and the meal row and totals persist.
   2. Typing `051500241288` shows only Jif Creamy Peanut Butter. Add it: both selects are preselected, and logging gives the label-stated kcal per serving.
   3. The `product` kind filter hides "Bananas, raw".
   4. The attribution footer contains the OFF and USDA texts; the catalog row of a copied OFF item shows "Open Food Facts".
   5. The existing `nutrition.spec.ts` passes unchanged.
-- [ ] **Step 2: run.** `pnpm e2e --workers=4` green on Strapi; then kill :1341 and run `E2E_BACKEND=php` green.
-- [ ] **Step 3: commit.** Commit as `test(e2e): food search on both backends`.
+- [x] **Step 2: run.** `pnpm e2e --workers=4` green on Strapi; then kill :1341 and run `E2E_BACKEND=php` green.
+- [x] **Step 3: commit.** Commit as `test(e2e): food search on both backends`.
+- **Done 2026-12-02.**
+  - **Fixture wiring.** `scripts/oyl-data-fixture.mjs` (`useOylDataFixture()`) builds the fixture and sets `OYL_DATA_SQLITE ??=` for both starters. The PHP starter builds it before spawning Strapi and passes it explicitly to `artisan serve`.
+  - **Labels** follow the real data: the portion is "cup, sliced (150 g)" and the copy "Bananas, raw (cup, sliced)", 133.5 kcal, shown as 134. The footer link uses the fixture's release, `fixture`.
+  - **Selector.** The mode segment is selected as `ui-segment[name="mode"]`, because Playwright pierces into `oyl-food-search`'s own kind segment while both are rendered.
+  - **Race found by the PHP run.** The desktop and mobile projects copied the same product at the same moment. The server's UPC dedupe converged the second product onto the first, and after the next catalog refresh the losing client's product dropped out, so its product preselection was gone. Its log is still correct, because the consumable carries the same values. The spec now gives each project its own product: desktop uses Jif creamy (label-stated, 90 kcal) and mobile uses Jif extra crunchy (a 13-digit barcode, 196 kcal). The race itself is listed under follow-ups.
+  - **Results.** `pnpm e2e --workers=4`: 234 passed, 2 skipped. `E2E_BACKEND=php`: 226 passed, 10 skipped (the existing Google skips). The new spec passed twice in a row on each backend.
 
 ## Task 12: Deploy + dev wiring + docs
 
@@ -532,6 +538,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 ## Out of scope / follow-ups
 
 - **OFF live fallback** for barcodes outside the seed: `GET https://world.openfoodfacts.org/api/v2/product/<code>`, proxied and cached server-side, with OFF's required User-Agent and the same ODbL attribution. This only matters once a barcode scanner exists. `/food-db/barcodes/:code` is the seam.
+- **Concurrent first copies of one product** (found by e2e, 2026-12-02). Two clients copying the same product at the same moment each create a product. The server's UPC dedupe keeps one, and on the next refresh the other client loses its local product, so the form drops the preselected product. The logged values are unaffected. A fix would re-resolve the copy by `sourceId`/`upc` after the flush, or let the server answer the PUT with the converged row's id and remap.
 - **Refreshing copies when a new tag ships.** Copies and logged consumptions are snapshots by design. A later "update from source" can compare `sourceRelease`, and per the oyl-data README, mark copies whose source disappeared as archived rather than deleting them.
 - **Other features deferred:**
   - barcode camera scanning;
