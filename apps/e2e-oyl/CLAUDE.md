@@ -10,5 +10,5 @@ Conventions (hygiene allowances, per-test users, unique catalog names, backed-vs
 - Run with `--workers=4` on this machine (default parallelism saturates it → hangs/ECONNRESET). `PW_CHROMIUM_PATH=<binary>` uses a preinstalled Chromium.
 - Stale servers: after strapi `src/` changes, `pnpm strapi-app build` + kill :1341; the app server runs `pnpm stencil build` only on a cold start — after changing all-of-oyl, ui-oyl or the app, kill :8043.
 - `E2E_BACKEND=php`: `laravel/` is a local generated build that the e2e script only checks exists — after overlay changes run `pnpm php-app build` first, or new routes 404 and the hygiene fixture fails nearly every test.
-- Food search runs against the six-food oyl-data fixture (`scripts/oyl-data-fixture.mjs`, both backends); concurrent copies of one product race on UPC dedupe — one product per project.
+- Food search runs against the six-food oyl-data fixture (`scripts/oyl-data-fixture.mjs`, both backends); copies have derived ids, so a test that copies a food both projects also copy must `allowCopyRace(hygiene)` (the loser's consumable PUT is an expected 404).
 - `pnpm --filter @oyl/e2e-oyl typecheck`.

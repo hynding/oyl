@@ -169,4 +169,15 @@ describe('food-search store — copyToCatalog', () => {
     expect(again).toEqual({ consumableId: res.consumableId, name: 'Creamy Peanut Butter — Jif', reused: true })
     expect(cat.consumables.add).toHaveBeenCalledTimes(1)
   })
+
+  it('two clients that copy the same product at once write the same ids (their writes converge)', async () => {
+    const [a, b] = [await probed(), await probed()]
+    const [catA, catB] = [fakeCatalog(), fakeCatalog()] // neither catalog has the other's copy yet
+    const resA = await a.copyToCatalog(jif, 'serving', catA)
+    const resB = await b.copyToCatalog(jif, 'serving', catB)
+    expect(resB).toEqual(resA)
+    expect(catB.consumables.add.mock.calls[0]![0].id).toBe(catA.consumables.add.mock.calls[0]![0].id)
+    expect(catB.consumableProducts.add.mock.calls[0]![0].id).toBe(catA.consumableProducts.add.mock.calls[0]![0].id)
+  })
 })
+
