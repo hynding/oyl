@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { execFileSync, spawnSync } from "node:child_process"
 import {
-  chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync,
+  chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
@@ -178,6 +178,70 @@ describe("scripts/oyl-data/fetch.sh", () => {
     })
     expect(res.status, res.stderr).toBe(0)
     expect(readFileSync(join(s.target, TAG, "oyl-data.sqlite"))).toEqual(s.db)
+  })
+
+  it("--no-switch installs and verifies the tag but leaves `current` (and older tags) alone", () => {
+    const s = sandbox()
+    mkdirSync(join(s.target, "v2026.09.01"), { recursive: true })
+    mkdirSync(join(s.target, "v2026.10.01"), { recursive: true })
+    symlinkSync("v2026.10.01", join(s.target, "current"))
+    const res = s.run(FETCH, ["--dir", s.target, "--no-switch", "--keep", "1"])
+    expect(res.status, res.stderr).toBe(0)
+    expect(readFileSync(join(s.target, TAG, "oyl-data.sqlite"))).toEqual(s.db)
+    expect(readlinkSync(join(s.target, "current"))).toBe("v2026.10.01")
+    expect(entries(s.target)).toEqual(["current", "v2026.09.01", "v2026.10.01", TAG])
+  })
+
+  it("--switch-only flips `current` to an installed, verified tag and prunes, downloading nothing", () => {
+    const s = sandbox()
+    expect(s.run(FETCH, ["--dir", s.target, "--no-switch"]).status).toBe(0)
+    mkdirSync(join(s.target, "v2026.09.01"))
+    const before = s.curlCalls().length
+    const res = s.run(FETCH, ["--dir", s.target, "--switch-only", "--keep", "1"])
+    expect(res.status, res.stderr).toBe(0)
+    expect(readlinkSync(join(s.target, "current"))).toBe(TAG)
+    expect(entries(s.target)).toEqual(["current", TAG])
+    expect(s.curlCalls()).toHaveLength(before)
+  })
+
+  it("--switch-only refuses a missing or non-matching tag dir and leaves `current` alone", () => {
+    const s = sandbox()
+    mkdirSync(join(s.target, "v2026.10.01"), { recursive: true })
+    symlinkSync("v2026.10.01", join(s.target, "current"))
+    const missing = s.run(FETCH, ["--dir", s.target, "--switch-only"])
+    expect(missing.status).not.toBe(0)
+    expect(missing.stderr).toContain("not installed")
+    mkdirSync(join(s.target, TAG))
+    writeFileSync(join(s.target, TAG, "oyl-data.sqlite"), "corrupt")
+    expect(s.run(FETCH, ["--dir", s.target, "--switch-only"]).status).not.toBe(0)
+    expect(readlinkSync(join(s.target, "current"))).toBe("v2026.10.01")
+    expect(s.curlCalls()).toEqual([])
+  })
+
+  it("--no-switch and --switch-only together are refused", () => {
+    const s = sandbox()
+    const res = s.run(FETCH, ["--dir", s.target, "--no-switch", "--switch-only"])
+    expect(res.status).not.toBe(0)
+    expect(res.stderr).toContain("--no-switch")
+  })
+
+  it("reads meta through php when the host has no sqlite3 CLI", () => {
+    const s = sandbox()
+    // A PATH holding the tools fetch.sh uses, minus sqlite3.
+    const only = join(s.root, "only")
+    mkdirSync(only)
+    const tools = ["bash", "cat", "cp", "cut", "dirname", "basename", "find", "sort", "gunzip", "mktemp", "mv", "ln", "rm", "chmod", "mkdir", "readlink", "php", "sha256sum", "shasum", "perl"]
+    for (const t of tools) {
+      const found = spawnSync("bash", ["-c", `command -v ${t}`], { encoding: "utf8" }).stdout.trim()
+      if (found) symlinkSync(found, join(only, t))
+    }
+    expect(existsSync(join(only, "php")), "php on this machine").toBe(true)
+    const res = spawnSync(join(only, "bash"), [FETCH, "--dir", s.target], {
+      env: { PATH: `${join(s.root, "bin")}:${only}`, HOME: s.root, OYL_DATA_RELEASE_ENV: s.releaseEnv },
+      encoding: "utf8",
+    })
+    expect(res.status, res.stderr).toBe(0)
+    expect(readlinkSync(join(s.target, "current"))).toBe(TAG)
   })
 
   it("rejects unknown arguments and a non-numeric --keep", () => {

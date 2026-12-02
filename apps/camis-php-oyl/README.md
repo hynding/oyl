@@ -134,6 +134,13 @@ and in the GitHub repository's secrets/variables — never in tracked files.
 8. Changing `CAMIS_AUTH_THROTTLE_PER_MINUTE` on the host requires `php artisan config:cache`
    (the publish script runs it).
 
+9. **Food database** (food search, `/api/food-db/*`): add
+   `OYL_DATA_SQLITE=/home/<user>/<api-root>/oyl-data/current/oyl-data.sqlite` to `laravel/.env`
+   (an absolute path; `$HOME`-style expansion does not happen there). **Do this before the first
+   deploy that ships food search**: the publish fails when `PROD_API_URL/api/food-db/status`
+   does not report `"available":true`, which stops the www publish. The data itself needs no
+   manual step — see "Food database" below.
+
 Notes:
 
 - Never deploy a commit older than the merge that introduced this production deploy with
@@ -147,6 +154,32 @@ Notes:
 host even when the build machine runs a newer PHP. To move the host to a newer PHP, change the
 domain's PHP in the panel, the PATH line in `~/.bash_profile`, `PROD_PHP`, and the workflow's
 `php-version` together (a test keeps the last two in step).
+
+## Food database
+
+Food search reads a pinned [oyl-data](https://github.com/hynding/oyl-data) release, a read-only
+SQLite file (about 84 MB unpacked), through `OYL_DATA_SQLITE`. The pin (tag + SHA-256s) lives in
+`scripts/oyl-data/release.env`; bump it with `scripts/oyl-data/pin.sh <tag>` in a reviewed PR.
+
+Every api publish (`scripts/deploy/publish-api.sh`):
+
+1. pipes `release.env` + `scripts/oyl-data/fetch.sh` to the host, which downloads and verifies
+   the pinned release into `~/<api-root>/oyl-data/<tag>/` (outside `laravel/`, so rsync
+   `--delete` never touches it; a re-run with the file in place downloads nothing) — `--no-switch`;
+2. rsyncs the code and runs composer + `camis:strapi-schema-check` + `config:cache`;
+3. only then points `oyl-data/current` at the new tag (`--switch-only`) and prunes old tags (it
+   keeps 2);
+4. with `PROD_API_URL` set, requires `GET /api/food-db/status` to report `"available":true`.
+
+`fetch.sh` reads the database's `meta` with the `sqlite3` CLI, or with PHP's pdo_sqlite where
+there is no CLI. The host must reach `github.com` over HTTPS. To check by hand:
+`cat scripts/oyl-data/release.env scripts/oyl-data/fetch.sh | ssh <user>@<host> 'bash -l -s -- --dir <api-root>/oyl-data'`.
+
+**Rollback.** Redeploying an older commit is safe against newer data: both backends check the
+database's schema version on open and report the food database unavailable (search hidden, no
+crash) rather than misread it. The `current` symlink is not rolled back by a code rollback; an
+older pin re-run of the publish points it back (the older tag dir is kept while it is among the
+newest two).
 
 ## CI
 

@@ -3,9 +3,13 @@
 # relative symlink <dir>/current at it. Run on dev machines (`pnpm oyl-data:fetch`) and on the host
 # at deploy time — never at backend startup. Backends read <dir>/current/oyl-data.sqlite.
 #
-#   fetch.sh [--dir D] [--keep N]
-#     --dir   target directory (default: <repo>/.cache/oyl-data)
-#     --keep  tag dirs to keep, newest first; the current one is always kept (default: 2)
+#   fetch.sh [--dir D] [--keep N] [--no-switch | --switch-only]
+#     --dir          target directory (default: <repo>/.cache/oyl-data)
+#     --keep         tag dirs to keep, newest first; the current one is always kept (default: 2)
+#     --no-switch    install + verify <tag> only; leave `current` and older tags alone
+#     --switch-only  point `current` at an already-installed, verified <tag> (no download), then prune
+# The deploy uses the two halves either side of its rsync + schema check, so a failed deploy
+# never leaves the running API on data newer than its code expects.
 #
 # Verifies the gz and the unpacked file against the hashes pinned in OYL (not the release's own
 # SHA256SUMS, so a replaced asset fails), then that the database's own meta.release and
@@ -24,11 +28,14 @@ fi
 
 die() { echo "oyl-data fetch: $*" >&2; exit 1; }
 
-DIR=""; KEEP=2
+DIR=""; KEEP=2; MODE=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --dir) [ $# -ge 2 ] || die "--dir needs a value"; DIR="$2"; shift 2 ;;
     --keep) [ $# -ge 2 ] || die "--keep needs a value"; KEEP="$2"; shift 2 ;;
+    --no-switch|--switch-only)
+      [ "$MODE" = all ] || die "--no-switch and --switch-only are exclusive"
+      MODE="${1#--}"; shift ;;
     *) die "unknown argument: $1" ;;
   esac
 done
@@ -54,7 +61,16 @@ sha256() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
   else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
-meta() { sqlite3 -readonly "$1" "SELECT value FROM meta WHERE key = '$2'"; }
+# The sqlite3 CLI where there is one; otherwise PHP's pdo_sqlite (the API host always has that).
+meta() {
+  if command -v sqlite3 >/dev/null 2>&1; then
+    sqlite3 -readonly "$1" "SELECT value FROM meta WHERE key = '$2'"
+  elif command -v php >/dev/null 2>&1; then
+    php -r '$db = new PDO("sqlite:" . $argv[1]); $q = $db->prepare("SELECT value FROM meta WHERE key = ?"); $q->execute([$argv[2]]); echo $q->fetchColumn();' "$1" "$2"
+  else
+    die "neither sqlite3 nor php is available to read the database's meta table"
+  fi
+}
 
 # Point <dir>/current at <tag> (relative, so <dir> can move). Atomic with GNU mv -T.
 switch_current() {
@@ -80,6 +96,16 @@ prune() {
 
 mkdir -p "$DIR"
 DEST="$DIR/$TAG"
+
+if [ "$MODE" = switch-only ]; then
+  [ -f "$DEST/oyl-data.sqlite" ] || die "$TAG is not installed in $DIR (run with --no-switch first)"
+  got="$(sha256 "$DEST/oyl-data.sqlite")"
+  [ "$got" = "$OYL_DATA_SQLITE_SHA256" ] || die "$DEST/oyl-data.sqlite SHA-256 $got does not match the pin"
+  switch_current
+  prune
+  echo "oyl-data current -> $TAG"
+  exit 0
+fi
 
 if [ -f "$DEST/oyl-data.sqlite" ] && [ "$(sha256 "$DEST/oyl-data.sqlite")" = "$OYL_DATA_SQLITE_SHA256" ]; then
   echo "oyl-data $TAG already present"
@@ -110,6 +136,10 @@ else
   trap - EXIT
 fi
 
+if [ "$MODE" = no-switch ]; then
+  echo "oyl-data $TAG installed in $DEST (current unchanged)"
+  exit 0
+fi
 switch_current
 prune
 echo "oyl-data $TAG -> $DIR/current/oyl-data.sqlite"

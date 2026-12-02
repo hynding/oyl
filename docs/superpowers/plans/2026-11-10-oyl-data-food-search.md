@@ -517,14 +517,14 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `scripts/deploy/publish-api.sh`, `apps/camis-php-oyl/test/publish-api.test.ts`, `docker-compose.yaml`, `apps/camis-php-oyl/README.md`, `README.md`, `CLAUDE.md`
 
-- [ ] **Step 1: failing script test.** Extend `publish-api.test.ts`'s fake `ssh`/`curl` so that:
+- [x] **Step 1: failing script test.** Extend `publish-api.test.ts`'s fake `ssh`/`curl` so that:
   - a remote step pipes `release.env + fetch.sh` with `--dir "$APP_ROOT/oyl-data"` **before** the rsync, and does not flip `current` until after `camis:strapi-schema-check`;
   - with `PROD_API_URL` set, a `GET $PROD_API_URL/api/food-db/status` must contain `"available":true`, or the publish fails with a message pointing at the README;
   - `--dry-run` runs no remote fetch.
-- [ ] **Step 2: implement.** Split `fetch.sh` into `--no-switch` and `--switch-only` modes so the download and the flip can sit either side of the rsync.
+- [x] **Step 2: implement.** Split `fetch.sh` into `--no-switch` and `--switch-only` modes so the download and the flip can sit either side of the rsync.
   - **compose:** `strapi-app` gets `volumes: ['./.cache/oyl-data:/data/oyl-data:ro']` and `OYL_DATA_SQLITE: /data/oyl-data/current/oyl-data.sqlite`.
   - **camis README:** add a one-time setup step for the `OYL_DATA_SQLITE=/home/<user>/<api-root>/oyl-data/current/oyl-data.sqlite` line in `laravel/.env`, and a rollback note: older code is safe against newer data because of the schema check, and the symlink is not rolled back.
-- [ ] **Step 3: docs.**
+- [x] **Step 3: docs.**
   - `CLAUDE.md`:
     - the strapi-oyl row (`/food-db/*`, `OYL_DATA_SQLITE`, read-only better-sqlite3);
     - the stencil-oyl row (`oyl-food-search`, search mode);
@@ -533,7 +533,21 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
     - e2e (fixture DB).
   - `README.md` "Third-party data" (D7).
   - Tick this plan.
-- [ ] **Step 4: final gates + commit.** Root `pnpm test` and `pnpm typecheck`, plus both e2e backends. Commit as `docs: oyl-data food search; deploy fetch step`.
+- [x] **Step 4: final gates + commit.** Root `pnpm test` and `pnpm typecheck`, plus both e2e backends. Commit as `docs: oyl-data food search; deploy fetch step`.
+- **Done 2026-12-02** (code, tests and docs; nothing pushed or deployed).
+  - **`fetch.sh` modes.** It gains `--no-switch`/`--switch-only` (mutually exclusive). `--switch-only` re-verifies the pinned SHA before flipping. The `meta` check falls back to PHP's pdo_sqlite when the host has no `sqlite3` CLI, which is tested with a PATH that lacks `sqlite3`.
+  - **`publish-api.sh` flow:**
+    1. Pipes `release.env` + `fetch.sh` with `--no-switch` before the rsync.
+    2. Runs the unchanged remote body: composer, `config:clear`, schema check, `config:cache`.
+    3. Flips with `--switch-only` in a separate ssh step.
+    4. With `PROD_API_URL` set, requires `"available":true` from `/api/food-db/status`.
+    5. `--dry-run` still runs only the rsync `-n`.
+  - **Tests.** Behavioural tests use fakes that log each step in order.
+  - **Docs.** The camis README gains one-time setup step 9 (`OYL_DATA_SQLITE` in `laravel/.env`, needed **before** the first deploy that ships search) and a "Food database" section (flow, manual check, rollback). The root README gains a fetch note and "Third-party data". Root and package `CLAUDE.md` files are updated, and compose gains the volume + env.
+  - **Still owed before merging to `master`** (outward-facing, not done here):
+    1. Strapi schema sync against production MySQL (Task 6).
+    2. `OYL_DATA_SQLITE` in the host's `laravel/.env`.
+    3. Optionally, one manual run of the fetch on the host (README "Food database") to confirm it reaches github.com and to warm the tag dir.
 
 ## Out of scope / follow-ups
 
