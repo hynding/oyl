@@ -552,7 +552,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 ## Out of scope / follow-ups
 
 - **OFF live fallback** for barcodes outside the seed: `GET https://world.openfoodfacts.org/api/v2/product/<code>`, proxied and cached server-side, with OFF's required User-Agent and the same ODbL attribution. This only matters once a barcode scanner exists. `/food-db/barcodes/:code` is the seam.
-- **Concurrent first copies of one product** (found by e2e, 2026-12-02). Two clients copying the same product at the same moment each create a product. The server's UPC dedupe keeps one, and on the next refresh the other client loses its local product, so the form drops the preselected product. The logged values are unaffected. A fix would re-resolve the copy by `sourceId`/`upc` after the flush, or let the server answer the PUT with the converged row's id and remap.
+- ~~**Concurrent first copies of one product**~~ **Fixed 2026-12-02.** Copies now have deterministic ids: UUIDv5 of `consumable|<sourceId>|<amount>|<unit>` and `product|<sourceId>` (`core/uuid-v5.ts`). Two clients copying at once write the same ids. The product converges through the UPC dedupe (200), and the second consumable PUT is refused as someone else's row (404, settled by the outbox), so both clients' logs point at one shared copy. A two-user e2e test covers it on both backends.
 - **Refreshing copies when a new tag ships.** Copies and logged consumptions are snapshots by design. A later "update from source" can compare `sourceRelease`, and per the oyl-data README, mark copies whose source disappeared as archived rather than deleting them.
 - **Other features deferred:**
   - barcode camera scanning;

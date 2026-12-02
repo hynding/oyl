@@ -41,8 +41,9 @@ the environment wins, so the suite can also be pointed at a real release.
   (`signIn(path)` boots the page signed-in as that user). Personal data is therefore
   isolated; the CATALOG (consumables/activities/products) is shared across tests — always
   assert with unique names, never counts. Food-search copies dedupe onto other tests' copies,
-  and two clients copying the same *product* at the same moment race on the server's UPC
-  dedupe — give each project its own product (`food-search.spec.ts`).
+  and since copies have ids derived from the food, a test that copies a food the other project
+  also copies can lose the race: its consumable PUT is refused as someone else's row (a 404 the
+  outbox settles). Declare it with `allowCopyRace(hygiene)` (`food-search.spec.ts`).
 - **Admins**: the `user` fixture is a plain user; `test.use({ admin: true })` registers it on
   the backends' `OYL_ADMIN_EMAILS` allowlist (`@admin.example.com`, set in
   `scripts/start-backend.mjs` / `start-php-backend.mjs`). The Status screen is
