@@ -227,10 +227,11 @@ describe("scripts/oyl-data/fetch.sh", () => {
 
   it("reads meta through php when the host has no sqlite3 CLI", () => {
     const s = sandbox()
-    // A PATH holding the tools fetch.sh uses, minus sqlite3.
+    // A PATH holding the tools fetch.sh uses, minus sqlite3. `gzip` too: on Linux `gunzip` is a
+    // shell wrapper that execs it (CI failed without it; macOS's gunzip is a binary).
     const only = join(s.root, "only")
     mkdirSync(only)
-    const tools = ["bash", "cat", "cp", "cut", "dirname", "basename", "find", "sort", "gunzip", "mktemp", "mv", "ln", "rm", "chmod", "mkdir", "readlink", "php", "sha256sum", "shasum", "perl"]
+    const tools = ["bash", "cat", "cp", "cut", "dirname", "basename", "find", "sort", "gunzip", "gzip", "mktemp", "mv", "ln", "rm", "chmod", "mkdir", "readlink", "php", "sha256sum", "shasum", "perl"]
     for (const t of tools) {
       const found = spawnSync("bash", ["-c", `command -v ${t}`], { encoding: "utf8" }).stdout.trim()
       if (found) symlinkSync(found, join(only, t))
