@@ -234,4 +234,30 @@ describe('consumable content-type — catalog visibility (booted)', () => {
     const aGet = await getConsumable(jwtA, uniq)
     expect(aGet.status).toBe(200)
   })
+
+  it('sourceId/sourceRelease round-trip through PUT, find, findOne and /bootstrap; a later PUT without them clears them', async () => {
+    const uniq = crypto.randomUUID()
+    const seed = { sourceId: 'fdc:173944', sourceRelease: 'v2026.11.18' }
+    const put = await putConsumable(jwtA, uniq, { name: 'Bananas, raw', slug: 'bananas_raw', facts: sampleFacts, ...seed })
+    expect(put.status).toBe(200)
+    expect((await put.json()).data).toMatchObject(seed)
+
+    const one = (await (await getConsumable(jwtB, uniq)).json()) as { data: Record<string, unknown> }
+    expect(one.data).toMatchObject(seed)
+    expect(Consumable.fromJSON(strapiRowToShape(one.data))).toMatchObject(seed)
+
+    const listed = (await listConsumables(jwtB)).find((r: any) => r.recordId === uniq)
+    expect(listed).toMatchObject(seed)
+
+    const boot = (await (await fetch(`${baseUrl}/bootstrap`, { headers: h(jwtB) })).json()) as {
+      data: { consumables: Array<Record<string, unknown>> }
+    }
+    expect(boot.data.consumables.find((r) => r['recordId'] === uniq)).toMatchObject(seed)
+
+    // PUT is a full replace, like every other optional column
+    expect((await putConsumable(jwtA, uniq, { name: 'Bananas, raw', slug: 'bananas_raw', facts: sampleFacts })).status).toBe(200)
+    const after = (await (await getConsumable(jwtA, uniq)).json()) as { data: Record<string, unknown> }
+    expect(after.data['sourceId'] ?? null).toBeNull()
+    expect(after.data['sourceRelease'] ?? null).toBeNull()
+  })
 })

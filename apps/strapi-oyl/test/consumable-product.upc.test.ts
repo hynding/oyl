@@ -297,4 +297,38 @@ describe('consumable-product content-type — UPC dedup + catalog visibility (bo
     expect(product.ingredients).toEqual(['oats', 'salt'])
     expect(product.allergens).toEqual(['gluten'])
   })
+
+  it('sourceId/sourceRelease round-trip on POST, UPC PUT and non-UPC PUT, and read back via find, findOne and /bootstrap', async () => {
+    const upc = `9${Date.now()}`.slice(0, 12)
+    const viaUpc = crypto.randomUUID()
+    const seed = { sourceId: `off:00${upc}`, sourceRelease: 'v2026.11.18' }
+    const put = await putProduct(jwtA, viaUpc, { name: 'Creamy Peanut Butter', consumableId: crypto.randomUUID(), upc, ...seed })
+    expect(put.status).toBe(200)
+    expect((await put.json()).data).toMatchObject(seed)
+
+    const one = (await (await getProduct(jwtB, viaUpc)).json()) as { data: Record<string, unknown> }
+    expect(one.data).toMatchObject(seed)
+    expect(ConsumableProduct.fromJSON(strapiRowToShape(one.data))).toMatchObject(seed)
+    expect((await listProducts(jwtB)).find((r: any) => r.recordId === viaUpc)).toMatchObject(seed)
+
+    const boot = (await (await fetch(`${baseUrl}/bootstrap`, { headers: h(jwtB) })).json()) as {
+      data: { 'consumable-products': Array<Record<string, unknown>> }
+    }
+    expect(boot.data['consumable-products'].find((r) => r['recordId'] === viaUpc)).toMatchObject(seed)
+
+    // non-UPC PUT: created, then a full-replace PUT without the fields clears them
+    const plain = crypto.randomUUID()
+    const plainSeed = { sourceId: 'fdc:2706887', sourceRelease: 'v2026.11.18' }
+    expect((await putProduct(jwtA, plain, { name: 'Plain', consumableId: crypto.randomUUID(), ...plainSeed })).status).toBe(200)
+    expect(((await (await getProduct(jwtA, plain)).json()) as { data: unknown }).data).toMatchObject(plainSeed)
+    expect((await putProduct(jwtA, plain, { name: 'Plain' })).status).toBe(200)
+    const cleared = (await (await getProduct(jwtA, plain)).json()) as { data: Record<string, unknown> }
+    expect(cleared.data['sourceId'] ?? null).toBeNull()
+
+    // POST
+    const posted = crypto.randomUUID()
+    const res = await createProduct(jwtA, { recordId: posted, name: 'Posted', ...plainSeed })
+    expect(res.status).toBe(201)
+    expect(((await (await getProduct(jwtA, posted)).json()) as { data: unknown }).data).toMatchObject(plainSeed)
+  })
 })

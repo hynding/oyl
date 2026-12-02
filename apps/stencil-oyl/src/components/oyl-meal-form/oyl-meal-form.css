@@ -3,6 +3,8 @@ form { display: grid; gap: var(--space-3); }
 .fields { display: grid; gap: var(--space-3); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .nutrients { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
+[data-role="status"] { margin: 0; color: var(--color-muted); font-size: var(--step--1); }
+[data-role="status"]:empty { display: none; }
 [data-role="error"] { margin: 0; min-block-size: 1.2em; color: var(--color-danger); font-size: var(--step--1); }
 .actions { display: flex; justify-content: flex-end; }
 @container (max-width: 40rem) { .nutrients { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

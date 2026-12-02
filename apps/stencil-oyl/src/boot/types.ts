@@ -1,5 +1,5 @@
 import type {
-  LockManagerLike, createAccessState, createAuthState, createDataState, createGoogleStore, createNoticeState, createProfileStore, createRouteState, Signal,
+  LockManagerLike, createAccessState, createAuthState, createDataState, createFoodSearchStore, createGoogleStore, createNoticeState, createProfileStore, createRouteState, Signal,
 } from '@oyl/all-of-oyl/client'
 import type { ThemeState } from './theme.js'
 import type { GlobalLike } from './ports.js'
@@ -61,6 +61,8 @@ export interface App {
   dataState: ReturnType<typeof createDataState>
   profileStore: ReturnType<typeof createProfileStore>
   googleStore: ReturnType<typeof createGoogleStore>
+  /** The oyl-data food database (probed at boot; search is offered only while available). */
+  foodSearch: ReturnType<typeof createFoodSearchStore>
   googleLoginHref: Signal<{ href: string } | null>
   /** Bumped after every dataState.refresh() so snapshot readers (Status) re-read. */
   refreshTick: Signal<number>

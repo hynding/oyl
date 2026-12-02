@@ -705,6 +705,14 @@
           "name": "allergens"
         },
         {
+          "type": "string",
+          "name": "sourceId"
+        },
+        {
+          "type": "string",
+          "name": "sourceRelease"
+        },
+        {
           "type": "relation",
           "name": "creator",
           "relationKind": "manyToOne",
@@ -765,6 +773,14 @@
         {
           "type": "json",
           "name": "allergens"
+        },
+        {
+          "type": "string",
+          "name": "sourceId"
+        },
+        {
+          "type": "string",
+          "name": "sourceRelease"
         },
         {
           "type": "relation",

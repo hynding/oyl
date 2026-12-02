@@ -1,0 +1,87 @@
+{
+  "data": {
+    "id": "off:00051500241288",
+    "kind": "product",
+    "name": "Creamy Peanut Butter",
+    "brand": "Jif",
+    "basis": "100g",
+    "serving": {
+      "size": 15,
+      "unit": "g",
+      "description": "1 spoon (15 g)"
+    },
+    "source": "off",
+    "gtin": "00051500241288",
+    "quantity": "16 oz (1 lb) 454 g",
+    "netGrams": 453.59,
+    "servingsPerContainer": 30.2,
+    "ingredientsText": "ROASTED PEANUTS, SUGAR, 2% MOLASSES, FULLY HYDROGENATED VEGETABLE OILS (RAPESEED, <span class=\"allergen\">SOYBEAN</span>), MONO AND DIGLYCERIDES, SALT.",
+    "allergens": [
+      "peanuts",
+      "soy"
+    ],
+    "categories": [
+      "condiments"
+    ],
+    "nutrients": {
+      "energy": {
+        "per100": 600,
+        "perServing": 90
+      },
+      "fat": {
+        "per100": 46.7,
+        "perServing": 7
+      },
+      "fat_saturated": {
+        "per100": 6.67,
+        "perServing": 1
+      },
+      "sodium": {
+        "per100": 367,
+        "perServing": 55
+      },
+      "carbohydrate": {
+        "per100": 20,
+        "perServing": 3
+      },
+      "fiber": {
+        "per100": 13.3,
+        "perServing": 2
+      },
+      "sugars": {
+        "per100": 6.67,
+        "perServing": 1
+      },
+      "protein": {
+        "per100": 26.7,
+        "perServing": 4
+      },
+      "iron": {
+        "per100": 2.4,
+        "perServing": 0.36
+      },
+      "vitamin_a": {
+        "per100": 0,
+        "perServing": 0
+      },
+      "thiamin": {
+        "per100": 0,
+        "perServing": 0
+      },
+      "riboflavin": {
+        "per100": 0,
+        "perServing": 0
+      },
+      "niacin": {
+        "per100": 2.67,
+        "perServing": 0.4
+      }
+    },
+    "portions": [],
+    "sourceRef": {
+      "id": "0051500241288",
+      "url": "https://world.openfoodfacts.org/product/0051500241288",
+      "modified": "2025-02-04"
+    }
+  }
+}

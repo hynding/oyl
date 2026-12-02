@@ -46,13 +46,15 @@ export default factories.createCoreController(UID, ({ strapi }) => {
     async create(ctx: any) {
       const me = ctx.state.user?.id
       if (me == null) return ctx.unauthorized()
-      const { recordId, name, slug, facts, ingredients, allergens, visibility } = (ctx.request.body?.data ?? {}) as {
+      const { recordId, name, slug, facts, ingredients, allergens, sourceId, sourceRelease, visibility } = (ctx.request.body?.data ?? {}) as {
         recordId?: string
         name?: string
         slug?: string
         facts?: Record<string, unknown>
         ingredients?: string[]
         allergens?: string[]
+        sourceId?: string
+        sourceRelease?: string
         visibility?: 'private' | 'public'
       }
       const row = await docs().create({
@@ -63,6 +65,8 @@ export default factories.createCoreController(UID, ({ strapi }) => {
           facts: facts ?? null,
           ingredients: ingredients ?? null,
           allergens: allergens ?? null,
+          sourceId: sourceId ?? null,
+          sourceRelease: sourceRelease ?? null,
           creator: me,
           visibility: visibility ?? 'public',
         },
@@ -79,12 +83,14 @@ export default factories.createCoreController(UID, ({ strapi }) => {
       const me = ctx.state.user?.id
       if (me == null) return ctx.unauthorized()
       const recordId = String(ctx.params.id)
-      const { name, slug, facts, ingredients, allergens, visibility } = (ctx.request.body?.data ?? {}) as {
+      const { name, slug, facts, ingredients, allergens, sourceId, sourceRelease, visibility } = (ctx.request.body?.data ?? {}) as {
         name?: string
         slug?: string
         facts?: Record<string, unknown>
         ingredients?: string[]
         allergens?: string[]
+        sourceId?: string
+        sourceRelease?: string
         visibility?: 'private' | 'public'
       }
 
@@ -99,6 +105,8 @@ export default factories.createCoreController(UID, ({ strapi }) => {
             facts: facts ?? null,
             ingredients: ingredients ?? null,
             allergens: allergens ?? null,
+            sourceId: sourceId ?? null,
+            sourceRelease: sourceRelease ?? null,
             visibility,
           },
           populate: FACTS_POPULATE,
@@ -119,6 +127,8 @@ export default factories.createCoreController(UID, ({ strapi }) => {
           facts: facts ?? null,
           ingredients: ingredients ?? null,
           allergens: allergens ?? null,
+          sourceId: sourceId ?? null,
+          sourceRelease: sourceRelease ?? null,
           creator: me,
           visibility: visibility ?? 'public',
         },

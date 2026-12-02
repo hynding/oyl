@@ -1,0 +1,9 @@
+{
+  "data": null,
+  "error": {
+    "status": 400,
+    "name": "BadRequestError",
+    "message": "q must be 2–100 characters",
+    "details": {}
+  }
+}

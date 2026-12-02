@@ -10,6 +10,8 @@
     "facts": { "type": "component", "repeatable": false, "component": "nutrition.nutrition-facts" },
     "ingredients": { "type": "json" },
     "allergens": { "type": "json" },
+    "sourceId": { "type": "string" },
+    "sourceRelease": { "type": "string" },
     "creator": { "type": "relation", "relation": "manyToOne", "target": "plugin::users-permissions.user" },
     "visibility": { "type": "enumeration", "enum": ["private", "public"], "default": "public" }
   }

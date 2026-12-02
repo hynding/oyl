@@ -62,6 +62,27 @@ export async function logAdhoc(page: Page, note: string, calories: string, prote
   await form.locator('ui-button[type="submit"] button').click()
 }
 
+/** Food database search in the meal composer: switch to "Search foods" and type a query. */
+export async function searchFood(page: Page, q: string): Promise<void> {
+  const form = page.locator('oyl-meal-form')
+  await form.locator('ui-segment[name="mode"] [data-value="search"]').click()
+  await page.locator('oyl-food-search ui-field[name="foodQuery"] input').fill(q)
+}
+
+/** The food-search result row for `name` (exact name match). */
+export function foodRow(page: Page, name: string): Locator {
+  const exact = new RegExp(`^${name.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')}$`)
+  return page.locator('oyl-food-search ol.food-results li').filter({ has: page.locator('.name', { hasText: exact }) })
+}
+
+/** Pick a search hit, optionally choose a serving by its label, and add it to the catalog. */
+export async function pickFood(page: Page, name: string, servingLabel?: string): Promise<void> {
+  const row = foodRow(page, name)
+  await row.locator('ui-button[data-act="pick"] button').click()
+  if (servingLabel) await row.locator('ui-select[name="serving"] select').selectOption({ label: servingLabel })
+  await row.locator('ui-button[data-act="add-food"] button').click()
+}
+
 /** Open a collapsed `<details>` (scoped — several exist per screen) if it is not already open. */
 async function openDetails(details: Locator): Promise<void> {
   if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await details.locator('summary').click()

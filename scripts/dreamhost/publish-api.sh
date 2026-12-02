@@ -5,7 +5,10 @@
 #
 #   DH_SSH       user@host (required)
 #   DH_API_ROOT  app root relative to the SSH user's home; laravel/ lives under it (required)
-#   DH_API_URL   https://<api-domain> — enables the external /api/_health check (optional)
+#   DH_API_URL   https://<api-domain> — enables the external /api/_health and food-db checks (optional)
+#
+# The food database (scripts/oyl-data/release.env) is fetched on the host into $DH_API_ROOT/oyl-data
+# before the rsync, and its `current` symlink flips only after the schema check passes.
 #
 # Usage: publish-api.sh [--dry-run]
 set -euo pipefail
@@ -61,6 +64,16 @@ if [[ $DRY_RUN -eq 1 ]]; then
   exit 0
 fi
 
+# The food database: the host downloads + verifies the pinned release itself (outside laravel/, so
+# rsync --delete never touches it). `current` is not switched yet — see the flip below.
+DATA_DIR="$DH_API_ROOT/oyl-data"
+oyl_data() {
+  cat "$REPO_ROOT/scripts/oyl-data/release.env" "$REPO_ROOT/scripts/oyl-data/fetch.sh" \
+    | ssh "${SSH_OPTS[@]}" "$DH_SSH" "bash -l -s -- --dir $(printf %q "$DATA_DIR") $1"
+}
+echo "==> oyl-data: fetch the pinned release into $DATA_DIR"
+oyl_data --no-switch
+
 echo "==> Syncing laravel/ -> $DH_SSH:$DH_API_ROOT/laravel"
 ssh "${SSH_OPTS[@]}" "$DH_SSH" "mkdir -p $(printf %q "$DH_API_ROOT")/laravel"
 rsync "${RSYNC_FLAGS[@]}" "$APP_DIR/laravel"/ "$DH_SSH:$DH_API_ROOT/laravel"/
@@ -88,11 +101,24 @@ php artisan config:cache
 cat DEPLOYED
 REMOTE
 
+# Only now (code + schema verified) does the API start reading the new release.
+echo "==> oyl-data: point $DATA_DIR/current at the pinned release"
+oyl_data --switch-only
+
 if [[ -n "$DH_API_URL" ]]; then
   echo "==> Health: $DH_API_URL/api/_health"
   code="$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' "$DH_API_URL/api/_health" || true)"
   [[ "$code" == "204" ]] || { echo "publish-api: health check returned HTTP $code." >&2; exit 1; }
   echo "api is up."
+
+  echo "==> Food database: $DH_API_URL/api/food-db/status"
+  status="$(curl -s --max-time 20 "$DH_API_URL/api/food-db/status" || true)"
+  [[ "$status" == *'"available":true'* ]] || {
+    echo "publish-api: the food database is unavailable on the deployed api (food-db/status: ${status:-no answer})." >&2
+    echo "  Check OYL_DATA_SQLITE in laravel/.env — apps/camis-php-oyl/README.md 'Food database'." >&2
+    exit 1
+  }
+  echo "food database is up."
 fi
 
 echo "==> Published $SHORT to $DH_SSH:$DH_API_ROOT."

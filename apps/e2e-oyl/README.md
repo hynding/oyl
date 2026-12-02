@@ -24,6 +24,11 @@ boot script rebuilds `strapi dist/` only when missing; after changing strapi `sr
 The app webServer runs `pnpm stencil build` (all-of-oyl + ui-oyl + the app) on a cold start —
 after changing any of those, kill the process on :8043 so the next run rebuilds.
 
+**Food database:** both backends serve `/api/food-db/*` from the six-food oyl-data fixture
+(`apps/strapi-oyl/test/fixtures/oyl-data`), rebuilt at every backend start by
+`scripts/oyl-data-fixture.mjs` (`meta.release = 'fixture'`). An `OYL_DATA_SQLITE` already in
+the environment wins, so the suite can also be pointed at a real release.
+
 ## Conventions (read before adding tests)
 
 - **Every new screen or feature gets a spec file here.** UI-facing changes extend the
@@ -35,7 +40,9 @@ after changing any of those, kill the process on :8043 so the next run rebuilds.
 - **Per-test users**: the `user` fixture registers a fresh backend account per test
   (`signIn(path)` boots the page signed-in as that user). Personal data is therefore
   isolated; the CATALOG (consumables/activities/products) is shared across tests — always
-  assert with unique names, never counts.
+  assert with unique names, never counts. Food-search copies dedupe onto other tests' copies,
+  and two clients copying the same *product* at the same moment race on the server's UPC
+  dedupe — give each project its own product (`food-search.spec.ts`).
 - **Admins**: the `user` fixture is a plain user; `test.use({ admin: true })` registers it on
   the backends' `OYL_ADMIN_EMAILS` allowlist (`@admin.example.com`, set in
   `scripts/start-backend.mjs` / `start-php-backend.mjs`). The Status screen is
@@ -52,7 +59,7 @@ after changing any of those, kill the process on :8043 so the next run rebuilds.
   `deepText()` (Playwright's `textContent` stops at shadow roots), and a `deepText` read right
   after a `toHaveCount` must `expect.poll` (the host exists before its shadow root renders).
 - Shared helpers live in `tests/lib.ts` (`navTo`, `addNote`, `addTask`, `addExpense`, `addGoal`,
-  `deepText`, …) and `lib/actions.ts` (`inlineConfirm`, `awaitOutboxDrained`, `primeLocalMode`,
+  `searchFood`/`foodRow`/`pickFood`, `deepText`, …) and `lib/actions.ts` (`inlineConfirm`, `awaitOutboxDrained`, `primeLocalMode`,
   `deepActiveElement`).
 - `status.spec.ts` covers the account demo-seed journeys (Status → Load demo data, and
   `?seed`); they drain ~280 writes, so they use `awaitOutboxDrained(page, 120_000)` and a

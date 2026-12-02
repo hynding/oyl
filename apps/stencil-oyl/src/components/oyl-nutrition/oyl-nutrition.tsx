@@ -1,9 +1,10 @@
 import { Component, Element, Prop, State, h } from '@stencil/core'
 import { DayKey, mealConsumptions, mealNutrients, type Consumable, type Consumption, type Id, type Nutrients, type Plan, type PlannedMeal, type Units } from '@oyl/all-of-oyl'
 import { signal, effect, now, type Signal } from '@oyl/all-of-oyl/client'
-import { formatDayHeading, formatNutrients, mealItemLine } from '@oyl/all-of-oyl/format'
+import { formatDayHeading, mealItemLine } from '@oyl/all-of-oyl/format'
 import { isEditableTarget } from '../../lib/keys.js'
-import { mealLabel, tileValue, tiles } from '../../nutrition/format.js'
+import { catalogMeta, mealLabel, tileValue, tiles } from '../../nutrition/format.js'
+import type { FoodSearchPort } from '../oyl-food-search/oyl-food-search.js'
 import type { ConsumablesReader, ConsumableProductsReader, MealWriter } from '../oyl-meal-form/oyl-meal-form.js'
 import type { ConsumablesWriter } from '../oyl-consumable-form/oyl-consumable-form.js'
 import type { MealTemplatesStore } from '../oyl-meal-planner/oyl-meal-planner.js'
@@ -44,6 +45,8 @@ export class OylNutrition {
   @Prop() tz = 'UTC'
   /** Display/entry units from the profile (water in fl oz when imperial). */
   @Prop() units: Units = 'metric'
+  /** The food database for the composer's "Search foods" mode. */
+  @Prop() foodSearch?: FoodSearchPort
 
   @State() day!: DayKey
   @State() totals: Nutrients = {}
@@ -242,7 +245,7 @@ export class OylNutrition {
           <oyl-meal-planner templates={this.templates} consumables={this.consumables} planner={this.planner} day={day} units={this.units} onPlanned={this.onPlanned} />
         )}
         <oyl-water-log store={this.store} day={day} units={this.units} onLogged={this.onWater} />
-        <oyl-meal-form store={this.store} consumables={this.consumables} consumableProducts={this.consumableProducts} day={day} units={this.units} onLogged={this.onLogged} />
+        <oyl-meal-form store={this.store} consumables={this.consumables} consumableProducts={this.consumableProducts} foodSearch={this.foodSearch} day={day} units={this.units} onLogged={this.onLogged} />
         {this.meals.length > 0 ? (
           <ol>
             {this.meals.map((c) => (
@@ -264,7 +267,7 @@ export class OylNutrition {
             {this.catalog.map((c) => (
               <li key={c.id}>
                 <span class="name">{c.name}</span>
-                <span class="meta">{formatNutrients(c.facts, this.units)}</span>
+                <span class="meta">{catalogMeta(c, this.units)}</span>
               </li>
             ))}
           </ol>

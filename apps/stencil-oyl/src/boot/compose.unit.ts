@@ -228,6 +228,15 @@ describe('createApp boot order', () => {
     expect(app.accessState.admin.get()).toBe(false)
   })
 
+  it('probes the food database at boot and exposes the store', async () => {
+    const log: string[] = []
+    const { win } = fakeWindow('/nutrition', { storage: remoteSignedIn(), fetch: apiFetch(log) })
+    const app = await createApp(win)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(log).toContain('/food-db/status')
+    expect(app.foodSearch.availability.get()).toEqual({ available: false })
+  })
+
   it('a dead backend surfaces the reach-failure notice instead of throwing', async () => {
     const failing = (async () => { throw new TypeError('Failed to fetch') }) as unknown as typeof fetch
     const { win } = fakeWindow('/status', { storage: remoteSignedIn(), fetch: failing })

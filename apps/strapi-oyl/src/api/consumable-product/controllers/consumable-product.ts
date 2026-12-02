@@ -54,6 +54,8 @@ export default factories.createCoreController(UID, ({ strapi }: any) => {
         facts,
         ingredients,
         allergens,
+        sourceId,
+        sourceRelease,
         visibility,
       } = (ctx.request.body?.data ?? {}) as {
         recordId?: string
@@ -66,6 +68,8 @@ export default factories.createCoreController(UID, ({ strapi }: any) => {
         facts?: Record<string, unknown>
         ingredients?: string[]
         allergens?: string[]
+        sourceId?: string
+        sourceRelease?: string
         visibility?: 'private' | 'public'
       }
 
@@ -97,6 +101,8 @@ export default factories.createCoreController(UID, ({ strapi }: any) => {
           facts: facts ?? null,
           ingredients: ingredients ?? null,
           allergens: allergens ?? null,
+          sourceId: sourceId ?? null,
+          sourceRelease: sourceRelease ?? null,
           creator: me,
           // UPC products are always public; non-UPC are private by default
           visibility: upc != null ? 'public' : (visibility ?? 'private'),
@@ -125,6 +131,8 @@ export default factories.createCoreController(UID, ({ strapi }: any) => {
         facts,
         ingredients,
         allergens,
+        sourceId,
+        sourceRelease,
         visibility,
       } = (ctx.request.body?.data ?? {}) as {
         name?: string
@@ -136,6 +144,8 @@ export default factories.createCoreController(UID, ({ strapi }: any) => {
         facts?: Record<string, unknown>
         ingredients?: string[]
         allergens?: string[]
+        sourceId?: string
+        sourceRelease?: string
         visibility?: 'private' | 'public'
       }
 
@@ -165,6 +175,8 @@ export default factories.createCoreController(UID, ({ strapi }: any) => {
             facts: facts ?? null,
             ingredients: ingredients ?? null,
             allergens: allergens ?? null,
+            sourceId: sourceId ?? null,
+            sourceRelease: sourceRelease ?? null,
             creator: me,
             visibility: 'public',
           },
@@ -188,6 +200,8 @@ export default factories.createCoreController(UID, ({ strapi }: any) => {
             facts: facts ?? null,
             ingredients: ingredients ?? null,
             allergens: allergens ?? null,
+            sourceId: sourceId ?? null,
+            sourceRelease: sourceRelease ?? null,
             visibility,
           },
           populate: FACTS_POPULATE,
@@ -210,6 +224,8 @@ export default factories.createCoreController(UID, ({ strapi }: any) => {
           facts: facts ?? null,
           ingredients: ingredients ?? null,
           allergens: allergens ?? null,
+          sourceId: sourceId ?? null,
+          sourceRelease: sourceRelease ?? null,
           creator: me,
           visibility: visibility ?? 'private',
         },

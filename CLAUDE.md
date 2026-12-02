@@ -29,6 +29,7 @@ Production: DreamHost — www = stencil-oyl, api = camis-php-oyl. `.github/workf
 - **Status is admin-only on stencil-oyl.** Admins = backend `OYL_ADMIN_EMAILS` (exact addresses or `@domain`; unset = nobody) via `GET /api/access` → `{ admin }`. Implemented in both backends — keep the two matchers in step. UI gating only. e2e: `test.use({ admin: true })`.
 - **Timezone seam:** `client/stores/profile.ts` + `resolveTimezone(profile, browserTz)` at boot → `createDataState` and every screen's `view.tz`; tz/units changes save + reload.
 - **Entry kinds split across screens:** Journal shows notes/measurements only; `transaction` → Finance, `consumption` → Nutrition.
+- **Food search (oyl-data):** both backends serve `/api/food-db/{status,search,foods/:id,barcodes/:code}` read-only from the SQLite at `OYL_DATA_SQLITE` (default `<repo>/.cache/oyl-data/current/oyl-data.sqlite`; pin in `scripts/oyl-data/release.env`). strapi-oyl writes the golden bodies (`apps/strapi-oyl/test/fixtures/oyl-data/golden/`), PHP is held to them. A pick is copied into the catalog (`sourceId`/`sourceRelease`) by the client (`all-of-oyl` `seed-food.ts` + `client/stores/food-search.ts`). Missing/unreadable DB ⇒ `available:false`, search hidden. Plan: `docs/superpowers/plans/2026-11-10-oyl-data-food-search.md`.
 - **Google sign-in + Drive is server-brokered** (backend owns OAuth + tokens; scope `drive.file`; callback → single `APP_URL`, session handed back as `#google=<jwt>`). `APP_URL` is stencil-oyl's origin. Unset `GOOGLE_CLIENT_ID`/`SECRET` hides it entirely.
 
 ## Commands (repo root)
@@ -39,6 +40,7 @@ pnpm all-of|ui|stencil|vanilla|strapi-app|php-app <script>   # filter shortcuts
 pnpm e2e                           # Playwright, all servers auto-start; use --workers=4 on this machine
 E2E_BACKEND=php pnpm e2e           # same suite against the PHP backend
 pnpm test | lint | typecheck       # every package (--if-present); does NOT build all-of-oyl dist first
+pnpm oyl-data:fetch                # food DB → .cache/oyl-data (pinned, verified); or OYL_DATA_SQLITE=<sibling oyl-data>/dist/oyl-data.sqlite (build it with OYL_DATA_RELEASE=dev — no meta.release = unavailable)
 pnpm deploy:dreamhost              # manual deploy of HEAD (OYL_DH_* in untracked .env; --dry-run, --only www|api)
 docker compose up -d --build postgres strapi-app stencil   # composed stack: app :3344, backend :3340
 ```
