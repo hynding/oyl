@@ -1,0 +1,609 @@
+{
+  "fdc:173944": {
+    "id": "fdc:173944",
+    "kind": "generic",
+    "name": "Bananas, raw",
+    "basis": "100g",
+    "source": "fdc",
+    "allergens": [],
+    "categories": [
+      "fruit"
+    ],
+    "nutrients": {
+      "energy": {
+        "per100": 89
+      },
+      "fat": {
+        "per100": 0.33
+      },
+      "fat_saturated": {
+        "per100": 0.112
+      },
+      "fat_trans": {
+        "per100": 0
+      },
+      "fat_polyunsaturated": {
+        "per100": 0.073
+      },
+      "fat_monounsaturated": {
+        "per100": 0.032
+      },
+      "cholesterol": {
+        "per100": 0
+      },
+      "sodium": {
+        "per100": 1
+      },
+      "carbohydrate": {
+        "per100": 22.84
+      },
+      "fiber": {
+        "per100": 2.6
+      },
+      "sugars": {
+        "per100": 12.23
+      },
+      "protein": {
+        "per100": 1.09
+      },
+      "vitamin_d": {
+        "per100": 0
+      },
+      "calcium": {
+        "per100": 5
+      },
+      "iron": {
+        "per100": 0.26
+      },
+      "potassium": {
+        "per100": 358
+      },
+      "vitamin_a": {
+        "per100": 3
+      },
+      "vitamin_c": {
+        "per100": 8.7
+      },
+      "vitamin_e": {
+        "per100": 0.1
+      },
+      "vitamin_k": {
+        "per100": 0.5
+      },
+      "thiamin": {
+        "per100": 0.031
+      },
+      "riboflavin": {
+        "per100": 0.073
+      },
+      "niacin": {
+        "per100": 0.665
+      },
+      "vitamin_b6": {
+        "per100": 0.367
+      },
+      "folate": {
+        "per100": 20
+      },
+      "vitamin_b12": {
+        "per100": 0
+      },
+      "pantothenic_acid": {
+        "per100": 0.334
+      },
+      "phosphorus": {
+        "per100": 22
+      },
+      "magnesium": {
+        "per100": 27
+      },
+      "zinc": {
+        "per100": 0.15
+      },
+      "selenium": {
+        "per100": 1
+      },
+      "copper": {
+        "per100": 0.078
+      },
+      "manganese": {
+        "per100": 0.27
+      },
+      "choline": {
+        "per100": 9.8
+      },
+      "water": {
+        "per100": 74.91
+      },
+      "caffeine": {
+        "per100": 0
+      },
+      "alcohol": {
+        "per100": 0
+      }
+    },
+    "portions": [
+      {
+        "description": "cup, mashed",
+        "grams": 225
+      },
+      {
+        "description": "cup, sliced",
+        "grams": 150
+      },
+      {
+        "description": "extra small (less than 6\" long)",
+        "grams": 81
+      },
+      {
+        "description": "small (6\" to 6-7/8\" long)",
+        "grams": 101
+      },
+      {
+        "description": "medium (7\" to 7-7/8\" long)",
+        "grams": 118
+      },
+      {
+        "description": "large (8\" to 8-7/8\" long)",
+        "grams": 136
+      },
+      {
+        "description": "extra large (9\" or longer)",
+        "grams": 152
+      },
+      {
+        "description": "NLEA serving",
+        "grams": 126
+      }
+    ],
+    "sourceRef": {
+      "id": "173944",
+      "url": "https://fdc.nal.usda.gov/food-details/173944/nutrients"
+    }
+  },
+  "fdc:2706887": {
+    "id": "fdc:2706887",
+    "kind": "generic",
+    "name": "Cheeseburger slider, from fast food",
+    "basis": "100g",
+    "source": "fdc",
+    "allergens": [],
+    "categories": [
+      "restaurant"
+    ],
+    "nutrients": {
+      "energy": {
+        "per100": 298
+      },
+      "fat": {
+        "per100": 14.29
+      },
+      "fat_saturated": {
+        "per100": 6.25
+      },
+      "fat_polyunsaturated": {
+        "per100": 1.265
+      },
+      "fat_monounsaturated": {
+        "per100": 4.683
+      },
+      "cholesterol": {
+        "per100": 44
+      },
+      "sodium": {
+        "per100": 505
+      },
+      "carbohydrate": {
+        "per100": 25.02
+      },
+      "fiber": {
+        "per100": 0.9
+      },
+      "sugars": {
+        "per100": 3.99
+      },
+      "protein": {
+        "per100": 16.15
+      },
+      "vitamin_d": {
+        "per100": 0.7
+      },
+      "calcium": {
+        "per100": 228
+      },
+      "iron": {
+        "per100": 2.56
+      },
+      "potassium": {
+        "per100": 190
+      },
+      "vitamin_a": {
+        "per100": 46
+      },
+      "vitamin_c": {
+        "per100": 0.6
+      },
+      "vitamin_e": {
+        "per100": 0.25
+      },
+      "vitamin_k": {
+        "per100": 3.6
+      },
+      "thiamin": {
+        "per100": 0.277
+      },
+      "riboflavin": {
+        "per100": 0.267
+      },
+      "niacin": {
+        "per100": 3.859
+      },
+      "vitamin_b6": {
+        "per100": 0.194
+      },
+      "folate": {
+        "per100": 73
+      },
+      "vitamin_b12": {
+        "per100": 1.27
+      },
+      "phosphorus": {
+        "per100": 208
+      },
+      "magnesium": {
+        "per100": 23
+      },
+      "zinc": {
+        "per100": 2.55
+      },
+      "selenium": {
+        "per100": 24.4
+      },
+      "copper": {
+        "per100": 0.084
+      },
+      "choline": {
+        "per100": 36.5
+      },
+      "water": {
+        "per100": 42.15
+      },
+      "caffeine": {
+        "per100": 0
+      },
+      "alcohol": {
+        "per100": 0
+      }
+    },
+    "portions": [
+      {
+        "description": "1 miniature",
+        "grams": 60
+      },
+      {
+        "description": "Quantity not specified",
+        "grams": 60
+      }
+    ],
+    "sourceRef": {
+      "id": "2706887",
+      "url": "https://fdc.nal.usda.gov/food-details/2706887/nutrients"
+    }
+  },
+  "off:00051500241288": {
+    "id": "off:00051500241288",
+    "kind": "product",
+    "name": "Creamy Peanut Butter",
+    "brand": "Jif",
+    "basis": "100g",
+    "serving": {
+      "size": 15,
+      "unit": "g",
+      "description": "1 spoon (15 g)"
+    },
+    "source": "off",
+    "gtin": "00051500241288",
+    "quantity": "16 oz (1 lb) 454 g",
+    "netGrams": 453.59,
+    "servingsPerContainer": 30.2,
+    "ingredientsText": "ROASTED PEANUTS, SUGAR, 2% MOLASSES, FULLY HYDROGENATED VEGETABLE OILS (RAPESEED, <span class=\"allergen\">SOYBEAN</span>), MONO AND DIGLYCERIDES, SALT.",
+    "allergens": [
+      "peanuts",
+      "soy"
+    ],
+    "categories": [
+      "condiments"
+    ],
+    "nutrients": {
+      "energy": {
+        "per100": 600,
+        "perServing": 90
+      },
+      "fat": {
+        "per100": 46.7,
+        "perServing": 7
+      },
+      "fat_saturated": {
+        "per100": 6.67,
+        "perServing": 1
+      },
+      "sodium": {
+        "per100": 367,
+        "perServing": 55
+      },
+      "carbohydrate": {
+        "per100": 20,
+        "perServing": 3
+      },
+      "fiber": {
+        "per100": 13.3,
+        "perServing": 2
+      },
+      "sugars": {
+        "per100": 6.67,
+        "perServing": 1
+      },
+      "protein": {
+        "per100": 26.7,
+        "perServing": 4
+      },
+      "iron": {
+        "per100": 2.4,
+        "perServing": 0.36
+      },
+      "vitamin_a": {
+        "per100": 0,
+        "perServing": 0
+      },
+      "thiamin": {
+        "per100": 0,
+        "perServing": 0
+      },
+      "riboflavin": {
+        "per100": 0,
+        "perServing": 0
+      },
+      "niacin": {
+        "per100": 2.67,
+        "perServing": 0.4
+      }
+    },
+    "portions": [],
+    "sourceRef": {
+      "id": "0051500241288",
+      "url": "https://world.openfoodfacts.org/product/0051500241288",
+      "modified": "2025-02-04"
+    }
+  },
+  "off:00051500255377": {
+    "id": "off:00051500255377",
+    "kind": "product",
+    "name": "Extra Crunchy Peanut Butter",
+    "brand": "Jif",
+    "basis": "100g",
+    "serving": {
+      "size": 33,
+      "unit": "g",
+      "description": "1 serving (33 g)"
+    },
+    "source": "off",
+    "gtin": "00051500255377",
+    "quantity": "16 oz (1 lb) 454 g",
+    "netGrams": 453.59,
+    "servingsPerContainer": 13.7,
+    "ingredientsText": "ROASTED PEANUTS, SUGAR, 2% MOLASSES, FULL HYDROGENATED VEGETABLE OILS (RAPESEED, <span class=\"allergen\">SOYBEAN</span>), MONO AND DIGLYCERIDES, SALT.",
+    "allergens": [
+      "peanuts",
+      "soy"
+    ],
+    "categories": [
+      "nuts_seeds"
+    ],
+    "nutrients": {
+      "energy": {
+        "per100": 593.75
+      },
+      "fat": {
+        "per100": 48.485
+      },
+      "fat_saturated": {
+        "per100": 10.606
+      },
+      "fat_polyunsaturated": {
+        "per100": 4.994
+      },
+      "fat_monounsaturated": {
+        "per100": 32.667
+      },
+      "cholesterol": {
+        "per100": 1.818
+      },
+      "sodium": {
+        "per100": 333.333
+      },
+      "carbohydrate": {
+        "per100": 24.242
+      },
+      "fiber": {
+        "per100": 6.061
+      },
+      "sugars": {
+        "per100": 9.091
+      },
+      "sugars_added": {
+        "per100": 6.061
+      },
+      "sugar_alcohols": {
+        "per100": 0
+      },
+      "protein": {
+        "per100": 21.212
+      },
+      "vitamin_d": {
+        "per100": 0
+      },
+      "calcium": {
+        "per100": 54.545
+      },
+      "iron": {
+        "per100": 1.515
+      },
+      "potassium": {
+        "per100": 575.758
+      },
+      "vitamin_a": {
+        "per100": 0
+      },
+      "vitamin_c": {
+        "per100": 0.585
+      },
+      "vitamin_e": {
+        "per100": 6.25
+      },
+      "thiamin": {
+        "per100": 0.303
+      },
+      "riboflavin": {
+        "per100": 0.152
+      },
+      "niacin": {
+        "per100": 15.152
+      },
+      "vitamin_b6": {
+        "per100": 0.212
+      },
+      "vitamin_b12": {
+        "per100": 0
+      },
+      "pantothenic_acid": {
+        "per100": 0.692
+      },
+      "phosphorus": {
+        "per100": 426.853
+      },
+      "iodine": {
+        "per100": 2.452
+      },
+      "magnesium": {
+        "per100": 148.485
+      },
+      "zinc": {
+        "per100": 2.727
+      },
+      "selenium": {
+        "per100": 9.091
+      },
+      "copper": {
+        "per100": 1.03
+      },
+      "manganese": {
+        "per100": 1.818
+      },
+      "chloride": {
+        "per100": 0
+      },
+      "water": {
+        "per100": 2.473
+      }
+    },
+    "portions": [],
+    "sourceRef": {
+      "id": "0051500255377",
+      "url": "https://world.openfoodfacts.org/product/0051500255377",
+      "modified": "2026-10-06"
+    }
+  },
+  "off:00000008770000": {
+    "id": "off:00000008770000",
+    "kind": "product",
+    "name": "Simply Lemonade",
+    "brand": "Simply",
+    "basis": "100ml",
+    "serving": {
+      "size": 240,
+      "unit": "ml",
+      "description": "8 fl oz (240 mL)"
+    },
+    "source": "off",
+    "gtin": "00000008770000",
+    "ingredientsText": "PURE FILTERED WATER, SUGAR, LEMON JUICE, NATURAL FLAVORS.",
+    "allergens": [],
+    "categories": [
+      "soda"
+    ],
+    "nutrients": {
+      "energy": {
+        "per100": 50,
+        "perServing": 120
+      },
+      "sodium": {
+        "per100": 6.35,
+        "perServing": 15.24
+      },
+      "carbohydrate": {
+        "per100": 12.5,
+        "perServing": 30
+      },
+      "sugars": {
+        "per100": 11.7,
+        "perServing": 28
+      },
+      "protein": {
+        "per100": 0,
+        "perServing": 0
+      }
+    },
+    "portions": [],
+    "sourceRef": {
+      "id": "08770000",
+      "url": "https://world.openfoodfacts.org/product/08770000",
+      "modified": "2015-08-13"
+    }
+  },
+  "off:00070552502000": {
+    "id": "off:00070552502000",
+    "kind": "product",
+    "name": "Pretzel sticks",
+    "brand": "Winco Foods",
+    "basis": "100g",
+    "source": "off",
+    "gtin": "00070552502000",
+    "ingredientsText": "ENRICHED WHEAT FLOUR (WHEAT FLOUR, NIACIN, REDUCED IRON, THIAMIN MONONITRATE, RIBOFLAVIN, FOLIC ACID), SALT, CORN SYRUP, VEGETABLE OIL (MAY CONTAIN ONE OR MORE OF THE FOLLOWING: CANOLA, CORN, SOYBEAN), YEAST.",
+    "allergens": [
+      "gluten",
+      "soy"
+    ],
+    "categories": [
+      "chips"
+    ],
+    "nutrients": {
+      "energy": {
+        "per100": 392.857
+      },
+      "fat": {
+        "per100": 3.571
+      },
+      "fat_saturated": {
+        "per100": 0
+      },
+      "sodium": {
+        "per100": 1357.143
+      },
+      "carbohydrate": {
+        "per100": 78.571
+      },
+      "sugars": {
+        "per100": 3.571
+      },
+      "protein": {
+        "per100": 10.714
+      }
+    },
+    "portions": [],
+    "sourceRef": {
+      "id": "0070552502000",
+      "url": "https://world.openfoodfacts.org/product/0070552502000",
+      "modified": "2025-07-29"
+    }
+  }
+}

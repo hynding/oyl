@@ -396,7 +396,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `packages/all-of-oyl/src/nutrition/seed-food.ts` + `seed-food.test.ts`, `packages/all-of-oyl/src/index.ts` (exports: `SeedFood`, `SeedFoodSummary`, `SeedServing`, `servingOptions`, `toCatalogRecords`, `canonicalUpc`, `SEED_SOURCES`, `sourceLabel`)
 
-- [ ] **Step 1: failing tests** (use the D6 foods as literal JSON):
+- [x] **Step 1: failing tests** (use the D6 foods as literal JSON):
   - Every table row in D3 maps correctly, and the unit of each mapped id equals `nutrientDef(slug).canonicalUnit`.
   - `water`, `caffeine` and `vitamin_e` are dropped.
   - Products have exactly one serving option: label-stated `perServing` wins for the Jif creamy, `per100 × 33/100` applies for the crunchy, and pretzels get `100 g`.
@@ -406,8 +406,17 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - A product yields a consumable and a linked product (`consumableId`, `upc`, `brand`, `netWeight`, `allergens`, `sourceId` on both). A generic yields a consumable only.
   - `new Consumable(...)` accepts every output (no `DomainError`).
   - `sourceLabel('off:…')` is "Open Food Facts", `fdc:` gives "USDA", and an absent id gives `undefined`.
-- [ ] **Step 2: implement.** Pure functions; no client imports.
-- [ ] **Step 3: gate + commit.** Commit as `feat(all-of-oyl): map oyl-data seed foods onto Consumable/ConsumableProduct`.
+- [x] **Step 2: implement.** Pure functions; no client imports.
+- [x] **Step 3: gate + commit.** Commit as `feat(all-of-oyl): map oyl-data seed foods onto Consumable/ConsumableProduct`.
+- **Done 2026-12-02.**
+  - **Fixture as data.** The six D6 foods live in `src/nutrition/seed-food.fixtures.json`, exactly as `getFood` serves them. The build leaves the file out. strapi-oyl's `oyl-data-util.test.ts` checks it against the fixture DB and fails if it drifts.
+  - **Nutrient map.** `SEED_NUTRIENTS` is exported and carries oyl-data's unit for each row. The all-of-oyl test checks that unit against `nutrientDef(slug).canonicalUnit`, and the strapi test checks it against the `nutrients` table.
+  - **Unit mismatch (the real data showed it).** 981 products state an `ml` serving on a per-100 g basis. 663 of them state every value per serving, and 318 state none. A product's label serving is offered only when its unit matches the basis, or when every mapped value is label-stated. Otherwise the product falls back to `100 g`/`100 ml`, because deriving the values would assume a density.
+  - **Serving keys** are `serving` (the label serving), `portion:<i>`, `100g` and `100ml`. `toCatalogRecords(food, servingKey, release?)` returns real `Consumable`/`ConsumableProduct` instances with fresh ids. `labelStated` marks the label serving.
+  - **Household text.** It is the portion description, or the label serving's description. The ` (<household>)` name suffix uses the option label when there is no household (`Bananas, raw (100 g)`).
+  - **`servingsPerContainer`** is copied only with the label serving. The label's count means nothing for a 100 g copy.
+  - **Long names.** 109 real foods run past `NAME_MAX` (120) once the brand is added. The base name is cut with `…`, and the brand or household suffix is kept.
+  - **Rounding** is half-up on the decimal value: `0.33 × 1.5` gives `0.5`, not `0.49`.
 
 ## Task 8: `food-search` client store
 

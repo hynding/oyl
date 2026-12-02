@@ -5,6 +5,7 @@ import Database from 'better-sqlite3'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 // @ts-expect-error — plain .mjs build script, no type declarations
 import { buildOylDataFixture } from '../scripts/build-oyl-data-fixture.mjs'
+import { SEED_NUTRIENTS } from '@oyl/all-of-oyl'
 import {
   SUPPORTED_SCHEMA, getByBarcode, getFood, getOylData, openOylData, parseSearchParams, resetOylData, search, toMatchExpression,
   type OylDataHandle,
@@ -219,6 +220,21 @@ describe('getFood / getByBarcode', () => {
     expect(getFood(h.db, 'off:00000000000000')).toBeUndefined()
     expect(getByBarcode(h.db, '12345678')).toBeUndefined()
     expect(getByBarcode(h.db, 'abc')).toBeUndefined()
+  })
+})
+
+describe('all-of-oyl seed-food inputs stay in step with the fixture', () => {
+  it('seed-food.fixtures.json is exactly what getFood serves for the D6 foods', () => {
+    const json = JSON.parse(readFileSync(resolve(__dirname, '../../../packages/all-of-oyl/src/nutrition/seed-food.fixtures.json'), 'utf8')) as Record<string, unknown>
+    expect(Object.keys(json)).toHaveLength(6)
+    for (const [id, food] of Object.entries(json)) expect(getFood(h.db, id), id).toEqual(food)
+  })
+
+  it('SEED_NUTRIENTS units are oyl-data\'s units', () => {
+    const units = Object.fromEntries(
+      (h.db.prepare('SELECT id, unit FROM nutrients').all() as Array<{ id: string; unit: string }>).map((r) => [r.id, r.unit]),
+    )
+    for (const n of SEED_NUTRIENTS) expect(units[n.id], n.id).toBe(n.unit)
   })
 })
 
