@@ -1,4 +1,4 @@
-import { sumNutrients, type Consumption, type Nutrients, type NutritionAmounts, type Units } from '@oyl/all-of-oyl'
+import { SEED_SOURCES, sourceLabel, sumNutrients, type Consumable, type Consumption, type Nutrients, type NutritionAmounts, type SeedFoodSummary, type Units } from '@oyl/all-of-oyl'
 import { formatNutrients, formatClockTime, fromEntry, roundForDisplay, unitLabel } from '@oyl/all-of-oyl/format'
 
 export type NutrientKey = keyof NutritionAmounts
@@ -71,4 +71,25 @@ export function readNutrients(root: { querySelector(sel: string): Element | null
 /** Quick-add water amounts in the person's units: [display amount, ml]. */
 export function waterPresets(units?: Units): ReadonlyArray<readonly [number, number]> {
   return (units === 'imperial' ? [8, 16] : [250, 500]).map((n) => [n, fromEntry(n, 'volume', units)] as const)
+}
+
+/**
+ * A food-search hit's meta line: brand, the macros per 100 g/ml as the source states them,
+ * then the source ("Simply · 50 kcal · 13g C per 100 ml · Open Food Facts").
+ */
+export function foodResultMeta(f: SeedFoodSummary, units?: Units): string {
+  const macros = formatNutrients({
+    ...(f.per100.energy !== undefined ? { calories: f.per100.energy } : {}),
+    ...(f.per100.protein !== undefined ? { protein: f.per100.protein } : {}),
+    ...(f.per100.carbohydrate !== undefined ? { totalCarbohydrate: f.per100.carbohydrate } : {}),
+    ...(f.per100.fat !== undefined ? { totalFat: f.per100.fat } : {}),
+  }, units)
+  const basis = `per 100 ${f.basis === '100ml' ? 'ml' : 'g'}`
+  const source = f.source === 'off' || f.source === 'fdc' ? SEED_SOURCES[f.source].label : ''
+  return [f.brand ?? '', macros === '' ? basis : `${macros} ${basis}`, source].filter((s) => s !== '').join(' · ')
+}
+
+/** A catalog row's meta: per-serving nutrients, plus "Open Food Facts"/"USDA" for a copied item. */
+export function catalogMeta(c: Consumable, units?: Units): string {
+  return [formatNutrients(c.facts, units), sourceLabel(c.sourceId) ?? ''].filter((s) => s !== '').join(' · ')
 }

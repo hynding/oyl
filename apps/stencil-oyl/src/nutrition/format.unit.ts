@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Consumption } from '@oyl/all-of-oyl'
+import { Consumable, Consumption, type SeedFoodSummary } from '@oyl/all-of-oyl'
 import { formatClockTime } from '@oyl/all-of-oyl/format'
-import { consumptionMeta, mealLabel, nutrientFields, readNutrients, tileValue, tiles, waterPresets, TILES, NUTRIENT_FIELDS } from './format.js'
+import { catalogMeta, foodResultMeta, consumptionMeta, mealLabel, nutrientFields, readNutrients, tileValue, tiles, waterPresets, TILES, NUTRIENT_FIELDS } from './format.js'
 
 const at = new Date('2026-10-08T08:10:00')
 
@@ -61,5 +61,38 @@ describe('units', () => {
   it('meal meta shows water in the person\'s units', () => {
     const c = new Consumption({ occurredAt: at, nutrients: { waterMl: 236.5882365 }, note: 'Water' })
     expect(consumptionMeta(c, 'imperial')).toBe(`8 fl oz · ${formatClockTime(at)}`)
+  })
+})
+
+describe('foodResultMeta', () => {
+  const banana: SeedFoodSummary = {
+    id: 'fdc:173944', kind: 'generic', name: 'Bananas, raw', basis: '100g',
+    per100: { energy: 89, protein: 1.09, carbohydrate: 22.84, fat: 0.33 }, source: 'fdc',
+  }
+  it('macros per 100 of the basis, then the source', () => {
+    expect(foodResultMeta(banana)).toBe('89 kcal · 1g P · 23g C · 0g F per 100 g · USDA')
+  })
+  it('leads with the brand; ml basis; missing macros are skipped', () => {
+    const lemonade: SeedFoodSummary = {
+      id: 'off:00000008770000', kind: 'product', name: 'Simply Lemonade', brand: 'Simply', basis: '100ml',
+      per100: { energy: 50, carbohydrate: 12.5 }, source: 'off',
+    }
+    expect(foodResultMeta(lemonade, 'imperial')).toBe('Simply · 50 kcal · 13g C per 100 ml · Open Food Facts')
+  })
+  it('no nutrients at all: just the basis', () => {
+    expect(foodResultMeta({ ...banana, per100: {} })).toBe('per 100 g · USDA')
+  })
+})
+
+describe('catalogMeta', () => {
+  it('nutrients, plus the source label for a copied item', () => {
+    const copy = new Consumable({ name: 'PB', facts: { calories: 90, protein: 4 }, sourceId: 'off:00051500241288' })
+    expect(catalogMeta(copy)).toBe('90 kcal · 4g P · Open Food Facts')
+    const usda = new Consumable({ name: 'B', facts: { calories: 89 }, sourceId: 'fdc:173944' })
+    expect(catalogMeta(usda)).toBe('89 kcal · USDA')
+  })
+  it('hand-added items have no suffix', () => {
+    expect(catalogMeta(new Consumable({ name: 'Oats', facts: { calories: 150 } }))).toBe('150 kcal')
+    expect(catalogMeta(new Consumable({ name: 'Empty', facts: {} }))).toBe('')
   })
 })
