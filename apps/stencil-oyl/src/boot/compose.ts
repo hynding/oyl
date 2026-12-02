@@ -1,7 +1,7 @@
 import { createApiClient, DayKey, entitiesByKind } from '@oyl/all-of-oyl'
 import {
   signal, effect,
-  createRouteState, createDataState, createAuthState, createAccessState, googleErrorMessage, createGoogleStore,
+  createRouteState, createDataState, createAuthState, createAccessState, googleErrorMessage, createGoogleStore, createFoodSearchStore,
   createNoticeState, createBrowserConnectivity, createBrowserLock, makeRepositories, createProfileStore, resolveTimezone,
   shouldRedirectToLogin, tzNeedsReload, seedAccount,
   isOylKey, SETTINGS_KEY, AUTH_KEY, TZ_RELOADED_KEY, OUTBOX_KEY, PATH_BY_COLLECTION, claimOutbox,
@@ -54,6 +54,7 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
   if (adoption.error) noticeState.show(googleErrorMessage(adoption.error))
 
   const api = createApiClient({ baseUrl: apiBase, fetch, getToken: authState.getToken, onAuthError: () => authState.logout() })
+  const foodSearch = createFoodSearchStore({ api, baseUrl: apiBase, fetch })
   const connectivity = createBrowserConnectivity(win)
   const ports = browserDataPorts(deps.globals ?? (win as unknown as GlobalLike))
   // Every tab shares the outbox; the Web Lock makes one tab at a time drain it (see createFlusher).
@@ -171,6 +172,9 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
     if (!!authState.session.get() && !unconfigured) return googleStore.loadStatus()
   })
 
+  // Food database: a public probe (pre-auth is fine); search stays hidden until it answers available.
+  void foodSearch.probe()
+
   // Flush the outbox whenever connectivity returns online, then refresh the pending indicator.
   connectivity.subscribe((online) => { if (online) flushAndRefresh() })
 
@@ -231,7 +235,7 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
 
   return {
     win, storage, mode, apiBase, apiDefault, tz,
-    routeState, authState, accessState, noticeState, themeState, dataState, profileStore, googleStore, googleLoginHref, refreshTick,
+    routeState, authState, accessState, noticeState, themeState, dataState, profileStore, googleStore, foodSearch, googleLoginHref, refreshTick,
     flush: flushAndRefresh,
     flushAndRefresh: flushThenRefresh,
     connection: {
