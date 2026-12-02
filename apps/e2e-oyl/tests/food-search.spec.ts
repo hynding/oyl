@@ -4,14 +4,25 @@
  * repeat pick reuses another test's copy, so assert on names and selections, never counts.
  * Totals are per (fresh) user, so those are exact.
  */
-import { test, expect } from '../lib/fixtures'
+import { test, expect, primeRemoteSession, registerUser } from '../lib/fixtures'
+import { API_URL, APP_URL } from '../lib/urls'
 import { awaitOutboxDrained, deepText, foodRow, pickFood, searchFood } from './lib'
 
 const totals = (page: import('@playwright/test').Page) => deepText(page.locator('oyl-nutrition [data-role="totals"]'))
 const selected = (page: import('@playwright/test').Page, name: string) =>
   page.locator(`oyl-meal-form ui-select[name="${name}"] select`).evaluate((s) => (s as HTMLSelectElement).selectedOptions[0]?.textContent ?? '')
 
-test('a generic food: search, pick a portion, log it; totals persist', async ({ page, signIn }) => {
+/**
+ * The desktop and mobile runs copy the same food at about the same time. Copies have derived ids,
+ * so the loser's consumable PUT is refused as someone else's row (404, settled by the outbox).
+ */
+const allowCopyRace = (hygiene: { allow: (re: RegExp) => void }) => {
+  hygiene.allow(/Failed to load resource/)
+  hygiene.allow(/\/consumables\/[0-9a-f-]{36}/)
+}
+
+test('a generic food: search, pick a portion, log it; totals persist', async ({ page, signIn, hygiene }) => {
+  allowCopyRace(hygiene)
   await signIn('/nutrition')
   await searchFood(page, 'bananas')
   await expect(foodRow(page, 'Bananas, raw')).toHaveCount(1)
@@ -34,10 +45,8 @@ test('a generic food: search, pick a portion, log it; totals persist', async ({ 
 })
 
 /**
- * Each project copies its OWN product: two clients copying the same product at once both PUT it,
- * the server's UPC dedupe converges the second onto the first, and the loser's product drops out
- * of its catalog on the next refresh (its log is still right — the consumable carries the same
- * values). That race is a known limitation; the test must not depend on who wins it.
+ * Each project copies its own product so this test sees a fresh copy ("Added …") on both. The
+ * same-product race is covered by the two-person test at the end.
  */
 const PRODUCTS = {
   desktop: { code: '051500241288', name: 'Creamy Peanut Butter', kcal: '90kcal' }, // label-stated per serving
@@ -68,7 +77,8 @@ test('the product filter hides generic foods', async ({ page, signIn }) => {
   await expect(page.locator('oyl-food-search [data-role="food-empty"]')).toContainText('bananas')
 })
 
-test('attribution: the search footer credits both sources; a copied OFF item says so in the catalog', async ({ page, signIn }) => {
+test('attribution: the search footer credits both sources; a copied OFF item says so in the catalog', async ({ page, signIn, hygiene }) => {
+  allowCopyRace(hygiene)
   await signIn('/nutrition')
   await searchFood(page, 'pretzel')
   const footer = page.locator('oyl-food-search [data-role="food-attribution"]')
@@ -80,4 +90,62 @@ test('attribution: the search footer credits both sources; a copied OFF item say
   const row = page.locator('oyl-nutrition ol.catalog li').filter({ hasText: 'Pretzel sticks — Winco Foods' })
   await expect(row.first()).toBeVisible()
   await expect(row.first().locator('.meta')).toContainText('Open Food Facts')
+})
+
+test('two people copying the same product at once converge on ONE copy, and both logs point at it', async ({ page, signIn, user, browser, request, hygiene }) => {
+  // Copies have ids derived from the food, so the loser of the race PUTs ids that already
+  // exist: its product converges on the UPC row (200) and its consumable PUT is refused as
+  // someone else's (404, which the outbox settles). The other project's run of this test may
+  // win the race against either page.
+  allowCopyRace(hygiene)
+  const other = await registerUser(request)
+  const ctx = await browser.newContext()
+  const pageB = await ctx.newPage()
+  try {
+    // Both catalogs are loaded before either copy exists, so neither can reuse the other's.
+    await signIn('/nutrition')
+    await primeRemoteSession(pageB, other)
+    await pageB.goto(`${APP_URL}/nutrition`)
+    await expect(pageB.locator('oyl-shell')).toBeVisible()
+
+    for (const p of [page, pageB]) {
+      await searchFood(p, 'lemonade')
+      await expect(foodRow(p, 'Simply Lemonade')).toHaveCount(1)
+    }
+    for (const p of [page, pageB]) {
+      await pickFood(p, 'Simply Lemonade')
+      await expect.poll(() => selected(p, 'consumableProduct')).toBe('Simply Lemonade')
+      await p.locator('oyl-meal-form ui-button[type="submit"] button').click()
+      await expect.poll(() => totals(p)).toContain('120kcal')
+      await awaitOutboxDrained(p)
+    }
+
+    const get = async (jwt: string, path: string) => {
+      const res = await request.get(`${API_URL}/${path}`, { headers: { Authorization: `Bearer ${jwt}` } })
+      return res.status() === 404 ? undefined : ((await res.json()) as { data: unknown }).data
+    }
+    const source = 'off:00000008770000'
+    const consumables = ((await get(other.jwt, 'consumables')) as Array<Record<string, unknown>>).filter((c) => c['sourceId'] === source)
+    const products = ((await get(other.jwt, 'consumable-products')) as Array<Record<string, unknown>>).filter((c) => c['sourceId'] === source)
+    expect(consumables, 'one shared copy of the drink').toHaveLength(1)
+    expect(products, 'one shared copy of the product').toHaveLength(1)
+    expect(products[0]!['consumableId']).toBe(consumables[0]!['recordId'])
+
+    // Each person's logged meal references rows that exist on the server.
+    for (const u of [user, other]) {
+      const meals = (await get(u.jwt, 'consumptions')) as Array<Record<string, unknown>>
+      expect(meals).toHaveLength(1)
+      expect(meals[0]!['consumableId']).toBe(consumables[0]!['recordId'])
+      expect(meals[0]!['consumableProductId']).toBe(products[0]!['recordId'])
+    }
+
+    // After a reload the copy and its product are still selectable for B.
+    await pageB.reload()
+    const form = pageB.locator('oyl-meal-form')
+    await form.locator('ui-select[name="consumable"] select').selectOption({ label: 'Simply Lemonade — Simply' })
+    await expect.poll(() => selected(pageB, 'consumableProduct')).toBe('— no specific product —')
+    await expect(form.locator('ui-select[name="consumableProduct"] option', { hasText: 'Simply Lemonade' })).toHaveCount(1)
+  } finally {
+    await ctx.close()
+  }
 })
