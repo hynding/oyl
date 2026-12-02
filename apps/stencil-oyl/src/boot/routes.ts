@@ -120,6 +120,7 @@ export function buildRoutes(app: App, doc: Document): Routes {
       el.consumableProducts = app.dataState.consumableProducts
       el.planner = app.dataState.planner
       el.templates = app.dataState.mealTemplates
+      el.foodSearch = app.foodSearch
       el.tz = app.tz
       return el
     },

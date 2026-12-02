@@ -25,6 +25,7 @@ import { JournalReader } from "./components/oyl-journal/oyl-journal";
 import { JournalWriter } from "./components/oyl-log-form/oyl-log-form";
 import { AuthApi as AuthApi1 } from "./components/oyl-auth-form/oyl-auth-form.js";
 import { ConsumableProductsReader, ConsumablesReader, MealWriter } from "./components/oyl-meal-form/oyl-meal-form";
+import { FoodSearchPort as FoodSearchPort1 } from "./components/oyl-food-search/oyl-food-search.js";
 import { MealTemplatesStore } from "./components/oyl-meal-planner/oyl-meal-planner";
 import { ConsumableProductsReader as ConsumableProductsReader1, ConsumablesReader as ConsumablesReader1, MealWriter as MealWriter1 } from "./components/oyl-meal-form/oyl-meal-form.js";
 import { PlanWriter, RoutinesStore } from "./components/oyl-workout-planner/oyl-workout-planner.js";
@@ -66,6 +67,7 @@ export { JournalReader } from "./components/oyl-journal/oyl-journal";
 export { JournalWriter } from "./components/oyl-log-form/oyl-log-form";
 export { AuthApi as AuthApi1 } from "./components/oyl-auth-form/oyl-auth-form.js";
 export { ConsumableProductsReader, ConsumablesReader, MealWriter } from "./components/oyl-meal-form/oyl-meal-form";
+export { FoodSearchPort as FoodSearchPort1 } from "./components/oyl-food-search/oyl-food-search.js";
 export { MealTemplatesStore } from "./components/oyl-meal-planner/oyl-meal-planner";
 export { ConsumableProductsReader as ConsumableProductsReader1, ConsumablesReader as ConsumablesReader1, MealWriter as MealWriter1 } from "./components/oyl-meal-form/oyl-meal-form.js";
 export { PlanWriter, RoutinesStore } from "./components/oyl-workout-planner/oyl-workout-planner.js";
@@ -367,6 +369,10 @@ export namespace Components {
           * The day new meals default to (the screen's shown day).
          */
         "day": DayKey;
+        /**
+          * The food database; "Search" is offered only while it reports available.
+         */
+        "foodSearch"?: FoodSearchPort1;
         "store": MealWriter;
         /**
           * Display/entry units (water typed in fl oz when imperial; stored in ml).
@@ -452,6 +458,10 @@ export namespace Components {
     interface OylNutrition {
         "consumableProducts"?: ConsumableProductsReader1;
         "consumables": ConsumablesStore;
+        /**
+          * The food database for the composer's "Search foods" mode.
+         */
+        "foodSearch"?: FoodSearchPort1;
         /**
           * Plans (planned meals live there, and show in the Planner agenda too). Optional: no plan section without it.
          */
@@ -2182,6 +2192,10 @@ declare namespace LocalJSX {
          */
         "day": DayKey;
         /**
+          * The food database; "Search" is offered only while it reports available.
+         */
+        "foodSearch"?: FoodSearchPort1;
+        /**
           * A meal was logged through the store.
          */
         "onLogged"?: (event: OylMealFormCustomEvent<void>) => void;
@@ -2286,6 +2300,10 @@ declare namespace LocalJSX {
     interface OylNutrition {
         "consumableProducts"?: ConsumableProductsReader1;
         "consumables": ConsumablesStore;
+        /**
+          * The food database for the composer's "Search foods" mode.
+         */
+        "foodSearch"?: FoodSearchPort1;
         /**
           * Plans (planned meals live there, and show in the Planner agenda too). Optional: no plan section without it.
          */

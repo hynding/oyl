@@ -473,7 +473,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 **Files:** `apps/stencil-oyl/src/components/oyl-meal-form/{oyl-meal-form.tsx,oyl-meal-form.spec.tsx}`, `apps/stencil-oyl/src/components/oyl-nutrition/{oyl-nutrition.tsx,oyl-nutrition.spec.tsx}`, `apps/stencil-oyl/src/boot/{compose.ts,compose.unit.ts,routes.ts,routes.unit.ts}`
 
-- [ ] **Step 1: failing specs.**
+- [x] **Step 1: failing specs.**
   - `oyl-meal-form`:
     - with no `foodSearch`, or with `available:false`, the segment has exactly `catalog`/`adhoc`, so existing specs stay green;
     - with `available:true`, `search` appears;
@@ -484,8 +484,15 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - `oyl-nutrition`: passes `foodSearch` through, and a catalog row with `sourceId: 'off:…'` shows "· Open Food Facts".
   - `routes.unit.ts`: the `nutrition` route sets `el.foodSearch = app.foodSearch`.
   - `compose.unit.ts`: `foodSearch.probe()` is called at boot.
-- [ ] **Step 2: implement.** Mirror `availability` into `@State() searchAvailable` with an `effect`, disposed on disconnect.
-- [ ] **Step 3: gate + commit.** Commit as `feat(stencil-oyl): search the food database from the meal composer`.
+- [x] **Step 2: implement.** Mirror `availability` into `@State() searchAvailable` with an `effect`, disposed on disconnect.
+- [x] **Step 3: gate + commit.** Commit as `feat(stencil-oyl): search the food database from the meal composer`.
+- **Done 2026-12-02.**
+  - **Labels.** The segment keeps its existing labels ("From catalog", "Ad-hoc") and adds "Search foods" (`data-value="search"`).
+  - **When search is offered.** Only while `availability` is `available` **and** both catalog stores have `add`. The meal form's reader interfaces gain an optional `add`. If the database becomes unavailable while the user is in search mode, the form drops back to catalog mode.
+  - **Search mode** hides the servings/when row and the submit button, and ignores form submit and ⌘Enter.
+  - **Pick announcement.** It goes to a new `[data-role="status"]` live line, and a successful log clears it.
+  - **Catalog rows** now render `catalogMeta`.
+  - **Boot.** `compose.ts` builds the store next to the API client and probes it fire-and-forget. The `App` type gains `foodSearch`, and the `nutrition` route passes it.
 
 ## Task 11: e2e
 
