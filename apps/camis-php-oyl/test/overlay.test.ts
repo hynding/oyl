@@ -448,3 +448,72 @@ describe("money minor is a JSON number (mirrors strapi-oyl sanitizeMoney)", () =
     expect(src).toContain("OylMoney::inWire(")
   })
 })
+
+describe("unset fields are absent on the wire (mirrors strapi-oyl stripNulls / sanitizeFacts)", () => {
+  const omitNulls = resolve(OVERLAY, "app/Http/Middleware/OylOmitNulls.php")
+  /** OylOmitNulls::body over a JSON body, decoded as Laravel's JsonResponse::getData() does. */
+  const omit = (body: unknown): unknown =>
+    JSON.parse(
+      execFileSync(
+        "php",
+        ["-r", `require ${JSON.stringify(omitNulls)}; echo json_encode(App\\Http\\Middleware\\OylOmitNulls::body(json_decode($argv[1])));`, JSON.stringify(body)],
+        { encoding: "utf8" },
+      ),
+    )
+
+  it.skipIf(!hasPhp())("drops a null column from a row and from the components inside it", () => {
+    expect(
+      omit({
+        data: {
+          recordId: "c-1",
+          note: null,
+          facts: { id: 1, calories: 90, transFat: null, servingSize: { id: 1, amount: 15, household: null }, additional: [{ id: 1, slug: "iron", amount: null }] },
+        },
+        meta: {},
+      }),
+    ).toEqual({
+      data: { recordId: "c-1", facts: { id: 1, calories: 90, servingSize: { id: 1, amount: 15 }, additional: [{ id: 1, slug: "iron" }] } },
+      meta: {},
+    })
+  })
+
+  it.skipIf(!hasPhp())("drops nulls in every row of a list and of the /bootstrap map; keeps 0, '', false and []", () => {
+    expect(
+      omit({ data: { notes: [{ recordId: "n-1", tags: null, text: "" }], goals: [{ recordId: "g-1", paused: false, target: 0, steps: [] }] } }),
+    ).toEqual({ data: { notes: [{ recordId: "n-1", text: "" }], goals: [{ recordId: "g-1", paused: false, target: 0, steps: [] }] } })
+  })
+
+  it.skipIf(!hasPhp())("leaves an error envelope and an empty object as they are", () => {
+    expect(omit({ data: null, error: { status: 404, name: "NotFoundError", message: "Not Found", details: {} } })).toEqual({
+      data: null,
+      error: { status: 404, name: "NotFoundError", message: "Not Found", details: {} },
+    })
+    // `{}` stays an object on the wire, not `[]`.
+    expect(
+      execFileSync(
+        "php",
+        ["-r", `require ${JSON.stringify(omitNulls)}; echo json_encode(App\\Http\\Middleware\\OylOmitNulls::body(json_decode('{"data":{"a":null},"meta":{}}')));`],
+        { encoding: "utf8" },
+      ),
+    ).toBe('{"data":{},"meta":{}}')
+  })
+
+  it.skipIf(!hasPhp())("applies to the API's reads and writes, not to /food-db (held to strapi's goldens as they are)", () => {
+    const applies = (path: string): boolean =>
+      execFileSync(
+        "php",
+        ["-r", `require ${JSON.stringify(omitNulls)}; echo App\\Http\\Middleware\\OylOmitNulls::appliesTo($argv[1]) ? 'yes' : 'no';`, path],
+        { encoding: "utf8" },
+      ) === "yes"
+    expect(applies("api/bootstrap")).toBe(true)
+    expect(applies("api/consumables")).toBe(true)
+    expect(applies("api/notes/7d739a35")).toBe(true)
+    expect(applies("api/food-db/search")).toBe(false)
+    expect(applies("api/food-db/foods/12")).toBe(false)
+  })
+
+  it("is registered on the api group from the custom routes, and lints", () => {
+    expect(readFileSync(routes, "utf8")).toMatch(/pushMiddlewareToGroup\('api', OylOmitNulls::class\)/)
+    if (hasPhp()) expect(execFileSync("php", ["-l", omitNulls], { encoding: "utf8" })).toContain("No syntax errors")
+  })
+})

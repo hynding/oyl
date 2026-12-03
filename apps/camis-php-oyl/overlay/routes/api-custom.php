@@ -6,6 +6,7 @@ declare(strict_types=1);
 // required inside the generated StrapiErrors group, so errors here carry the Strapi envelope.
 
 use App\Http\Controllers\Api\FoodDbController;
+use App\Http\Middleware\OylOmitNulls;
 use App\Http\Middleware\OylSerializeUpserts;
 use App\Http\Middleware\StrapiJwtGuard;
 use App\Http\Serializers\AccountSerializer;
@@ -50,6 +51,8 @@ use Illuminate\Support\Facades\Route;
 // middleware groups resolve at dispatch, so pushing from here (inside route loading) applies
 // to every api route, generated ones included — bootstrap/app.php is generated, not overlay.
 Route::getFacadeRoot()->pushMiddlewareToGroup('api', OylSerializeUpserts::class);
+// strapi-oyl answers an unset field as an absent key; camis answers Strapi's null.
+Route::getFacadeRoot()->pushMiddlewareToGroup('api', OylOmitNulls::class);
 
 /**
  * One boot read: every backed collection in scope for the signed-in user, keyed by the

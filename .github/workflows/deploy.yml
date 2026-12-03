@@ -16,7 +16,7 @@ permissions:
 env:
   # hynding/camis commit that apps/camis-php-oyl links @camis/cli from. Bump deliberately, in a
   # commit that says why; CI fetches this exact SHA (branch names / short SHAs cannot be fetched).
-  CAMIS_REF: e78a6a6aaa1aa1d74a057b1dce811e8853fc1493
+  CAMIS_REF: ae48c4f5a9bfbeafb38f0b723779771aa313f84a
   # Strapi allows <=22.x and camis needs >=22 — see root package.json#engines.node.
   NODE_VERSION: '22'
 
