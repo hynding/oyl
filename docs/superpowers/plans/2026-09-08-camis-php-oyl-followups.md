@@ -8,11 +8,11 @@ deferrals. None blocks merge. The camis-side list lives in the camis repo at
 
 ## Before the first real deploy
 
-- Create the MySQL database in the DreamHost panel; write `laravel/.env` on the host from
+- Create the MySQL database in the hosting panel; write `laravel/.env` on the host from
   `apps/camis-php-oyl/.env.example` (it now carries `APP_KEY=`; run
   `php artisan key:generate --force` once); point the API domain at `laravel/public`; confirm
-  PHP 8.3+; make `storage/` and `bootstrap/cache/` writable; add `OYL_DH_SSH`,
-  `OYL_DH_APP_ROOT`, `OYL_DH_SITE_URL` to the untracked root `.env`.
+  PHP 8.3+; make `storage/` and `bootstrap/cache/` writable; add `OYL_PROD_SSH`,
+  `OYL_PROD_APP_ROOT`, `OYL_PROD_SITE_URL` to the untracked root `.env`.
 - ~~Deploy **before anyone registers**: the Strapi-style `username` migration adds a NOT NULL
   unique column with no default and fails on a non-empty `users` table.~~ Moot since the Strapi
   storage layout: Strapi owns the schema, there is no Laravel `username` migration.
@@ -21,10 +21,10 @@ deferrals. None blocks merge. The camis-side list lives in the camis repo at
   meanwhile.~~ Moot since the Strapi storage layout: Sanctum is gone.
 - `CAMIS_AUTH_THROTTLE_PER_MINUTE` (default 10) is baked by `config:cache`; login and register
   share one per-IP bucket until camis splits them into a named limiter.
-- `pnpm deploy:dreamhost --dry-run` has never been run against a real host (no credentials
+- `pnpm deploy:prod --dry-run` has never been run against a real host (no credentials
   existed during development); expect to iterate once on the remote login shell's PATH.
-- Run the Strapi schema sync against the DreamHost MySQL (README "Schema sync") before
-  `pnpm deploy:dreamhost`; `JWT_SECRET` on the host must equal Strapi's and be ≥ 32 bytes.
+- Run the Strapi schema sync against the production MySQL (README "Schema sync") before
+  `pnpm deploy:prod`; `JWT_SECRET` on the host must equal Strapi's and be ≥ 32 bytes.
 
 ## Package (`apps/camis-php-oyl`)
 
@@ -37,14 +37,14 @@ deferrals. None blocks merge. The camis-side list lives in the camis repo at
 - Root `pnpm test` fails for anyone without the sibling camis checkout at `../camis` (pnpm only
   warns on a broken `link:`); the prerequisite is in the package README — consider a root
   README note or `it.skipIf` when `camis` is unresolvable.
-- `pnpm deploy:dreamhost --dry-run` still runs the SSH preflight, requires a clean tree, and
+- `pnpm deploy:prod --dry-run` still runs the SSH preflight, requires a clean tree, and
   rebuilds `laravel/` locally before printing "nothing will change"; the wording overstates it.
 - `shellcheck` was unavailable locally; the deploy script was checked with `bash -n` and by
   review only. The first `mkdir -p` over ssh runs under the remote default shell (mirrors
   `deploy-pi.sh`).
 - `pnpm php-app import` is shadowed by pnpm's `import` subcommand — use
   `pnpm php-app run import` (rename the script if it keeps biting).
-- The deploy's remote `JWT_SECRET` length gate (`scripts/deploy-dreamhost.sh`) strips only
+- The deploy's remote `JWT_SECRET` length gate (`scripts/deploy-prod.sh`) strips only
   double quotes and anchors on `^JWT_SECRET=`: a single-quoted secret is measured with its
   quotes (a 30-byte value passes, then `firebase/php-jwt` rejects it at request time) and an
   `export JWT_SECRET=` line fails the deploy. Widen the `awk` to `^[[:space:]]*(export[[:space:]]+)?JWT_SECRET=`

@@ -1,7 +1,7 @@
 # Pi Deploy Script — Design
 
 **Date:** 2026-07-20
-**Status:** Superseded 2026-09 by `2026-09-29-dreamhost-ci-deploy-design.md` (the Pi no longer hosts OYL); kept as history
+**Status:** Superseded 2026-09 by `2026-09-29-ci-deploy-design.md` (the Pi no longer hosts OYL); kept as history
 
 ## Purpose
 

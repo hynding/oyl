@@ -9,7 +9,7 @@
 `apps/stencil-oyl` will be the next version of the OYL front end, built with Stencil. The
 move is motivated by authoring ergonomics (TSX + TS instead of JSDoc'd vanilla JS), a
 reusable Web Component library, prerender/SEO, and a fresh UX redesign. vanilla-oyl stays
-production on DreamHost (side by side) until stencil-oyl reaches parity.
+production on the shared host (side by side) until stencil-oyl reaches parity.
 
 Both apps need the same client state layer: the signals core, the domain stores, the
 online-first bootstrap/outbox/flusher wiring, auth and routing state. Today that layer lives
@@ -31,7 +31,7 @@ proven by its unit tests and the unchanged e2e suite.
 | 2 | `apps/stencil-oyl` shell: scaffold, signals↔Stencil bridge, routing, login/register/guard, data wiring + flusher, Status screen, dev port, its own e2e project — **implemented** (spec `2026-10-07-stencil-oyl-shell-design.md`) | 0, 1 |
 | 3…n | Redesigned screens, one spec each — **3 Journal implemented** (`2026-10-08-stencil-oyl-journal-design.md`), **4 Planner implemented** (`2026-10-08-stencil-oyl-planner-design.md`), **5 Nutrition implemented** (`2026-10-08-stencil-oyl-nutrition-design.md`), **6 Finance implemented** (`2026-10-08-stencil-oyl-finance-design.md`), **7 Vault implemented** (`2026-10-08-stencil-oyl-vault-design.md`), **8 Goals implemented** (`2026-10-09-stencil-oyl-goals-design.md`), **9 Insights implemented** (`2026-10-09-stencil-oyl-insights-design.md`), **10 Profile implemented** (`2026-10-09-stencil-oyl-profile-design.md`) — every screen is redesigned; no placeholder remains | 2 |
 | n+1 | ~~Prerender/SEO via Stencil hydrate output~~ — **dropped** (account-required app: nothing public to prerender); its remainder (head meta, per-route titles) folds into 11 | 2 |
-| 11 | Cutover part 1 — deploy stencil-oyl to DreamHost (CI builds `www/`, publish-www ships it; straight swap) — **implemented** (spec `2026-10-09-stencil-oyl-deploy-design.md`) | 10 |
+| 11 | Cutover part 1 — deploy stencil-oyl to the production host (CI builds `www/`, publish-www ships it; straight swap) — **implemented** (spec `2026-10-09-stencil-oyl-deploy-design.md`) | 10 |
 | 12 | Cutover part 2 — retire vanilla-oyl (delete the app and what only it needed; port a11y/connection/Google OAuth e2e; rewrite CLAUDE.md) — **implemented** (spec `2026-10-09-retire-vanilla-oyl-design.md`; amended 2026-10-12: vanilla-oyl is **kept as a frozen legacy member** rather than deleted) | 11 |
 
 **Program complete (2026-10-09):** `apps/stencil-oyl` is the front end and the deployed www; `apps/vanilla-oyl` stays in the tree, frozen, for reference.
@@ -232,7 +232,7 @@ above are genuinely new tests written before their code.
 | Two reactive-core instances, so screens silently stop updating | Core moves as one unit (commit 2); single-instance guardrail test; e2e at commit 2 |
 | Moved tests dropped or weakened | Baseline count before commit 1; tests move verbatim except for the listed mechanical changes |
 | A happy-dom-dependent test hides a real DOM dependency | Tests run in node env in all-of-oyl, so a DOM need fails and gets a port, never a polyfill |
-| Inline-importmap CSP hash drift | Confirm `scripts/dreamhost/publish-www.sh` computes the hash from `index.html` at publish time (its existing deploy-script tests, plus `pnpm deploy:dreamhost --dry-run --only www`) — not run (it connects to production); verified instead by reading publish-www.sh → render-htaccess.mjs → deploy/csp-hashes.js, which hash index.html's inline scripts at publish time |
+| Inline-importmap CSP hash drift | Confirm `scripts/deploy/publish-www.sh` computes the hash from `index.html` at publish time (its existing deploy-script tests, plus `pnpm deploy:prod --dry-run --only www`) — not run (it connects to production); verified instead by reading publish-www.sh → render-htaccess.mjs → deploy/csp-hashes.js, which hash index.html's inline scripts at publish time |
 | Docker image build | `Dockerfile.app` copies package manifests; confirm `docker compose build vanilla` still succeeds after the `exports` change |
 
 ## Success criteria

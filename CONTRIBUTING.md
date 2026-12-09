@@ -15,11 +15,11 @@ A pnpm workspace monorepo (full member table in `CLAUDE.md`):
 - **`@oyl/ui-oyl`** (`packages/ui-oyl`) — the domain-agnostic Stencil component library
   (tokens, themes, `ui-*` primitives).
 - **`@oyl/stencil-oyl`** (`apps/stencil-oyl`) — the app: a Stencil shell + screens;
-  online-first, account-required; what DreamHost serves.
+  online-first, account-required; what production serves.
 - **`@oyl/strapi-oyl-app`** (`apps/strapi-oyl`) — the Strapi 5 backend; it **owns the
   database schema and roles**. **`@oyl/camis-php-oyl`** (`apps/camis-php-oyl`) serves the
   same API on the same database as a generated Laravel app — that is **the production API**
-  on DreamHost.
+  on the production host.
 - **`@oyl/e2e-oyl`** (`apps/e2e-oyl`) — the Playwright browser suite, run against both backends.
 - **`@oyl/ocari-oyl`** (`packages/ocari-oyl`) — a receipt-parsing CLI (OCR + local LLM); no UI or API.
 - **`@oyl/vanilla-oyl`** (`apps/vanilla-oyl`) — the original vanilla-JS app, frozen legacy:

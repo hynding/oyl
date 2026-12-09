@@ -1,6 +1,6 @@
 # camis-php-oyl — production API (Laravel, camis-generated)
 
-Laravel 12 app serving the same Strapi-shaped API as strapi-oyl **on the same database** (camis `storageLayout: "strapi"`; Strapi owns schema + roles; JWTs are shared), for DreamHost shared hosting. Details: `README.md`.
+Laravel 12 app serving the same Strapi-shaped API as strapi-oyl **on the same database** (camis `storageLayout: "strapi"`; Strapi owns schema + roles; JWTs are shared), for shared hosting. Details: `README.md`.
 
 - Committed: `camis.config.json`, `camis.json` (imported from `../strapi-oyl`), `roles.json` (derived from `KINDS`), `overlay/` — the OYL rules strapi-oyl also hand-codes: `/bootstrap`, `/google/config`, `/access` (`app/Support/OylAdmins.php` + `config/oyl.php`), UPC, money.minor as a number, `OylOmitNulls` (unset fields absent, not `null`, under `data` — strapi-oyl strips them server-side; camis ≥ the 2026-11 pin answers Strapi's nulls, and a null nutrient fails the client's whole boot; pushed onto the `api` group from `api-custom.php`). camis itself applies schema defaults (a new consumable's `visibility: public`) and serializes upsert PUTs per key (`StrapiUpserts`, a cache lock — needs `CACHE_STORE=file` or another shared store on the host).
 - Food search: `overlay/app/Support/OylData.php` (query-for-query port of strapi's `oyl-data.ts`) + `OylFoodDb.php` (status/headers/bodies, Strapi error envelope) + `FoodDbController` (`config('oyl.data_sqlite')`). `test/food-db.test.ts` runs it with plain `php` against strapi's goldens and fixture. Deploy fetches the pinned release on the host and flips `oyl-data/current` after the schema check (README "Food database"; `laravel/.env` needs `OYL_DATA_SQLITE`).
@@ -10,9 +10,9 @@ Laravel 12 app serving the same Strapi-shaped API as strapi-oyl **on the same da
 
 ## Tests
 
-- `pnpm php-app test` (IR + roles drift guards, overlay `php -l`, deploy/build/dev/e2e script guards); `pnpm php-app typecheck`.
+- `pnpm php-app test` (IR + roles drift guards, overlay `php -l`, deploy/build/dev/e2e script guards, and a repo-wide guard that no tracked path or file names the hosting provider — keep provider specifics in the private ops notes); `pnpm php-app typecheck`.
 - Acceptance: `E2E_BACKEND=php pnpm e2e` (boots strapi-oyl to create the DB, then PHP on it).
 
 ## Deploy
 
-`.github/workflows/deploy.yml` deploys `master` on every push (gate: `pnpm test` + `pnpm typecheck`), api then www, via `scripts/dreamhost/publish-{www,api}.sh`. **Schema change ⇒ Strapi sync before pushing to master** (boot strapi-oyl against the target DB — see README "Schema sync"); otherwise `camis:strapi-schema-check` fails *after* the api upload and the new api runs against the old schema until synced and re-run.
+`.github/workflows/deploy.yml` deploys `master` on every push (gate: `pnpm test` + `pnpm typecheck`), api then www, via `scripts/deploy/publish-{www,api}.sh`. **Schema change ⇒ Strapi sync before pushing to master** (boot strapi-oyl against the target DB — see README "Schema sync"); otherwise `camis:strapi-schema-check` fails *after* the api upload and the new api runs against the old schema until synced and re-run.

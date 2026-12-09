@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
-import { hashInlineScripts } from "../../../scripts/dreamhost/lib/csp-hashes.mjs"
-import { renderHtaccess } from "../../../scripts/dreamhost/lib/render-htaccess.mjs"
+import { hashInlineScripts } from "../../../scripts/deploy/lib/csp-hashes.mjs"
+import { renderHtaccess } from "../../../scripts/deploy/lib/render-htaccess.mjs"
 
 const ROOT = resolve(__dirname, "..", "..", "..")
 const template = readFileSync(resolve(ROOT, "apps", "stencil-oyl", "deploy", "htaccess.template"), "utf8")

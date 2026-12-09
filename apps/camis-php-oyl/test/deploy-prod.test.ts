@@ -3,30 +3,30 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from "nod
 import { resolve } from "node:path"
 import { describe, expect, it, afterEach } from "vitest"
 
-const SCRIPT = resolve(__dirname, "..", "..", "..", "scripts", "deploy-dreamhost.sh")
+const SCRIPT = resolve(__dirname, "..", "..", "..", "scripts", "deploy-prod.sh")
 const src = () => readFileSync(SCRIPT, "utf8")
 const run = (args: string[], env: Record<string, string>) =>
   spawnSync("bash", [SCRIPT, ...args], { env: { PATH: process.env.PATH ?? "", HOME: "/nonexistent", ...env }, encoding: "utf8" })
 
-describe("scripts/deploy-dreamhost.sh (local wrapper)", () => {
+describe("scripts/deploy-prod.sh (local wrapper)", () => {
   it("parses", () => {
     expect(() => execFileSync("bash", ["-n", SCRIPT])).not.toThrow()
   })
-  it("refuses to run without OYL_DH_SSH and lists every OYL_DH_* key to add to .env", () => {
-    const res = run(["--dry-run"], { OYL_DH_SSH: "" })
+  it("refuses to run without OYL_PROD_SSH and lists every OYL_PROD_* key to add to .env", () => {
+    const res = run(["--dry-run"], { OYL_PROD_SSH: "" })
     expect(res.status).toBe(1)
-    for (const k of ["OYL_DH_SSH", "OYL_DH_WWW_ROOT", "OYL_DH_API_ROOT", "OYL_DH_API_BASE", "OYL_DH_SITE_URL", "OYL_DH_API_URL", "OYL_DH_CSP_HEADER"]) {
+    for (const k of ["OYL_PROD_SSH", "OYL_PROD_WWW_ROOT", "OYL_PROD_API_ROOT", "OYL_PROD_API_BASE", "OYL_PROD_SITE_URL", "OYL_PROD_API_URL", "OYL_PROD_CSP_HEADER"]) {
       expect(res.stderr, k).toContain(k)
     }
-    expect(res.stderr).not.toContain("OYL_DH_APP_ROOT")
+    expect(res.stderr).not.toContain("OYL_PROD_APP_ROOT")
   })
   it("validates --only", () => {
-    let res = run(["--only", "pi"], { OYL_DH_SSH: "x@y" })
+    let res = run(["--only", "pi"], { OYL_PROD_SSH: "x@y" })
     expect(res.status).toBe(1)
     expect(res.stderr).toContain("--only")
-    res = run(["--only"], { OYL_DH_SSH: "x@y" })
+    res = run(["--only"], { OYL_PROD_SSH: "x@y" })
     expect(res.status).toBe(1)
-    res = run(["--yolo"], { OYL_DH_SSH: "x@y" })
+    res = run(["--yolo"], { OYL_PROD_SSH: "x@y" })
     expect(res.status).toBe(1)
     expect(res.stderr).toContain("unknown argument")
   })
@@ -34,7 +34,7 @@ describe("scripts/deploy-dreamhost.sh (local wrapper)", () => {
     const s = src()
     const dirty = s.indexOf("git status --porcelain")
     expect(dirty).toBeGreaterThan(-1)
-    for (const later of ["pnpm stencil build", "pnpm php-app build", "dreamhost/publish-www.sh", "dreamhost/publish-api.sh"]) {
+    for (const later of ["pnpm stencil build", "pnpm php-app build", "deploy/publish-www.sh", "deploy/publish-api.sh"]) {
       expect(s.indexOf(later), later).toBeGreaterThan(dirty)
     }
     expect(s).not.toContain("rsync ")
@@ -42,8 +42,8 @@ describe("scripts/deploy-dreamhost.sh (local wrapper)", () => {
   })
   it("builds both targets before publishing either, then publishes api before www", () => {
     const s = src()
-    const api = s.indexOf('bash "$REPO_ROOT/scripts/dreamhost/publish-api.sh"')
-    const www = s.indexOf('bash "$REPO_ROOT/scripts/dreamhost/publish-www.sh"')
+    const api = s.indexOf('bash "$REPO_ROOT/scripts/deploy/publish-api.sh"')
+    const www = s.indexOf('bash "$REPO_ROOT/scripts/deploy/publish-www.sh"')
     expect(api).toBeGreaterThan(-1)
     expect(www).toBeGreaterThan(api)
     const apiBuild = s.indexOf("pnpm php-app build")
@@ -57,7 +57,7 @@ describe("scripts/deploy-dreamhost.sh (local wrapper)", () => {
   })
 })
 
-describe("scripts/deploy-dreamhost.sh (behavioural)", () => {
+describe("scripts/deploy-prod.sh (behavioural)", () => {
   let tmpDir: string
   let fakebin: string
   let fakeCapture: string
@@ -67,7 +67,7 @@ describe("scripts/deploy-dreamhost.sh (behavioural)", () => {
   })
 
   it("refuses to run when git status reports a dirty tree (before building)", () => {
-    tmpDir = mkdtempSync("/tmp/deploy-dreamhost-")
+    tmpDir = mkdtempSync("/tmp/deploy-prod-")
     fakebin = resolve(tmpDir, "bin")
     fakeCapture = resolve(tmpDir, "capture")
     mkdirSync(fakebin)
@@ -98,10 +98,10 @@ exit 0
         PATH: `${fakebin}:${process.env.PATH ?? ""}`,
         HOME: "/nonexistent",
         FAKE_CAPTURE: fakeCapture,
-        OYL_DH_SSH: "x@y",
-        OYL_DH_WWW_ROOT: "www",
-        OYL_DH_API_ROOT: "camis",
-        OYL_DH_API_BASE: "https://api.example.test/api"
+        OYL_PROD_SSH: "x@y",
+        OYL_PROD_WWW_ROOT: "www",
+        OYL_PROD_API_ROOT: "camis",
+        OYL_PROD_API_BASE: "https://api.example.test/api"
       },
       encoding: "utf8"
     })
@@ -121,7 +121,7 @@ exit 0
   // Hermetic clean-tree runs: fake git (clean), pnpm (records argv), rsync (no-op) and an ssh
   // that fails at once, so each publish script stops at its preflight without touching the network.
   const cleanRun = (args: string[]) => {
-    tmpDir = mkdtempSync("/tmp/deploy-dreamhost-")
+    tmpDir = mkdtempSync("/tmp/deploy-prod-")
     fakebin = resolve(tmpDir, "bin")
     fakeCapture = resolve(tmpDir, "capture")
     mkdirSync(fakebin)
@@ -143,10 +143,10 @@ exit 0
         PATH: `${fakebin}:${process.env.PATH ?? ""}`,
         HOME: "/nonexistent",
         FAKE_CAPTURE: fakeCapture,
-        OYL_DH_SSH: "x@y",
-        OYL_DH_WWW_ROOT: "domains/x/www",
-        OYL_DH_API_ROOT: "domains/x/camis",
-        OYL_DH_API_BASE: "https://api.example.test/api",
+        OYL_PROD_SSH: "x@y",
+        OYL_PROD_WWW_ROOT: "domains/x/www",
+        OYL_PROD_API_ROOT: "domains/x/camis",
+        OYL_PROD_API_BASE: "https://api.example.test/api",
       },
       encoding: "utf8",
     })

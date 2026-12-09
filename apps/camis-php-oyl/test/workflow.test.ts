@@ -113,7 +113,7 @@ describe(".github/workflows/deploy.yml", () => {
     expect(i("run: pnpm strapi-app build")).toBeLessThan(i("run: pnpm test"))
     expect(i("run: pnpm test")).toBeLessThan(i("run: pnpm typecheck"))
     expect(i("run: pnpm typecheck")).toBeLessThan(i("webfactory/ssh-agent"))
-    expect(i("webfactory/ssh-agent")).toBeLessThan(i("bash scripts/dreamhost/publish-api.sh"))
+    expect(i("webfactory/ssh-agent")).toBeLessThan(i("bash scripts/deploy/publish-api.sh"))
   })
   it("builds both targets after the gate and before the deploy key is loaded (no build code runs with the key in the agent)", () => {
     const i = (s: string) => { const k = yml.indexOf(s); expect(k, s).toBeGreaterThan(-1); return k }
@@ -121,15 +121,15 @@ describe(".github/workflows/deploy.yml", () => {
     expect(i("run: pnpm php-app build")).toBeLessThan(i("run: pnpm stencil build"))
     expect(i("run: pnpm php-app build")).toBeLessThan(i("webfactory/ssh-agent"))
     expect(i("run: pnpm stencil build")).toBeLessThan(i("webfactory/ssh-agent"))
-    expect(i("webfactory/ssh-agent")).toBeLessThan(i("name: Pin the DreamHost host key"))
-    expect(i("name: Pin the DreamHost host key")).toBeLessThan(i("name: Publish api"))
+    expect(i("webfactory/ssh-agent")).toBeLessThan(i("name: Pin the production host key"))
+    expect(i("name: Pin the production host key")).toBeLessThan(i("name: Publish api"))
     expect(i("name: Publish api")).toBeLessThan(i("name: Publish www"))
     // The publish steps only publish: no build re-runs after the key is loaded.
     const afterKey = yml.slice(i("webfactory/ssh-agent"))
     expect(afterKey).not.toContain("pnpm php-app build")
     expect(afterKey).not.toContain("pnpm stencil build")
-    expect(afterKey).toContain("run: bash scripts/dreamhost/publish-api.sh")
-    expect(afterKey).toContain("run: bash scripts/dreamhost/publish-www.sh")
+    expect(afterKey).toContain("run: bash scripts/deploy/publish-api.sh")
+    expect(afterKey).toContain("run: bash scripts/deploy/publish-www.sh")
   })
   it("does not persist the checkout token into .git/config, and bounds the job", () => {
     expect(yml).toMatch(/uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+persist-credentials: false\n/)
@@ -137,26 +137,26 @@ describe(".github/workflows/deploy.yml", () => {
   })
   it("deploys both targets on every run, api before www", () => {
     const i = (s: string) => { const k = yml.indexOf(s); expect(k, s).toBeGreaterThan(-1); return k }
-    expect(i("bash scripts/dreamhost/publish-api.sh")).toBeLessThan(i("bash scripts/dreamhost/publish-www.sh"))
+    expect(i("bash scripts/deploy/publish-api.sh")).toBeLessThan(i("bash scripts/deploy/publish-www.sh"))
     expect(yml).not.toContain("steps.targets")
     expect(yml).not.toContain("paths-filter")
   })
   it("pins the host key from a secret and never disables host-key checking; no secret is echoed", () => {
-    expect(yml).toContain("secrets.DH_KNOWN_HOSTS")
+    expect(yml).toContain("secrets.PROD_KNOWN_HOSTS")
     expect(yml).toContain("known_hosts")
     expect(yml).not.toContain("StrictHostKeyChecking=no")
-    expect(yml).not.toMatch(/echo[^\n]*secrets\.DH_SSH_KEY/)
+    expect(yml).not.toMatch(/echo[^\n]*secrets\.PROD_SSH_KEY/)
     expect(runBlockLeaksSecret(yml)).toBe(false)
   })
-  it("maps every DH_* input the publish scripts read", () => {
-    for (const v of ["DH_SSH", "DH_WWW_ROOT", "DH_API_ROOT", "DH_API_BASE", "DH_SITE_URL", "DH_API_URL", "DH_CSP_HEADER"]) {
+  it("maps every PROD_* input the publish scripts read", () => {
+    for (const v of ["PROD_SSH", "PROD_WWW_ROOT", "PROD_API_ROOT", "PROD_API_BASE", "PROD_SITE_URL", "PROD_API_URL", "PROD_CSP_HEADER"]) {
       expect(yml, v).toMatch(new RegExp(`${v}: \\$\\{\\{ (secrets|vars)\\.${v} \\}\\}`))
     }
-    expect(yml).not.toMatch(/OYL_DH_/)
+    expect(yml).not.toMatch(/OYL_PROD_/)
   })
   it("gives publish-www the api root (overlap guard) and the first-deploy override", () => {
     const www = yml.slice(yml.indexOf("name: Publish www"), yml.indexOf("name: Summary"))
-    expect(www).toContain("DH_API_ROOT: ${{ vars.DH_API_ROOT }}")
-    expect(www).toContain("DH_FIRST_DEPLOY: ${{ vars.DH_FIRST_DEPLOY }}")
+    expect(www).toContain("PROD_API_ROOT: ${{ vars.PROD_API_ROOT }}")
+    expect(www).toContain("PROD_FIRST_DEPLOY: ${{ vars.PROD_FIRST_DEPLOY }}")
   })
 })

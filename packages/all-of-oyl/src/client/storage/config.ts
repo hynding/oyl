@@ -10,7 +10,7 @@ function isLocalHost(hostname?: string): boolean {
 
 /**
  * Default API base URL. Precedence: a deploy-injected `metaBase` (the `content` of
- * `<meta name="oyl-api-base">` in index.html, filled by scripts/dreamhost/publish-www.sh) wins
+ * `<meta name="oyl-api-base">` in index.html, filled by scripts/deploy/publish-www.sh) wins
  * when non-empty; otherwise the app's own hostname decides: a local host uses the dev backend,
  * an `app.<domain>` host swaps the label for `api.` on the same https origin, and any other host
  * falls back to same-origin `/api`. Always overridable via Status → Connection.

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-const SCRIPT = resolve(__dirname, "..", "..", "..", "scripts", "dreamhost", "publish-www.sh")
+const SCRIPT = resolve(__dirname, "..", "..", "..", "scripts", "deploy", "publish-www.sh")
 const src = () => readFileSync(SCRIPT, "utf8")
 
 // A Stencil prod build's index.html: the anti-FOUC inline script, the hashed module loader and
@@ -63,16 +63,16 @@ const run = (args: string[], env: Record<string, string>) =>
     env: { PATH: `${bin}:${process.env.PATH ?? ""}`, HOME: "/nonexistent", FAKE_CAPTURE: capture, ...env },
     encoding: "utf8",
   })
-const good = () => ({ DH_SSH: "x@y", DH_WWW_ROOT: "www", DH_API_BASE: "https://api.example.test/api", DH_HTACCESS_TEMPLATE: join(fixture, "htaccess.template") })
+const good = () => ({ PROD_SSH: "x@y", PROD_WWW_ROOT: "www", PROD_API_BASE: "https://api.example.test/api", PROD_HTACCESS_TEMPLATE: join(fixture, "htaccess.template") })
 
-describe("scripts/dreamhost/publish-www.sh", () => {
+describe("scripts/deploy/publish-www.sh", () => {
   it("parses", () => {
     expect(() => execFileSync("bash", ["-n", SCRIPT])).not.toThrow()
   })
-  it("refuses to run without DH_SSH / DH_WWW_ROOT / DH_API_BASE and names them", () => {
+  it("refuses to run without PROD_SSH / PROD_WWW_ROOT / PROD_API_BASE and names them", () => {
     const res = run(["--dry-run"], {})
     expect(res.status).toBe(1)
-    for (const k of ["DH_SSH", "DH_WWW_ROOT", "DH_API_BASE"]) expect(res.stderr).toContain(k)
+    for (const k of ["PROD_SSH", "PROD_WWW_ROOT", "PROD_API_BASE"]) expect(res.stderr).toContain(k)
   })
   it("rejects unknown arguments", () => {
     const res = run(["--yolo"], good())
@@ -81,29 +81,29 @@ describe("scripts/dreamhost/publish-www.sh", () => {
   })
   it("refuses an unbuilt source (build/oyl.esm.js missing → run pnpm stencil build)", () => {
     rmSync(join(fixture, "build"), { recursive: true })
-    const res = run([], { ...good(), DH_WWW_SRC: fixture })
+    const res = run([], { ...good(), PROD_WWW_SRC: fixture })
     expect(res.status).toBe(1)
     expect(res.stderr).toContain("pnpm stencil build")
   })
   it("refuses a dev build (index.html without the hashed loader → run pnpm stencil build)", () => {
     writeFileSync(join(fixture, "index.html"), INDEX.replace('src="/build/p-1.js"', 'src="/build/oyl.esm.js"'))
-    const res = run([], { ...good(), DH_WWW_SRC: fixture })
+    const res = run([], { ...good(), PROD_WWW_SRC: fixture })
     expect(res.status).toBe(1)
     expect(res.stderr).toContain("pnpm stencil build")
   })
   it("refuses a missing htaccess template", () => {
-    const res = run([], { ...good(), DH_WWW_SRC: fixture, DH_HTACCESS_TEMPLATE: join(fixture, "nope.template") })
+    const res = run([], { ...good(), PROD_WWW_SRC: fixture, PROD_HTACCESS_TEMPLATE: join(fixture, "nope.template") })
     expect(res.status).toBe(1)
     expect(res.stderr).toContain("template")
   })
   it("refuses an index.html without the oyl-api-base meta (it would silently fall back to same-origin /api)", () => {
     writeFileSync(join(fixture, "index.html"), INDEX.replace(/<meta name="oyl-api-base"[^>]*>/, ""))
-    const res = run([], { ...good(), DH_WWW_SRC: fixture })
+    const res = run([], { ...good(), PROD_WWW_SRC: fixture })
     expect(res.status).toBe(1)
     expect(res.stderr).toContain("oyl-api-base")
   })
   it("stages exactly the Stencil asset roots + .htaccess + DEPLOYED, without source maps or host.config.json, injects the base and pushes with --delete", () => {
-    const res = run([], { ...good(), DH_API_BASE: "https://api.example.test/api/", DH_WWW_SRC: fixture })
+    const res = run([], { ...good(), PROD_API_BASE: "https://api.example.test/api/", PROD_WWW_SRC: fixture })
     expect(res.status, res.stderr).toBe(0)
     const files = readFileSync(join(capture, "files"), "utf8").trim().split("\n")
     expect(files).toEqual([
@@ -122,48 +122,48 @@ describe("scripts/dreamhost/publish-www.sh", () => {
     expect(argv.some((a) => a.includes("BatchMode=yes"))).toBe(true)
     expect(argv.at(-1)).toBe("x@y:www/")
   })
-  it("injects DH_API_BASE literally, even when it contains $-replacement patterns", () => {
+  it("injects PROD_API_BASE literally, even when it contains $-replacement patterns", () => {
     const base = "https://api.example.test/api/v$&1"
-    const res = run([], { ...good(), DH_API_BASE: base, DH_WWW_SRC: fixture })
+    const res = run([], { ...good(), PROD_API_BASE: base, PROD_WWW_SRC: fixture })
     expect(res.status, res.stderr).toBe(0)
     const html = readFileSync(join(capture, "index.html"), "utf8")
     expect(html).toContain(`<meta name="oyl-api-base" content="${base}" />`)
     expect(html.split('<meta name="oyl-api-base"').length - 1).toBe(1)
   })
-  it("an empty DH_CSP_HEADER (unset GitHub variable) still renders the enforcing header; report-only is honoured", () => {
-    let res = run([], { ...good(), DH_WWW_SRC: fixture, DH_CSP_HEADER: "" })
+  it("an empty PROD_CSP_HEADER (unset GitHub variable) still renders the enforcing header; report-only is honoured", () => {
+    let res = run([], { ...good(), PROD_WWW_SRC: fixture, PROD_CSP_HEADER: "" })
     expect(res.status, res.stderr).toBe(0)
     expect(readFileSync(join(capture, "htaccess"), "utf8")).toContain("Header always set Content-Security-Policy \"")
-    res = run([], { ...good(), DH_WWW_SRC: fixture, DH_CSP_HEADER: "Content-Security-Policy-Report-Only" })
+    res = run([], { ...good(), PROD_WWW_SRC: fixture, PROD_CSP_HEADER: "Content-Security-Policy-Report-Only" })
     expect(res.status, res.stderr).toBe(0)
     expect(readFileSync(join(capture, "htaccess"), "utf8")).toContain("Content-Security-Policy-Report-Only")
   })
   it("--dry-run passes -n to rsync and runs no remote step", () => {
-    const res = run(["--dry-run"], { ...good(), DH_WWW_SRC: fixture })
+    const res = run(["--dry-run"], { ...good(), PROD_WWW_SRC: fixture })
     expect(res.status, res.stderr).toBe(0)
     expect(readFileSync(join(capture, "argv"), "utf8").split("\n")).toContain("-n")
     expect(res.stdout).toContain("DRY RUN")
   })
   describe("root-path guard", () => {
     for (const bad of [".", "./", "/home/u/www", "~/www", "~", "..", "../www", "domains/../www", "domains/x/.."]) {
-      it(`refuses DH_WWW_ROOT=${JSON.stringify(bad)} (rsync --delete would hit the wrong tree)`, () => {
-        const res = run(["--dry-run"], { ...good(), DH_WWW_ROOT: bad, DH_WWW_SRC: fixture })
+      it(`refuses PROD_WWW_ROOT=${JSON.stringify(bad)} (rsync --delete would hit the wrong tree)`, () => {
+        const res = run(["--dry-run"], { ...good(), PROD_WWW_ROOT: bad, PROD_WWW_SRC: fixture })
         expect(res.status).toBe(1)
-        expect(res.stderr).toContain("publish-www: DH_WWW_ROOT")
+        expect(res.stderr).toContain("publish-www: PROD_WWW_ROOT")
         expect(existsSync(join(capture, "argv")), "rsync must not run").toBe(false)
       })
     }
-    it("refuses a DH_API_ROOT nested under DH_WWW_ROOT, or equal to it, and names both", () => {
+    it("refuses a PROD_API_ROOT nested under PROD_WWW_ROOT, or equal to it, and names both", () => {
       for (const [www, api] of [["domains/x", "domains/x/camis"], ["domains/x/www/api", "domains/x/www"], ["domains/x/www", "domains/x/www/"]]) {
-        const res = run(["--dry-run"], { ...good(), DH_WWW_ROOT: www, DH_API_ROOT: api, DH_WWW_SRC: fixture })
+        const res = run(["--dry-run"], { ...good(), PROD_WWW_ROOT: www, PROD_API_ROOT: api, PROD_WWW_SRC: fixture })
         expect(res.status, `${www} vs ${api}`).toBe(1)
-        expect(res.stderr).toContain("DH_WWW_ROOT")
-        expect(res.stderr).toContain("DH_API_ROOT")
+        expect(res.stderr).toContain("PROD_WWW_ROOT")
+        expect(res.stderr).toContain("PROD_API_ROOT")
       }
     })
     it("accepts sibling roots that only share a string prefix", () => {
       for (const [www, api] of [["domains/x/www", "domains/x/camis"], ["domains/x/www", "domains/x/www2"]]) {
-        const res = run(["--dry-run"], { ...good(), DH_WWW_ROOT: www, DH_API_ROOT: api, DH_WWW_SRC: fixture })
+        const res = run(["--dry-run"], { ...good(), PROD_WWW_ROOT: www, PROD_API_ROOT: api, PROD_WWW_SRC: fixture })
         expect(res.status, res.stderr).toBe(0)
       }
     })
@@ -178,24 +178,24 @@ describe("scripts/dreamhost/publish-www.sh", () => {
     ].join("\n"))
     it("stops before rsync when the remote root is neither a previous deploy nor empty, and names the override", () => {
       failingCheckSsh()
-      const res = run([], { ...good(), DH_WWW_SRC: fixture })
+      const res = run([], { ...good(), PROD_WWW_SRC: fixture })
       expect(res.status).toBe(1)
-      expect(res.stderr).toContain("DH_FIRST_DEPLOY=1")
+      expect(res.stderr).toContain("PROD_FIRST_DEPLOY=1")
       expect(existsSync(join(capture, "argv")), "rsync must not run").toBe(false)
       const sshLog = readFileSync(join(capture, "ssh"), "utf8")
       expect(sshLog).toContain("bash -l -c")
       expect(sshLog).toContain("DEPLOYED")
       expect(sshLog).toContain(".well-known")
     })
-    it("DH_FIRST_DEPLOY=1 overrides it for a genuinely new root", () => {
+    it("PROD_FIRST_DEPLOY=1 overrides it for a genuinely new root", () => {
       failingCheckSsh()
-      const res = run([], { ...good(), DH_WWW_SRC: fixture, DH_FIRST_DEPLOY: "1" })
+      const res = run([], { ...good(), PROD_WWW_SRC: fixture, PROD_FIRST_DEPLOY: "1" })
       expect(res.status, res.stderr).toBe(0)
       expect(existsSync(join(capture, "argv"))).toBe(true)
     })
     it("is skipped under --dry-run (which mutates nothing)", () => {
       failingCheckSsh()
-      const res = run(["--dry-run"], { ...good(), DH_WWW_SRC: fixture })
+      const res = run(["--dry-run"], { ...good(), PROD_WWW_SRC: fixture })
       expect(res.status, res.stderr).toBe(0)
     })
     // The remote check itself, run for real against a local "home" (ssh fake executes it there).
@@ -203,7 +203,7 @@ describe("scripts/dreamhost/publish-www.sh", () => {
       const home = join(tmp, "home")
       mkdirSync(home)
       writeExec(join(bin, "ssh"), `#!/usr/bin/env bash\ncd "${home}" && exec /bin/bash -c "\${@: -1}"\n`)
-      const deploy = () => run([], { ...good(), DH_WWW_ROOT: "my site", DH_WWW_SRC: fixture })
+      const deploy = () => run([], { ...good(), PROD_WWW_ROOT: "my site", PROD_WWW_SRC: fixture })
       expect(deploy().status, "missing root").toBe(0)
       mkdirSync(join(home, "my site", ".well-known"), { recursive: true })
       expect(deploy().status, "only .well-known").toBe(0)
@@ -228,23 +228,23 @@ describe("scripts/dreamhost/publish-www.sh", () => {
       "esac",
       "",
     ].join("\n"))
-    const site = { DH_SITE_URL: "https://app.example.test" }
+    const site = { PROD_SITE_URL: "https://app.example.test" }
     const nosniff = "HTTP/2 200\r\nX-Content-Type-Options: nosniff\r\ncontent-type: text/html\r\n\r\n"
     it("passes on a healthy host (header match is case-insensitive) with every curl time-bounded", () => {
       fakeCurl()
-      const res = run([], { ...good(), ...site, DH_WWW_SRC: fixture, FAKE_HEADERS: nosniff })
+      const res = run([], { ...good(), ...site, PROD_WWW_SRC: fixture, FAKE_HEADERS: nosniff })
       expect(res.status, res.stderr).toBe(0)
       expect(res.stdout).toContain("site is up")
     })
     it("fails naming mod_headers when the nosniff header is absent (the .htaccess headers block is inert)", () => {
       fakeCurl()
-      const res = run([], { ...good(), ...site, DH_WWW_SRC: fixture, FAKE_HEADERS: "HTTP/2 200\r\ncontent-type: text/html\r\n\r\n" })
+      const res = run([], { ...good(), ...site, PROD_WWW_SRC: fixture, FAKE_HEADERS: "HTTP/2 200\r\ncontent-type: text/html\r\n\r\n" })
       expect(res.status).toBe(1)
       expect(res.stderr).toContain("mod_headers")
     })
     it("reports the observed status when the /journal deep link fails", () => {
       fakeCurl()
-      const res = run([], { ...good(), ...site, DH_WWW_SRC: fixture, FAKE_HEADERS: nosniff, FAKE_JOURNAL_CODE: "500" })
+      const res = run([], { ...good(), ...site, PROD_WWW_SRC: fixture, FAKE_HEADERS: nosniff, FAKE_JOURNAL_CODE: "500" })
       expect(res.status).toBe(1)
       expect(res.stderr).toContain("/journal")
       expect(res.stderr).toContain("500")
@@ -252,7 +252,7 @@ describe("scripts/dreamhost/publish-www.sh", () => {
   })
   it("ships a web root Apache can read (mktemp -d is 700, and rsync -a copies the stage root's mode onto the web root)", () => {
     chmodSync(join(fixture, "index.html"), 0o600)
-    const res = run([], { ...good(), DH_WWW_SRC: fixture })
+    const res = run([], { ...good(), PROD_WWW_SRC: fixture })
     expect(res.status, res.stderr).toBe(0)
     expect(readFileSync(join(capture, "rootmode"), "utf8").trim()).toBe("drwxr-xr-x")
     expect(readFileSync(join(capture, "filemode"), "utf8").trim()).toBe("-rw-r--r--")

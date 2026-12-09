@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Render an app's deploy/htaccess.template for a staged index.html (CSP inline-script hashes +
-// the API origin). Shared by scripts/dreamhost/publish-www.sh for whichever app it ships.
-// Usage: node scripts/dreamhost/render-htaccess.mjs --template <htaccess.template> \
+// the API origin). Shared by scripts/deploy/publish-www.sh for whichever app it ships.
+// Usage: node scripts/deploy/render-htaccess.mjs --template <htaccess.template> \
 //        --html <staged index.html> --api-origin <https://host> \
 //        [--csp-header Content-Security-Policy|Content-Security-Policy-Report-Only] --out <file>
 import { readFile, writeFile } from 'node:fs/promises'

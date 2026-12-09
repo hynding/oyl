@@ -17,7 +17,7 @@ OYL ("Organize Your Life") — personal productivity stack (journal, planner, nu
 | `@oyl/e2e-oyl` | `apps/e2e-oyl` | Playwright e2e against the real backend |
 | `@oyl/ocari-oyl` | `packages/ocari-oyl` | Receipt OCR + local-LLM CLI (no UI/API surface) |
 
-Production: DreamHost — www = stencil-oyl, api = camis-php-oyl. `.github/workflows/deploy.yml` deploys every push to `master` (gate: `pnpm test` + `pnpm typecheck`). Legacy stack removed 2026-06-16, preserved on branch `legacy/2026-06-16`. Roadmap: `TODO.md`. Specs/plans (the archive of *why*): `docs/superpowers/{specs,plans}/`.
+Production: shared PHP hosting — www = stencil-oyl, api = camis-php-oyl. `.github/workflows/deploy.yml` deploys every push to `master` (gate: `pnpm test` + `pnpm typecheck`). Legacy stack removed 2026-06-16, preserved on branch `legacy/2026-06-16`. Roadmap: `TODO.md`. Specs/plans (the archive of *why*): `docs/superpowers/{specs,plans}/`.
 
 ## Architecture (cross-cutting)
 
@@ -41,7 +41,7 @@ pnpm e2e                           # Playwright, all servers auto-start; use --w
 E2E_BACKEND=php pnpm e2e           # same suite against the PHP backend
 pnpm test | lint | typecheck       # every package (--if-present); does NOT build all-of-oyl dist first
 pnpm oyl-data:fetch                # food DB → .cache/oyl-data (pinned, verified); or OYL_DATA_SQLITE=<sibling oyl-data>/dist/oyl-data.sqlite (build it with OYL_DATA_RELEASE=dev — no meta.release = unavailable)
-pnpm deploy:dreamhost              # manual deploy of HEAD (OYL_DH_* in untracked .env; --dry-run, --only www|api)
+pnpm deploy:prod                   # manual deploy of HEAD (OYL_PROD_* in untracked .env; --dry-run, --only www|api)
 docker compose up -d --build postgres strapi-app stencil   # composed stack: app :3344, backend :3340
 ```
 

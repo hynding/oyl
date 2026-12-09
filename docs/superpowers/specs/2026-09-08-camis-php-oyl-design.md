@@ -8,7 +8,7 @@
 
 ## Goal
 
-Serve the OYL sync API from a PHP 8 app deployable to DreamHost shared hosting, with
+Serve the OYL sync API from a PHP 8 app deployable to shared hosting, with
 **zero per-content-type code** in the PHP app. Every schema change made in
 `apps/strapi-oyl` reaches the PHP backend through `camis import` + `camis build`; the
 vanilla client works against either backend unchanged.
@@ -23,7 +23,7 @@ the same API as Strapi without any new test code.
   cleanly when it answers unconfigured; the 350-line OAuth controller stays Strapi-only
   until a later sub-project ports it as hand-written PHP in the overlay.
 - Filament admin usage. The panel is generated for free but is not part of this scope.
-- Replacing the Pi deployment. DreamHost is an additional target; nothing about the Pi
+- Replacing the Pi deployment. Production is an additional target; nothing about the Pi
   path changes.
 
 ## Where the gaps are (verified 2026-09-08)
@@ -67,7 +67,7 @@ camis (Phase 16: apiStyle "strapi")
 apps/camis-php-oyl/            ← the seven committed files you maintain
    │  overlay/ mirrored into laravel/ after every build
    ▼
-scripts/deploy-dreamhost.sh    ← rsync laravel/ + remote composer/artisan
+scripts/deploy-prod.sh    ← rsync laravel/ + remote composer/artisan
 ```
 
 ### Part 1 — camis Phase 16: Strapi-compatible API style
@@ -205,7 +205,7 @@ Scripts:
   then `camis build`
 - `dev` — `php artisan serve --port 1340` inside `laravel/` (same port as Strapi native,
   so the client's Connection setting is unchanged; never run both)
-- `deploy` — `bash ../../scripts/deploy-dreamhost.sh`
+- `deploy` — `bash ../../scripts/deploy-prod.sh`
 
 Git-ignored: `laravel/` entirely. A fresh clone runs `pnpm install && pnpm php-app build`.
 
@@ -213,15 +213,15 @@ Root `package.json` gains `"php-app": "pnpm --filter @oyl/camis-php-oyl"`.
 
 ### Part 3 — deploy and e2e
 
-**`scripts/deploy-dreamhost.sh`** mirrors `deploy-pi.sh` conventions: config from
-`OYL_DH_SSH`, `OYL_DH_APP_ROOT`, `OYL_DH_SITE_URL` in the untracked root `.env` (never
+**`scripts/deploy-prod.sh`** mirrors `deploy-pi.sh` conventions: config from
+`OYL_PROD_SSH`, `OYL_PROD_APP_ROOT`, `OYL_PROD_SITE_URL` in the untracked root `.env` (never
 hard-coded); `--dry-run`; deploys committed HEAD. Steps: local `pnpm php-app build`;
 rsync `laravel/` excluding `vendor/`, `.env`, `storage/*.sqlite`, `node_modules/`; remote
 `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force`,
 `php artisan db:seed --class=RolePermissionSeeder --force`, `php artisan config:cache`;
 health check `GET $SITE_URL/api/_health`.
 
-One-time manual DreamHost steps (documented in the app README): create the MySQL database
+One-time manual production steps (documented in the app README): create the MySQL database
 in the panel; set the API domain's web directory to `<APP_ROOT>/laravel/public`; confirm
 PHP 8.x with `ext-intl` enabled (Filament requires it); write `laravel/.env` on the host and
 run `php artisan key:generate --force` once; make `storage/` and `bootstrap/cache/` writable
@@ -271,7 +271,7 @@ save; not found and `record_id` claimed elsewhere: 404 `{ error }`; else create 
   only proof for repeatable components (`activity.quantity`).
 - **Shared-hosting performance.** Fetch-then-filter fallback is O(rows); OYL lists are
   per-user and small. Acceptable; the gap report makes it visible.
-- **DreamHost `ext-intl`.** If absent on the account, Filament's panel will not boot; the
+- **Production `ext-intl`.** If absent on the account, Filament's panel will not boot; the
   API does not depend on it. Verify before first deploy.
 - **`link:` requires the sibling camis checkout to have run `pnpm install`.** Documented
   in the app README.
@@ -281,4 +281,4 @@ save; not found and `record_id` claimed elsewhere: 404 `{ error }`; else create 
 1. camis Phase 16 (all of Part 1), TDD, in the camis repo — its own implementation plan.
 2. `apps/camis-php-oyl` + `generate-roles` + overlay (Part 2).
 3. e2e switch; iterate until `E2E_BACKEND=php pnpm e2e` is green.
-4. `deploy-dreamhost.sh` + first deploy.
+4. `deploy-prod.sh` + first deploy.

@@ -4,23 +4,23 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
-const SCRIPT = resolve(__dirname, "..", "..", "..", "scripts", "dreamhost", "publish-api.sh")
+const SCRIPT = resolve(__dirname, "..", "..", "..", "scripts", "deploy", "publish-api.sh")
 const src = () => readFileSync(SCRIPT, "utf8")
 const run = (args: string[], env: Record<string, string>) =>
   spawnSync("bash", [SCRIPT, ...args], { env: { PATH: process.env.PATH ?? "", HOME: "/nonexistent", ...env }, encoding: "utf8" })
 
-describe("scripts/dreamhost/publish-api.sh", () => {
+describe("scripts/deploy/publish-api.sh", () => {
   it("parses", () => {
     expect(() => execFileSync("bash", ["-n", SCRIPT])).not.toThrow()
   })
-  it("refuses to run without DH_SSH / DH_API_ROOT and names them", () => {
+  it("refuses to run without PROD_SSH / PROD_API_ROOT and names them", () => {
     const res = run(["--dry-run"], {})
     expect(res.status).toBe(1)
-    expect(res.stderr).toContain("DH_SSH")
-    expect(res.stderr).toContain("DH_API_ROOT")
+    expect(res.stderr).toContain("PROD_SSH")
+    expect(res.stderr).toContain("PROD_API_ROOT")
   })
   it("rejects unknown arguments", () => {
-    const res = run(["--yolo"], { DH_SSH: "x@y", DH_API_ROOT: "r" })
+    const res = run(["--yolo"], { PROD_SSH: "x@y", PROD_API_ROOT: "r" })
     expect(res.status).toBe(1)
     expect(res.stderr).toContain("unknown argument")
   })
@@ -31,7 +31,7 @@ describe("scripts/dreamhost/publish-api.sh", () => {
     expect(line).toContain("--exclude 'storage/app/'")
     expect(line).toContain("--exclude vendor/")
     expect(line).toContain("--exclude '.env'")
-    // DreamHost's ACME challenge dir lives in the api docroot; --delete must never touch it.
+    // the host's ACME challenge dir lives in the api docroot; --delete must never touch it.
     expect(line).toContain("--exclude 'public/.well-known/'")
   })
   it("verifies the Strapi-owned schema remotely instead of migrating or seeding", () => {
@@ -82,7 +82,7 @@ describe("scripts/dreamhost/publish-api.sh", () => {
     expect(s).toContain("-o BatchMode=yes")
     expect(s).not.toContain("StrictHostKeyChecking=no")
   })
-  it("preflights php/composer in a login shell (DreamHost picks the CLI PHP via ~/.bash_profile), like the remote body", () => {
+  it("preflights php/composer in a login shell (the host picks the CLI PHP via ~/.bash_profile), like the remote body", () => {
     expect(src()).toContain("bash -l -c")
     expect(src()).toContain("bash -l -s")
   })
@@ -92,15 +92,15 @@ describe("scripts/dreamhost/publish-api.sh", () => {
 // are fakes), with an ssh fake that runs the remote command against a PATH holding only the
 // tools the test chooses. The remote `bash` is a shim that drops -l: a real login shell would
 // source the host's /etc/profile (macOS path_helper) and find this machine's php/composer.
-describe("scripts/dreamhost/publish-api.sh preflight (behavioural)", () => {
+describe("scripts/deploy/publish-api.sh preflight (behavioural)", () => {
   let tmp: string
   afterEach(() => { if (tmp) rmSync(tmp, { recursive: true, force: true }) })
 
   const writeExec = (path: string, body: string) => { writeFileSync(path, body); chmodSync(path, 0o755) }
   const setup = (remoteTools: string[]) => {
     tmp = mkdtempSync(join(tmpdir(), "publish-api-"))
-    const script = join(tmp, "scripts", "dreamhost", "publish-api.sh")
-    mkdirSync(join(tmp, "scripts", "dreamhost"), { recursive: true })
+    const script = join(tmp, "scripts", "deploy", "publish-api.sh")
+    mkdirSync(join(tmp, "scripts", "deploy"), { recursive: true })
     copyFileSync(SCRIPT, script)
     mkdirSync(join(tmp, "apps", "camis-php-oyl", "laravel"), { recursive: true })
     writeFileSync(join(tmp, "apps", "camis-php-oyl", "laravel", "artisan"), "")
@@ -112,7 +112,7 @@ describe("scripts/dreamhost/publish-api.sh preflight (behavioural)", () => {
     writeExec(join(remote, "bash"), "#!/bin/bash\nargs=()\nfor a in \"$@\"; do [[ $a == -l ]] || args+=(\"$a\"); done\nexec /bin/bash \"${args[@]}\"\n")
     for (const t of remoteTools) writeExec(join(remote, t), "#!/bin/bash\nexit 0\n")
     return spawnSync("bash", [script, "--dry-run"], {
-      env: { PATH: `${bin}:${process.env.PATH ?? ""}`, HOME: "/nonexistent", DH_SSH: "x@y", DH_API_ROOT: "camis" },
+      env: { PATH: `${bin}:${process.env.PATH ?? ""}`, HOME: "/nonexistent", PROD_SSH: "x@y", PROD_API_ROOT: "camis" },
       encoding: "utf8",
     })
   }
@@ -136,15 +136,15 @@ describe("scripts/dreamhost/publish-api.sh preflight (behavioural)", () => {
 
 // The food database step: fakes record the remote steps in order (ssh logs which script its stdin
 // carried and its remote command; rsync and curl log themselves) without running any of them.
-describe("scripts/dreamhost/publish-api.sh oyl-data (behavioural)", () => {
+describe("scripts/deploy/publish-api.sh oyl-data (behavioural)", () => {
   let tmp: string
   afterEach(() => { if (tmp) rmSync(tmp, { recursive: true, force: true }) })
 
   const writeExec = (path: string, body: string) => { writeFileSync(path, body); chmodSync(path, 0o755) }
   const publish = (args: string[], opts: { status?: string; apiUrl?: boolean } = {}) => {
     tmp = mkdtempSync(join(tmpdir(), "publish-api-data-"))
-    const script = join(tmp, "scripts", "dreamhost", "publish-api.sh")
-    mkdirSync(join(tmp, "scripts", "dreamhost"), { recursive: true })
+    const script = join(tmp, "scripts", "deploy", "publish-api.sh")
+    mkdirSync(join(tmp, "scripts", "deploy"), { recursive: true })
     mkdirSync(join(tmp, "scripts", "oyl-data"), { recursive: true })
     copyFileSync(SCRIPT, script)
     for (const f of ["fetch.sh", "release.env"]) copyFileSync(resolve(SCRIPT, "..", "..", "oyl-data", f), join(tmp, "scripts", "oyl-data", f))
@@ -170,8 +170,8 @@ describe("scripts/dreamhost/publish-api.sh oyl-data (behavioural)", () => {
     ].join("\n"))
     const res = spawnSync("bash", [script, ...args], {
       env: {
-        PATH: `${bin}:${process.env.PATH ?? ""}`, HOME: "/nonexistent", DH_SSH: "x@y", DH_API_ROOT: "camis",
-        ...(opts.apiUrl === false ? {} : { DH_API_URL: "https://api.test" }),
+        PATH: `${bin}:${process.env.PATH ?? ""}`, HOME: "/nonexistent", PROD_SSH: "x@y", PROD_API_ROOT: "camis",
+        ...(opts.apiUrl === false ? {} : { PROD_API_URL: "https://api.test" }),
         FAKE_STATUS: opts.status ?? '{"data":{"available":true,"release":"v2026.11.18"}}',
       },
       encoding: "utf8",
@@ -192,11 +192,11 @@ describe("scripts/dreamhost/publish-api.sh oyl-data (behavioural)", () => {
     expect(fetch).toBeLessThan(rsync)
     expect(rsync).toBeLessThan(body)
     expect(body).toBeLessThan(flip)
-    // the remote shell is a login shell (DreamHost's PHP/sqlite tools) reading the piped script
+    // the remote shell is a login shell (the host's PHP/sqlite tools) reading the piped script
     expect(steps[fetch]).toContain("bash -l -s --")
   })
 
-  it("with DH_API_URL, fails unless /api/food-db/status reports available, pointing at the README", () => {
+  it("with PROD_API_URL, fails unless /api/food-db/status reports available, pointing at the README", () => {
     const ok = publish([])
     expect(ok.steps).toContain("curl https://api.test/api/food-db/status")
     const off = publish([], { status: '{"data":{"available":false}}' })

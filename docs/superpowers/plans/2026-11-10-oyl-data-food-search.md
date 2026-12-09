@@ -7,10 +7,10 @@
 **Decision (made, not reopened here): Hybrid.** The backend searches; the client copies. Shipping the SQLite file to the browser was rejected (22.5 MB gzipped).
 
 **Architecture:**
-- **Data delivery.** A pinned release (`scripts/oyl-data/release.env`: tag + SHA-256 of both assets) is fetched by one bash script (`scripts/oyl-data/fetch.sh`) into `<dir>/<tag>/oyl-data.sqlite`, with `<dir>/current` pointing at it. The fetch runs explicitly on dev machines and on DreamHost during `publish-api.sh`. Neither backend downloads anything at boot.
+- **Data delivery.** A pinned release (`scripts/oyl-data/release.env`: tag + SHA-256 of both assets) is fetched by one bash script (`scripts/oyl-data/fetch.sh`) into `<dir>/<tag>/oyl-data.sqlite`, with `<dir>/current` pointing at it. The fetch runs explicitly on dev machines and on production during `publish-api.sh`. Neither backend downloads anything at boot.
 - **Backends.** Both backends open the file **read-only** from `OYL_DATA_SQLITE` and serve four thin endpoints under `/api/food-db/*`:
   - strapi-oyl: `src/utils/oyl-data.ts` with better-sqlite3, which is already a runtime dependency.
-  - camis-php-oyl, which is what production runs on DreamHost: an overlay controller using PDO sqlite.
+  - camis-php-oyl, which is what production runs on the production host: an overlay controller using PDO sqlite.
   - The endpoints return oyl-data's own vocabulary (nutrient ids such as `energy` and `carbohydrate`, values per 100 g/ml). Keeping the server a pass-through means the PHP port holds only SQL and JSON, no OYL mapping.
 - **Mapping and copying.** All OYL knowledge lives once, in `@oyl/all-of-oyl`:
   - `src/nutrition/seed-food.ts` maps oyl-data nutrient ids to `NutritionAmounts`, builds serving options, and turns a seed food into a `Consumable` / `ConsumableProduct`.
@@ -43,7 +43,7 @@
   It is idempotent: an existing `<tag>/oyl-data.sqlite` whose SHA matches is a no-op apart from the symlink. Startup download was rejected: it doesn't work for PHP (no boot hook), it slows cold starts, and it puts network calls on the request path. Downloading in CI and rsyncing 84 MB per deploy was also rejected: `gunzip` resets mtime, which defeats rsync's quick check. The host downloads it itself, once per tag.
 - **Paths.**
   - Dev: `<repo>/.cache/oyl-data` (`.cache/` is added to `.gitignore`).
-  - DreamHost: `~/<api-root>/oyl-data`, outside `laravel/`, so rsync `--delete` never touches it.
+  - Production: `~/<api-root>/oyl-data`, outside `laravel/`, so rsync `--delete` never touches it.
   - Docker compose: `./.cache/oyl-data` mounted read-only at `/data/oyl-data`.
 - **Open.** Both backends read env `OYL_DATA_SQLITE`, the full path to the `.sqlite` file. The default is `<repo>/.cache/oyl-data/current/oyl-data.sqlite`.
   - Strapi opens it lazily on first use: `new Database(p, { readonly: true, fileMustExist: true })` plus `PRAGMA query_only = ON`, and memoizes the handle for the process.
@@ -143,7 +143,7 @@ Nutrient ids, verified against `oyl-data/nutrition/nutrients.yaml` and `all-of-o
 - `test/parity.test.ts`;
 - `pnpm php-app run import` (`camis.json`). The generated PHP serializers then carry the fields, and the overlay `ConsumableProductApiController` passes them through unchanged.
 
-Bootstrap needs no change, because it returns whole rows. **This is a Strapi schema change: sync the DreamHost MySQL before the push that deploys it** (CLAUDE.md "Schema change ⇒ Strapi sync before PHP deploy").
+Bootstrap needs no change, because it returns whole rows. **This is a Strapi schema change: sync the production MySQL before the push that deploys it** (CLAUDE.md "Schema change ⇒ Strapi sync before PHP deploy").
 
 **Dedupe on repeat picks.** `copyToCatalog` (D4) looks in the hydrated stores, which hold public-or-mine rows:
 - **Generic:** reuse a consumable with the same `sourceId` and an equal `servingSize` (amount and unit).
@@ -238,7 +238,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 ## Task 0: Preflight (no commit)
 
-- [x] On DreamHost (web **and** CLI PHP), confirm:
+- [x] On the production host (web **and** CLI PHP), confirm:
   - `pdo_sqlite` is loaded;
   - `new PDO('sqlite::memory:')` can `CREATE VIRTUAL TABLE t USING fts5(a)`;
   - `PDO::SQLITE_ATTR_OPEN_FLAGS` exists (PHP ≥ 8.1);
@@ -261,7 +261,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 - The web check used a random-named probe in `laravel/public/`. It was fetched once and then deleted, and the URL now returns 404. The API docroot is `laravel/public`.
 - `curl`, `gunzip`, `sha256sum` (and `shasum`) are in `/usr/bin` on the login shell.
 - Disk: no per-user quota is reported; the home dir uses 6.8 GB on a `/home` with 3.9 TB free. Two tags (~170 MB) is fine.
-- **camis mirrors `overlay/config/`.** `overlay/config/oyl.php` (`admin_emails`) already ships to `laravel/config/oyl.php` locally and on DreamHost, and production caches it (`bootstrap/cache/config.php`). So **Task 5 adds `'data_sqlite' => env('OYL_DATA_SQLITE')` to the existing `config/oyl.php`** (read as `config('oyl.data_sqlite')`) instead of a new `config/oyl-data.php`. Changing the path in `.env` needs a redeploy (or `config:cache`), the same as any other cached key.
+- **camis mirrors `overlay/config/`.** `overlay/config/oyl.php` (`admin_emails`) already ships to `laravel/config/oyl.php` locally and on the production host, and production caches it (`bootstrap/cache/config.php`). So **Task 5 adds `'data_sqlite' => env('OYL_DATA_SQLITE')` to the existing `config/oyl.php`** (read as `config('oyl.data_sqlite')`) instead of a new `config/oyl-data.php`. Changing the path in `.env` needs a redeploy (or `config:cache`), the same as any other cached key.
 - **Release `v2026.11.18`** has `oyl-data.sqlite.gz` (23,735,269 bytes), `SHA256SUMS` and `manifest.json` (`"release": "v2026.11.18"`, schema 1, nutrition schema 1, 27,047 products / 13,341 generic). `pin.sh` doesn't exist until Task 1; the values it must produce are:
   - `OYL_DATA_GZ_SHA256=422dc3d52a79e9fd40bceff49a5822aace6c0fd674cdef37dd5675a76ba1f7b5`
   - `OYL_DATA_SQLITE_SHA256=1ec83f9121bf8ee63b297c4258d9dd4d51daaaba0737de2dc71663b4bb81566c`
@@ -283,7 +283,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 - [x] **Step 2: implement.** `set -euo pipefail`. Source `release.env` only when `OYL_DATA_TAG` is unset, so the remote invocation can prepend it. Work in a temp dir under `<dir>`, then `mv`. Hold no secrets.
 - [x] **Step 3: gate + commit.** `pnpm php-app test`. Commit as `feat(oyl-data): pinned release + verified fetch script`.
 
-  Done 2026-12-01. Beyond the list above, `fetch.sh` also checks `meta.schema_version` against the pin, and `pin.sh` refuses a release whose `manifest.json` names another tag or schema version (so `v2026.11.10`, which predates `meta.release`, can't be pinned). Tests pass on macOS (BSD `mv` fallback) and on Linux (GNU `mv -T`, the CI/DreamHost path). A real `pnpm oyl-data:fetch` installs 40,388 foods; a rerun downloads nothing.
+  Done 2026-12-01. Beyond the list above, `fetch.sh` also checks `meta.schema_version` against the pin, and `pin.sh` refuses a release whose `manifest.json` names another tag or schema version (so `v2026.11.10`, which predates `meta.release`, can't be pinned). Tests pass on macOS (BSD `mv` fallback) and on Linux (GNU `mv -T`, the CI/production path). A real `pnpm oyl-data:fetch` installs 40,388 foods; a rerun downloads nothing.
 
 ## Task 2: Fixture DB
 
@@ -372,7 +372,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - **More goldens.** strapi-oyl now also goldens `status`, `status-unavailable`, `error-400-q`, `error-400-barcode`, `error-404-food` and `error-503`, 10 in all, via `test/golden.ts`. The PHP test fails if any golden lacks a PHP case.
   - **Parity beyond the goldens.** The test imports strapi-oyl's `oyl-data.ts` and compares answers case by case: `toMatchExpression` (including NFKC full-width and Roman-numeral input), `parseSearchParams` values and messages, 20 searches across filters, pages and barcodes, every fixture food and barcode, and `open` on bad files. strapi-oyl's `src/utils/better-sqlite3.d.ts` lets camis's strict `tsc` follow that import.
   - **Warning throttle.** PHP re-opens the file every request, so the "unavailable" warning is throttled with `Cache::add` to once per reason per hour.
-  - **PDO constants.** It uses `Pdo\Sqlite::ATTR_OPEN_FLAGS`/`OPEN_READONLY` when that class exists (PHP 8.4+; local is 8.5) and falls back to the `PDO::SQLITE_*` spellings on DreamHost's 8.3.
+  - **PDO constants.** It uses `Pdo\Sqlite::ATTR_OPEN_FLAGS`/`OPEN_READONLY` when that class exists (PHP 8.4+; local is 8.5) and falls back to the `PDO::SQLITE_*` spellings on the host's 8.3.
   - **Live check.** The rebuilt app, served with `artisan serve` on a Strapi-schema DB, matches 8 goldens. The guard returns 401 without a JWT, and with no DB it returns 503 with one log line. Symfony writes `Cache-Control: max-age=300, private`, the same directives in a different order.
 
 ## Task 6: `sourceId` / `sourceRelease` on the catalog types
@@ -384,13 +384,13 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
   - Parity: both schemas declare string `sourceId`/`sourceRelease`.
   - Strapi catalog tests: PUT with `sourceId` reads back on `find`, `findOne` and `/bootstrap`.
 - [x] **Step 2: implement.** Then run `pnpm php-app run import` and commit `camis.json`. `roles.json` should not change.
-- [x] **Step 3: gate + commit.** Run all-of-oyl, strapi and php-app tests, then `E2E_BACKEND=php pnpm e2e --project desktop tests/nutrition.spec.ts` for a smoke run. Commit as `feat: catalog items carry their seed source (sourceId, sourceRelease)`. **Before the eventual merge to `master`: Strapi schema sync against DreamHost MySQL** (`apps/camis-php-oyl/README.md` "Schema sync").
+- [x] **Step 3: gate + commit.** Run all-of-oyl, strapi and php-app tests, then `E2E_BACKEND=php pnpm e2e --project desktop tests/nutrition.spec.ts` for a smoke run. Commit as `feat: catalog items carry their seed source (sourceId, sourceRelease)`. **Before the eventual merge to `master`: Strapi schema sync against production MySQL** (`apps/camis-php-oyl/README.md` "Schema sync").
 - **Done 2026-12-01.**
   - **Validation** lives in a new `nutrition/seed-source.ts` that both classes share. `sourceId` must be `<source>:<key>` (`[a-z]{1,16}:[A-Za-z0-9_-]{1,64}`, matching oyl-data's food ids). `sourceRelease` is 1–64 of `[A-Za-z0-9._-]`, so `dev` and `fixture` builds pass too. A bad string is `INVALID_VALUE`; a non-string in JSON is `MALFORMED_JSON`. `strapiRowToShape` already drops SQL nulls, so absent columns decode as absent.
   - **Strapi:** both attributes are plain `{ "type": "string" }`. Every create/update path passes them as `?? null`, so a PUT replaces them like the other optional columns. The new catalog tests cover PUT/POST, `find`, `findOne` and `/bootstrap` for both types, including the UPC PUT path.
   - **PHP:** `camis.json` gains the two columns; `roles.json` and the overlay are unchanged, because `ConsumableProductApiController` passes `data.*` through to the generated serializers. **`laravel/` must be rebuilt (`pnpm php-app build`)** before the PHP e2e sees the fields; the serializers list columns explicitly. A live probe of the rebuilt API round-tripped both fields on PUT, GET and `/bootstrap`, including the UPC path.
   - **Known divergence (pre-existing, unchanged):** a PUT that *omits* an optional column clears it on Strapi but keeps it on PHP, whose generated update merges. The same is true of `ingredients`/`allergens`. Clients always PUT whole records, so copies are unaffected.
-  - **Schema sync is still owed** against DreamHost MySQL before this branch merges to `master`.
+  - **Schema sync is still owed** against production MySQL before this branch merges to `master`.
 
 ## Task 7: `seed-food.ts` mapping
 
@@ -515,11 +515,11 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 ## Task 12: Deploy + dev wiring + docs
 
-**Files:** `scripts/dreamhost/publish-api.sh`, `apps/camis-php-oyl/test/publish-api.test.ts`, `docker-compose.yaml`, `apps/camis-php-oyl/README.md`, `README.md`, `CLAUDE.md`
+**Files:** `scripts/deploy/publish-api.sh`, `apps/camis-php-oyl/test/publish-api.test.ts`, `docker-compose.yaml`, `apps/camis-php-oyl/README.md`, `README.md`, `CLAUDE.md`
 
 - [x] **Step 1: failing script test.** Extend `publish-api.test.ts`'s fake `ssh`/`curl` so that:
   - a remote step pipes `release.env + fetch.sh` with `--dir "$APP_ROOT/oyl-data"` **before** the rsync, and does not flip `current` until after `camis:strapi-schema-check`;
-  - with `DH_API_URL` set, a `GET $DH_API_URL/api/food-db/status` must contain `"available":true`, or the publish fails with a message pointing at the README;
+  - with `PROD_API_URL` set, a `GET $PROD_API_URL/api/food-db/status` must contain `"available":true`, or the publish fails with a message pointing at the README;
   - `--dry-run` runs no remote fetch.
 - [x] **Step 2: implement.** Split `fetch.sh` into `--no-switch` and `--switch-only` modes so the download and the flip can sit either side of the rsync.
   - **compose:** `strapi-app` gets `volumes: ['./.cache/oyl-data:/data/oyl-data:ro']` and `OYL_DATA_SQLITE: /data/oyl-data/current/oyl-data.sqlite`.
@@ -540,12 +540,12 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
     1. Pipes `release.env` + `fetch.sh` with `--no-switch` before the rsync.
     2. Runs the unchanged remote body: composer, `config:clear`, schema check, `config:cache`.
     3. Flips with `--switch-only` in a separate ssh step.
-    4. With `DH_API_URL` set, requires `"available":true` from `/api/food-db/status`.
+    4. With `PROD_API_URL` set, requires `"available":true` from `/api/food-db/status`.
     5. `--dry-run` still runs only the rsync `-n`.
   - **Tests.** Behavioural tests use fakes that log each step in order.
   - **Docs.** The camis README gains one-time setup step 9 (`OYL_DATA_SQLITE` in `laravel/.env`, needed **before** the first deploy that ships search) and a "Food database" section (flow, manual check, rollback). The root README gains a fetch note and "Third-party data". Root and package `CLAUDE.md` files are updated, and compose gains the volume + env.
   - **Still owed before merging to `master`** (outward-facing, not done here):
-    1. Strapi schema sync against DreamHost MySQL (Task 6).
+    1. Strapi schema sync against production MySQL (Task 6).
     2. `OYL_DATA_SQLITE` in the host's `laravel/.env`.
     3. Optionally, one manual run of the fetch on the host (README "Food database") to confirm it reaches github.com and to warm the tag dir.
 
@@ -566,7 +566,7 @@ Decided 2026-11-17: attribution plus the release link is the compliance approach
 
 ## Open questions
 
-1. ~~**DreamHost PHP FTS5 / pdo_sqlite on the web SAPI**~~ Resolved by Task 0 (2026-12-01): pdo_sqlite + FTS5 + bm25 on web and CLI.
+1. ~~**Production PHP FTS5 / pdo_sqlite on the web SAPI**~~ Resolved by Task 0 (2026-12-01): pdo_sqlite + FTS5 + bm25 on web and CLI.
 2. ~~**Does camis mirror `overlay/config/`?**~~ Resolved by Task 0: yes (`config/oyl.php` already ships and is cached).
 
 ## Decisions (2026-11-17)

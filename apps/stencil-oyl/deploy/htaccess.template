@@ -1,4 +1,4 @@
-# Rendered by scripts/dreamhost/render-htaccess.mjs at publish time. Do not edit on the host.
+# Rendered by scripts/deploy/render-htaccess.mjs at publish time. Do not edit on the host.
 Options -MultiViews -Indexes
 
 # Deploy marker is for the operator over SSH, not the public.

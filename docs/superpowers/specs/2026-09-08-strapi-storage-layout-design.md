@@ -176,13 +176,13 @@ emitted: content migrations, the `username` migration, Filament resources, the S
   `JWT_SECRET` identical to Strapi's e2e value (`e2e-test`). The suite runs unchanged. Without
   `E2E_STORAGE`, the current Laravel-owned SQLite path keeps working until the shared layout
   becomes the default.
-- **Deploy:** `deploy-dreamhost.sh` runs `php artisan camis:strapi-schema-check` on the host
+- **Deploy:** `deploy-prod.sh` runs `php artisan camis:strapi-schema-check` on the host
   after `composer install` and fails fast if tables are missing. `.env.example` gains
   `JWT_SECRET` (must equal Strapi's) and `CAMIS_EMAIL_CONFIRMATION=false`, and drops
   `SANCTUM_TOKEN_EXPIRATION`.
-- **DreamHost schema init (documented one-time and per-schema-change step):** boot Strapi with
-  `DATABASE_CLIENT=mysql` pointed at the DreamHost MySQL (remote access must be allowed for the
-  originating host in the panel, or run from a host inside DreamHost) until healthy, then stop it.
+- **Production schema init (documented one-time and per-schema-change step):** boot Strapi with
+  `DATABASE_CLIENT=mysql` pointed at the production MySQL (remote access must be allowed for the
+  originating host in the panel, or run from a host inside the hosting account) until healthy, then stop it.
 - Docs: CLAUDE.md package row, README, the content-type checklist (schema change ⇒ Strapi
   sync before PHP deploy).
 
@@ -223,4 +223,4 @@ currency, exponent }, … } }`. Strapi reading the same row sees a normal compon
 
 1. camis Phase 17 (17a–17k + camis cross-check), TDD, its own plan.
 2. oyl: config flip, e2e `E2E_STORAGE=strapi`, deploy check, docs; gate green.
-3. First shared-database deploy: Strapi sync against DreamHost MySQL, then `pnpm deploy:dreamhost`.
+3. First shared-database deploy: Strapi sync against production MySQL, then `pnpm deploy:prod`.

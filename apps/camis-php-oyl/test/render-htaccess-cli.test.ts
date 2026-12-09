@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-const CLI = resolve(__dirname, "..", "..", "..", "scripts", "dreamhost", "render-htaccess.mjs")
+const CLI = resolve(__dirname, "..", "..", "..", "scripts", "deploy", "render-htaccess.mjs")
 const TEMPLATE = [
   "RewriteCond %{REQUEST_URI} !^/(build|themes)/",
   "Header always set __CSP_HEADER__ \"script-src 'self' __CSP_SCRIPT_HASHES__; connect-src 'self' __API_ORIGIN__\"",
@@ -25,7 +25,7 @@ const render = (args: string[], base = ["--template", join(dir, "htaccess.templa
   return readFileSync(join(dir, ".htaccess"), "utf8")
 }
 
-describe("scripts/dreamhost/render-htaccess.mjs", () => {
+describe("scripts/deploy/render-htaccess.mjs", () => {
   it("renders the template with one hash per inline script, the header name and the api origin", () => {
     const text = render(["--api-origin", "https://api.example.test"])
     expect(text.match(/'sha256-[A-Za-z0-9+/=]+'/g)).toHaveLength(1)

@@ -1,6 +1,6 @@
 # stencil-oyl — the front end
 
-The Stencil app; the DreamHost www target since the 2026-10-09 cutover (vanilla-oyl is frozen legacy). Program: `docs/superpowers/specs/2026-10-06-extract-client-layer-design.md` §Program context; shell spec `2026-10-07-stencil-oyl-shell-design.md`.
+The Stencil app; the production www target since the 2026-10-09 cutover (vanilla-oyl is frozen legacy). Program: `docs/superpowers/specs/2026-10-06-extract-client-layer-design.md` §Program context; shell spec `2026-10-07-stencil-oyl-shell-design.md`.
 
 ## Shape
 
@@ -36,7 +36,7 @@ Shared rows — purely presentational; screens derive every prop in `render()`:
 
 ## Production
 
-DreamHost Apache. CI runs `pnpm stencil build`; `scripts/dreamhost/publish-www.sh` ships `www/` (`index.html`, `build/`, `themes/`, `tokens.css`, `favicon.svg`; a `--dev` build is refused), fills the `<meta name="oyl-api-base">` seam and renders `deploy/htaccess.template` (SPA fallback scoped to asset roots, hashed CSP, immutable `p-*` chunks) via `scripts/dreamhost/render-htaccess.mjs`. See `deploy/README.md`.
+Static files on shared-hosting Apache. CI runs `pnpm stencil build`; `scripts/deploy/publish-www.sh` ships `www/` (`index.html`, `build/`, `themes/`, `tokens.css`, `favicon.svg`; a `--dev` build is refused), fills the `<meta name="oyl-api-base">` seam and renders `deploy/htaccess.template` (SPA fallback scoped to asset roots, hashed CSP, immutable `p-*` chunks) via `scripts/deploy/render-htaccess.mjs`. See `deploy/README.md`.
 
 ## Tests
 

@@ -35,7 +35,7 @@ rows (keeping the lowest id per `record_id`).
    in a MySQL `GET_LOCK('oyl-upsert:'.md5(path/key), 10)` (503 if not granted — the outbox
    retries). It is pushed onto the `api` group from `routes/api-custom.php`, because
    `bootstrap/app.php` is generated. Passes through on SQLite. Verified `GET_LOCK` on
-   DreamHost MySQL 8.4.
+   production MySQL 8.4.
 3. Planner and journal `hydrate()` skip an id they already hold (first row wins).
 
 Not done: a unique index on `record_id` (Strapi owns the schema and would drop an index it

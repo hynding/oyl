@@ -1,4 +1,4 @@
-name: Deploy to DreamHost
+name: Deploy to the production host
 
 on:
   push:
@@ -76,11 +76,11 @@ jobs:
       # or failed run's per-push diff is unreliable — every run deploys both targets.
       - uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
-          ssh-private-key: ${{ secrets.DH_SSH_KEY }}
+          ssh-private-key: ${{ secrets.PROD_SSH_KEY }}
 
-      - name: Pin the DreamHost host key
+      - name: Pin the production host key
         env:
-          KNOWN_HOSTS: ${{ secrets.DH_KNOWN_HOSTS }}
+          KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
@@ -90,23 +90,23 @@ jobs:
       # api deploy (e.g. the remote schema check) must stop the frontend from shipping.
       - name: Publish api (camis-php-oyl)
         env:
-          DH_SSH: ${{ secrets.DH_SSH }}
-          DH_API_ROOT: ${{ vars.DH_API_ROOT }}
-          DH_API_URL: ${{ vars.DH_API_URL }}
-        run: bash scripts/dreamhost/publish-api.sh
+          PROD_SSH: ${{ secrets.PROD_SSH }}
+          PROD_API_ROOT: ${{ vars.PROD_API_ROOT }}
+          PROD_API_URL: ${{ vars.PROD_API_URL }}
+        run: bash scripts/deploy/publish-api.sh
 
       - name: Publish www (static app)
         env:
-          DH_SSH: ${{ secrets.DH_SSH }}
-          DH_WWW_ROOT: ${{ vars.DH_WWW_ROOT }}
-          DH_API_BASE: ${{ vars.DH_API_BASE }}
-          DH_SITE_URL: ${{ vars.DH_SITE_URL }}
-          DH_CSP_HEADER: ${{ vars.DH_CSP_HEADER }}
-          # publish-www refuses a DH_WWW_ROOT that overlaps the api root (rsync --delete).
-          DH_API_ROOT: ${{ vars.DH_API_ROOT }}
+          PROD_SSH: ${{ secrets.PROD_SSH }}
+          PROD_WWW_ROOT: ${{ vars.PROD_WWW_ROOT }}
+          PROD_API_BASE: ${{ vars.PROD_API_BASE }}
+          PROD_SITE_URL: ${{ vars.PROD_SITE_URL }}
+          PROD_CSP_HEADER: ${{ vars.PROD_CSP_HEADER }}
+          # publish-www refuses a PROD_WWW_ROOT that overlaps the api root (rsync --delete).
+          PROD_API_ROOT: ${{ vars.PROD_API_ROOT }}
           # Set to 1 for the very first run into a brand-new web dir only; delete it afterwards.
-          DH_FIRST_DEPLOY: ${{ vars.DH_FIRST_DEPLOY }}
-        run: bash scripts/dreamhost/publish-www.sh
+          PROD_FIRST_DEPLOY: ${{ vars.PROD_FIRST_DEPLOY }}
+        run: bash scripts/deploy/publish-www.sh
 
       - if: always()
         name: Summary

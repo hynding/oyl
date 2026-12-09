@@ -1,4 +1,4 @@
-# Cutover part 1 — Deploy `apps/stencil-oyl` to DreamHost — Design
+# Cutover part 1 — Deploy `apps/stencil-oyl` to the production host — Design
 
 **Date:** 2026-10-09
 **Status:** implemented on branch feat/stencil-oyl-deploy (stacked on feat/stencil-oyl-profile; plan: `docs/superpowers/plans/2026-10-09-stencil-oyl-deploy.md`). Production swaps on the first master push after merge.
@@ -9,7 +9,7 @@ redesigned). Part 2 (sub-project 12) retires `apps/vanilla-oyl`.
 ## Purpose
 
 Make `apps/stencil-oyl` the production front end: CI builds its `www/` and
-`scripts/dreamhost/publish-www.sh` ships it into the same `DH_WWW_ROOT` vanilla occupies today
+`scripts/deploy/publish-www.sh` ships it into the same `PROD_WWW_ROOT` vanilla occupies today
 (a straight swap — the next master push after this merges replaces vanilla's files). Vanilla
 stays in the repo, runnable locally, until part 2 deletes it. The prerender/SEO row (n+1) is
 **dropped**: the app is account-required, so nothing but `/login` and `/register` is public;
@@ -29,7 +29,7 @@ its useful remainder — a real document `<head>` and per-route titles — lands
 
 - **Deploy seam** already exists: `<meta name="oyl-api-base" content="">` in `src/index.html`,
   read by `boot/compose.ts` (`getApiBaseUrl(storage, host, metaBase)`). `publish-www.sh`
-  injects `DH_API_BASE` into it exactly as it does for vanilla (the regex accepts both
+  injects `PROD_API_BASE` into it exactly as it does for vanilla (the regex accepts both
   `… />` and `…>` — Stencil emits the latter).
 - **`apps/stencil-oyl/deploy/htaccess.template`** — vanilla's, re-scoped:
   - SPA fallback excludes the real asset roots: `RewriteCond %{REQUEST_URI} !^/(build|themes)/`
@@ -53,19 +53,19 @@ its useful remainder — a real document `<head>` and per-route titles — lands
     the components' adopted stylesheets; `img-src 'self' data:` covers `ui-icon` (inline SVG).
     `connect-src 'self' <api origin>` unchanged.
 - **Shared renderer:** `apps/vanilla-oyl/deploy/{csp-hashes,render-htaccess}.js` move to
-  `scripts/dreamhost/lib/{csp-hashes,render-htaccess}.mjs` — `.mjs` because the root package
+  `scripts/deploy/lib/{csp-hashes,render-htaccess}.mjs` — `.mjs` because the root package
   has no `"type": "module"` (vanilla's did) and Node 22.0–22.6 would refuse a bare `.js` ESM
   file at publish time, after the api had already shipped. They are app-agnostic (hash the
   inline scripts of an HTML file; fill `__CSP_HEADER__`/`__CSP_SCRIPT_HASHES__`/`__API_ORIGIN__`
   in a template). Their unit tests and the CLI test move to `apps/camis-php-oyl/test/` (which
   already guards the deploy scripts) importing by relative path — no vitest `include` change
-  (a `../../` include would crawl the whole repo). `scripts/dreamhost/render-htaccess.mjs`
+  (a `../../` include would crawl the whole repo). `scripts/deploy/render-htaccess.mjs`
   replaces `apps/vanilla-oyl/scripts/render-htaccess.mjs` (+ its test) and takes `--template
   <file>`. Vanilla's `deploy/htaccess.template` stays until part 2; vanilla's deploy README
   notes the move. Type-checking of the two modules (vanilla's `checkJs`) lapses with the move —
   accepted; the tests cover them.
 - **`publish-www.sh`** ships a Stencil `www/`:
-  - `DH_WWW_SRC` default → `apps/stencil-oyl/www`; `DH_HTACCESS_TEMPLATE` default →
+  - `PROD_WWW_SRC` default → `apps/stencil-oyl/www`; `PROD_HTACCESS_TEMPLATE` default →
     `apps/stencil-oyl/deploy/htaccess.template` (both remain seams for the tests).
   - Pre-flight: `index.html` + the `oyl-api-base` meta (as today); `build/oyl.esm.js` must exist
     AND `index.html` must reference the hashed loader (`src="/build/p-`) — a `--dev` build
@@ -77,9 +77,9 @@ its useful remainder — a real document `<head>` and per-route titles — lands
     `*.test.js` sweep goes (nothing emits tests).
   - Health checks: `/` 200; `/journal` 200 + contains `<oyl-app`; `/build/does-not-exist.js`
     404; `/DEPLOYED` 403; `nosniff` header present (as today, with the asset-root path changed).
-- **CI + wrapper:** `.github/workflows/deploy.yml` and `scripts/deploy-dreamhost.sh` run
+- **CI + wrapper:** `.github/workflows/deploy.yml` and `scripts/deploy-prod.sh` run
   `pnpm stencil build` (chains `all-of build` + `ui build`) instead of `pnpm vanilla build:lib`,
-  still before the SSH key is loaded. `apps/camis-php-oyl/test/deploy-dreamhost.test.ts` /
+  still before the SSH key is loaded. `apps/camis-php-oyl/test/deploy-prod.test.ts` /
   `publish-www.test.ts` guard the new commands and a Stencil-shaped fixture.
 - **Head + titles:** `src/index.html` gets `<meta name="description" content="Organize Your
   Life — journal, plans, nutrition, finance, vault, goals and insights in one place.">`,
@@ -103,21 +103,21 @@ its useful remainder — a real document `<head>` and per-route titles — lands
 
 ## Verification
 
-- **Unit:** `scripts/dreamhost/lib/*.test.js` (moved as-is); `boot/titles.unit.ts`.
+- **Unit:** `scripts/deploy/lib/*.test.js` (moved as-is); `boot/titles.unit.ts`.
 - **Script tests (camis-php-oyl):** `publish-www.test.ts` fixture becomes a Stencil `www/`
   (`index.html` with the anti-FOUC inline script + the `data-stencil` module script + the meta,
   `build/oyl.esm.js`, `build/p-abc.js`, `build/p-abc.js.map`, `build/host.config.json`,
   `themes/classic.css`, `tokens.css`): staged file list has no `.map`/`host.config.json`; the
   rendered `.htaccess` carries the hashed inline script, the `build|themes` exclusion, the
-  immutable rule; the pre-flight fails without `build/oyl.esm.js`; `deploy-dreamhost.test.ts`
+  immutable rule; the pre-flight fails without `build/oyl.esm.js`; `deploy-prod.test.ts`
   expects `pnpm stencil build` before the ssh steps and no `pnpm vanilla build:lib`.
-- **Local:** `pnpm deploy:dreamhost --dry-run --only www` from a machine with the `OYL_DH_*`
+- **Local:** `pnpm deploy:prod --dry-run --only www` from a machine with the `OYL_PROD_*`
   config shows the rsync delta (operator step, after merge — can't run from CI/sandbox).
 - **e2e:** stencil projects green (titles); vanilla projects untouched.
 - **Production acceptance (operator, after the first master push):** the site serves the
   Stencil shell, sign-in works against the api, theme switch persists, a deep link
   (`/journal`) and a typo'd `/build/x.js` behave; the CI summary's health checks pass.
-  Recommended: set the repo variable `DH_CSP_HEADER=Content-Security-Policy-Report-Only` for
+  Recommended: set the repo variable `PROD_CSP_HEADER=Content-Security-Policy-Report-Only` for
   the first swap push (the e2e serves `www/` without headers, so the rendered CSP is first
   enforced on the live site), check the browser console, then unset it and re-run the
   workflow.
@@ -126,10 +126,10 @@ its useful remainder — a real document `<head>` and per-route titles — lands
 
 | Risk | Mitigation |
 |---|---|
-| CSP blocks something Stencil needs at runtime | The built `index.html` has only the two scripts above; a `Content-Security-Policy-Report-Only` first run is one `DH_CSP_HEADER` variable away (existing seam). |
+| CSP blocks something Stencil needs at runtime | The built `index.html` has only the two scripts above; a `Content-Security-Policy-Report-Only` first run is one `PROD_CSP_HEADER` variable away (existing seam). |
 | Stale `index.html` referencing hashed chunks that `--delete` removed | `index.html` is `no-cache`; chunks are immutable per hash and a new deploy ships a new set — the usual hashed-asset contract. |
 | The swap removes vanilla with no soak | Decision: straight swap (personal app). Rollback = revert the merge and push (CI redeploys vanilla). |
-| `DH_FIRST_DEPLOY` guard | The root carries `DEPLOYED` from vanilla's deploys, so the guard passes without the flag. |
+| `PROD_FIRST_DEPLOY` guard | The root carries `DEPLOYED` from vanilla's deploys, so the guard passes without the flag. |
 
 ## Amendments during implementation
 

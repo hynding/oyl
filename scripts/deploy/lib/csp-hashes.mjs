@@ -1,5 +1,5 @@
 // DOM-free CSP helper: hashes inline <script> bodies the way a browser computes 'sha256-…'
-// source expressions. Used by scripts/dreamhost/render-htaccess.mjs at publish time; tested in
+// source expressions. Used by scripts/deploy/render-htaccess.mjs at publish time; tested in
 // apps/camis-php-oyl/test/csp-hashes.test.ts.
 
 // Matches <script> tags with attributes, handling quoted > inside attribute values.

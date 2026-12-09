@@ -1608,10 +1608,10 @@ In `docs/superpowers/specs/2026-10-06-extract-client-layer-design.md`:
 - [ ] **Step 4: Verify the deploy/Docker risks from the spec**
 
 ```bash
-grep -n "importmap\|sha256\|hash" scripts/dreamhost/publish-www.sh | head -20
+grep -n "importmap\|sha256\|hash" scripts/deploy/publish-www.sh | head -20
 ```
 
-Expected: the inline-script CSP hash is computed from `index.html` at publish time (not hard-coded), so the new importmap line needs no deploy change. If root `.env` has `OYL_DH_*` set, also run `pnpm deploy:dreamhost --dry-run --only www` and expect success. If Docker is running, run `docker compose build vanilla` and expect success. If either isn't available locally, say so in the final report instead of claiming it passed.
+Expected: the inline-script CSP hash is computed from `index.html` at publish time (not hard-coded), so the new importmap line needs no deploy change. If root `.env` has `OYL_PROD_*` set, also run `pnpm deploy:prod --dry-run --only www` and expect success. If Docker is running, run `docker compose build vanilla` and expect success. If either isn't available locally, say so in the final report instead of claiming it passed.
 
 - [ ] **Step 5: Final full verification**
 

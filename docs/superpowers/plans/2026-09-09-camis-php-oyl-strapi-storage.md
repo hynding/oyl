@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make `apps/camis-php-oyl` serve the OYL sync API from the **same database as `apps/strapi-oyl`** (Strapi owns the schema; sessions minted by either backend work on the other), provable by `E2E_BACKEND=php pnpm e2e` green against a Strapi-seeded database, and deployable to DreamHost with the schema check as the gate.
+**Goal:** Make `apps/camis-php-oyl` serve the OYL sync API from the **same database as `apps/strapi-oyl`** (Strapi owns the schema; sessions minted by either backend work on the other), provable by `E2E_BACKEND=php pnpm e2e` green against a Strapi-seeded database, and deployable to production with the schema check as the gate.
 
-**Architecture:** camis Phase 17 (merged at camis `master` b8a698a) added `storageLayout: "strapi"` to the filament target: models map onto Strapi's tables (`_lnk` link tables, `_cmps` component tables, `up_users`/`up_roles`), Strapi-compatible HS256 JWTs replace Sanctum, no migrations/Filament/Spatie are emitted, and a regenerated `camis:strapi-schema-check` artisan command verifies the tables Strapi must have created. On the oyl side this is a config flip plus the seams around it: the scaffold gains the two Composer packages the layout needs, the `/bootstrap` overlay route switches to the JWT guard and preloads components, the e2e PHP gate boots Strapi first so the database exists and holds the roles, the deploy script replaces migrate/seed with the schema check, and the docs describe the one-time Strapi sync against DreamHost MySQL.
+**Architecture:** camis Phase 17 (merged at camis `master` b8a698a) added `storageLayout: "strapi"` to the filament target: models map onto Strapi's tables (`_lnk` link tables, `_cmps` component tables, `up_users`/`up_roles`), Strapi-compatible HS256 JWTs replace Sanctum, no migrations/Filament/Spatie are emitted, and a regenerated `camis:strapi-schema-check` artisan command verifies the tables Strapi must have created. On the oyl side this is a config flip plus the seams around it: the scaffold gains the two Composer packages the layout needs, the `/bootstrap` overlay route switches to the JWT guard and preloads components, the e2e PHP gate boots Strapi first so the database exists and holds the roles, the deploy script replaces migrate/seed with the schema check, and the docs describe the one-time Strapi sync against production MySQL.
 
-**Tech Stack:** camis CLI (`apiStyle: "strapi"` + `storageLayout: "strapi"`; `camis scaffold filament <dir> --storage strapi`), Laravel 12 + `firebase/php-jwt` + `visus/cuid2`, PHP 8.3/8.4, Composer, SQLite (dev/e2e, Strapi-created) and MySQL (DreamHost, Strapi-created), Strapi 5 (`apps/strapi-oyl`), tsx + vitest, Playwright e2e, bash + rsync + ssh.
+**Tech Stack:** camis CLI (`apiStyle: "strapi"` + `storageLayout: "strapi"`; `camis scaffold filament <dir> --storage strapi`), Laravel 12 + `firebase/php-jwt` + `visus/cuid2`, PHP 8.3/8.4, Composer, SQLite (dev/e2e, Strapi-created) and MySQL (production, Strapi-created), Strapi 5 (`apps/strapi-oyl`), tsx + vitest, Playwright e2e, bash + rsync + ssh.
 
 **Spec:** `docs/superpowers/specs/2026-09-08-strapi-storage-layout-design.md`, section "oyl side" (plus "Data flow", "Error handling", "Sequencing"). Also read camis's follow-ups for the oyl items: `../camis/docs/superpowers/plans/2026-09-08-strapi-storage-layout-followups.md` ("For the oyl side").
 
@@ -16,7 +16,7 @@
 - camis is reached as `"@camis/cli": "link:../../../camis/packages/cli"` (sibling checkout, `pnpm install` run there, at or after camis `master` b8a698a).
 - `apps/camis-php-oyl/laravel/` is git-ignored and disposable; `pnpm php-app build` recreates it.
 - `camis.json` and `roles.json` stay generated and committed; the existing drift tests keep passing unchanged. The one role is `authenticated`, which equals Strapi's `up_roles.type` (a hard requirement of the layout: role names must equal `up_roles.type`).
-- **Strapi owns the schema.** The PHP app never runs `php artisan migrate` or a seeder in this layout; a database is created and its roles seeded by booting `apps/strapi-oyl` against it (sqlite locally, MySQL on DreamHost). The PHP side verifies with `php artisan camis:strapi-schema-check` (exit 0 required) before serving or deploying.
+- **Strapi owns the schema.** The PHP app never runs `php artisan migrate` or a seeder in this layout; a database is created and its roles seeded by booting `apps/strapi-oyl` against it (sqlite locally, MySQL on the production host). The PHP side verifies with `php artisan camis:strapi-schema-check` (exit 0 required) before serving or deploying.
 - `JWT_SECRET` must be identical on both backends and **at least 32 bytes** (`firebase/php-jwt` refuses shorter HS256 keys). The e2e value is `e2e-test-jwt-secret-shared-by-strapi-and-php` (44 bytes), set by the PHP gate for both processes.
 - No Laravel-owned tables in the shared database: every PHP environment sets `CACHE_STORE=file`, `SESSION_DRIVER=array`, `QUEUE_CONNECTION=sync` (the API is stateless; the auth throttle uses the file cache).
 - `CAMIS_EMAIL_CONFIRMATION=false` (Strapi's advanced setting is off in OYL; new accounts are confirmed).
@@ -24,7 +24,7 @@
 - Deviation from the spec, deliberate: `E2E_BACKEND=php` always boots Strapi first (no `E2E_STORAGE` flag). The spec kept the Laravel-owned SQLite path "until the shared layout becomes the default"; with one `camis.config.json` the flip is the default the moment it lands, and the generated app has no migrations to run anyway.
 - Wire compatibility is proven by the existing e2e suite: `E2E_BACKEND=php pnpm e2e` green on desktop + mobile (hygiene fixture fails on any 4xx/5xx or console error). `google-auth.spec.ts` stays skipped under the PHP backend.
 - Ports: dev PHP on 1340; e2e backend on 1341 (Strapi during the seed step, then PHP); e2e polls `/api/_health`.
-- Deploy: config from `OYL_DH_SSH`, `OYL_DH_APP_ROOT`, `OYL_DH_SITE_URL` in the untracked root `.env`; `--dry-run`; committed HEAD only; never hard-code hosts.
+- Deploy: config from `OYL_PROD_SSH`, `OYL_PROD_APP_ROOT`, `OYL_PROD_SITE_URL` in the untracked root `.env`; `--dry-run`; committed HEAD only; never hard-code hosts.
 - Repo conventions (`CLAUDE.md`): TDD; commit prefixes `feat/fix/refactor/chore/docs/test`; commits end with the `Co-Authored-By: Claude …` trailer; Definition of Done for API-facing changes includes `pnpm e2e` green. Never read or commit real `.env` values; scripts may load `apps/strapi-oyl/.env` at runtime (the app itself does), but nothing in this plan prints them.
 - Defects in generated PHP are fixed in camis (tests first, on a camis branch merged to camis `master`), never by editing `laravel/`; the `link:` makes the fix live here immediately.
 
@@ -40,7 +40,7 @@
 - `apps/camis-php-oyl/overlay/routes/api-custom.php` — `/bootstrap` guarded by `StrapiJwtGuard`, components preloaded per collection.
 - `apps/camis-php-oyl/.env.example` — `JWT_SECRET`, `CAMIS_EMAIL_CONFIRMATION`, file/array/sync drivers; `SANCTUM_TOKEN_EXPIRATION` removed.
 - `apps/e2e-oyl/scripts/start-php-backend.mjs` — boot Strapi (fresh `.tmp/e2e.db` + roles), stop it, schema-check, serve PHP on that file.
-- `scripts/deploy-dreamhost.sh` — remote `camis:strapi-schema-check` replaces migrate + seed.
+- `scripts/deploy-prod.sh` — remote `camis:strapi-schema-check` replaces migrate + seed.
 - `apps/camis-php-oyl/README.md`, `CLAUDE.md`, `docs/superpowers/plans/2026-09-08-camis-php-oyl-followups.md` — docs.
 - Tests: `apps/camis-php-oyl/test/cli.test.ts`, `test/overlay.test.ts`, `test/deploy-script.test.ts`.
 
@@ -617,13 +617,13 @@ Claude-Session: https://claude.ai/code/session_01BHLYezHrNAvQTovWe98HVC"
 
 **Files:**
 
-- Modify: `scripts/deploy-dreamhost.sh`, `apps/camis-php-oyl/.env.example`
+- Modify: `scripts/deploy-prod.sh`, `apps/camis-php-oyl/.env.example`
 - Test: `apps/camis-php-oyl/test/deploy-script.test.ts`, `apps/camis-php-oyl/test/scripts.test.ts`
 
 **Interfaces:**
 
 - Consumes: `php artisan camis:strapi-schema-check` (exit non-zero lists every missing table/column).
-- Produces: a deploy that fails fast when Strapi has not been synced against the DreamHost database; a `.env.example` a deployer copies to `laravel/.env` on the host.
+- Produces: a deploy that fails fast when Strapi has not been synced against the production database; a `.env.example` a deployer copies to `laravel/.env` on the host.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -662,13 +662,13 @@ describe(".env.example", () => {
 Run: `pnpm php-app test -- deploy-script scripts`
 Expected: FAIL (script still migrates/seeds; `.env.example` still has Sanctum and no `JWT_SECRET`).
 
-- [ ] **Step 3: Edit the remote block of `scripts/deploy-dreamhost.sh`**
+- [ ] **Step 3: Edit the remote block of `scripts/deploy-prod.sh`**
 
 Replace the `echo "==> Remote composer + migrate + seed + cache"` line and the three artisan lines so the block reads:
 
 ```bash
 echo "==> Remote composer + schema check + cache"
-ssh "$DH_SSH" "APP_ROOT=$(printf %q "$APP_ROOT") bash -l -s" <<'REMOTE'
+ssh "$PROD_SSH" "APP_ROOT=$(printf %q "$APP_ROOT") bash -l -s" <<'REMOTE'
 set -euo pipefail
 cd "$APP_ROOT/laravel"
 [ -f .env ] || { echo "remote: laravel/.env missing — create it from apps/camis-php-oyl/.env.example first"; exit 1; }
@@ -690,7 +690,7 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://api.example.com
 
-# DreamHost: the MySQL database strapi-oyl was synced against (see README "Schema sync").
+# Production: the MySQL database strapi-oyl was synced against (see README "Schema sync").
 # Local/e2e use the Strapi sqlite files (see scripts/).
 DB_CONNECTION=mysql
 DB_HOST=mysql.example.com
@@ -726,7 +726,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add scripts/deploy-dreamhost.sh apps/camis-php-oyl/.env.example apps/camis-php-oyl/test/deploy-script.test.ts apps/camis-php-oyl/test/scripts.test.ts
+git add scripts/deploy-prod.sh apps/camis-php-oyl/.env.example apps/camis-php-oyl/test/deploy-script.test.ts apps/camis-php-oyl/test/scripts.test.ts
 git commit -m "feat(camis-php-oyl): deploy verifies the Strapi-owned schema; env for the shared database
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
@@ -749,13 +749,13 @@ Claude-Session: https://claude.ai/code/session_01BHLYezHrNAvQTovWe98HVC"
 - Prerequisites: drop "Filament wants `intl`" and the `COMPOSER_IGNORE_PLATFORM_REQ=ext-intl` paragraph (no Filament in this layout); keep `php` 8.3+ with `pdo_sqlite`, `pdo_mysql`, `mbstring`, `openssl`.
 - Commands: `pnpm php-app dev` now says "serve on :1340 against `apps/strapi-oyl/.tmp/data.db` (run `pnpm strapi-app develop` once first; never both at once)"; `E2E_BACKEND=php pnpm e2e` says "boots strapi-oyl to create the e2e database, then the PHP backend on it".
 - "What is committed": `camis.config.json` row mentions `storageLayout: "strapi"`; `.env.example` row lists `JWT_SECRET` (shared with Strapi, ≥ 32 bytes), `CAMIS_EMAIL_CONFIRMATION`, the file/array/sync drivers, `CAMIS_AUTH_THROTTLE_PER_MINUTE` (delete the Sanctum sentences).
-- New section **"Schema sync (one-time, and after every schema change)"** before "DreamHost one-time setup":
+- New section **"Schema sync (one-time, and after every schema change)"** before "Production one-time setup":
 
 ````markdown
 ## Schema sync (one-time, and after every schema change)
 
 Strapi owns the tables. Before the first deploy, and after any change under
-`apps/strapi-oyl/src/api/**` or `src/components/**`, boot strapi-oyl against the DreamHost
+`apps/strapi-oyl/src/api/**` or `src/components/**`, boot strapi-oyl against the production host
 MySQL database until it reports the server started, then stop it (Ctrl-C). Strapi creates or
 alters the tables, records them in `strapi_database_schema`, and seeds the `authenticated`
 and `public` role grants through its bootstrap. Nothing else ever alters this schema.
@@ -767,24 +767,24 @@ DATABASE_NAME=oyl DATABASE_USERNAME=oyl DATABASE_PASSWORD='…' DATABASE_SSL=fal
 JWT_SECRET='<the same value as laravel/.env on the host>' pnpm develop
 ```
 
-DreamHost only accepts remote MySQL connections from hosts allowed in the panel (Databases →
+The host only accepts remote MySQL connections from hosts allowed in the panel (Databases →
 the database's "Allowable Hosts"); add your IP for the sync or run the command from a host
-inside DreamHost. `pnpm deploy:dreamhost` then runs `php artisan camis:strapi-schema-check` on
-the host and stops with the list of missing tables if the sync was skipped.
+inside the hosting account. `pnpm deploy:prod` then runs `php artisan camis:strapi-schema-check` on
+The host and stops with the list of missing tables if the sync was skipped.
 ````
 
-- "DreamHost one-time setup": step 1 adds "set `JWT_SECRET` to the same value the Strapi sync used"; step 3 drops `intl`; replace step 5 (the `username` migration) with "Run the schema sync above before the first `pnpm deploy:dreamhost`."
+- "Production one-time setup": step 1 adds "set `JWT_SECRET` to the same value the Strapi sync used"; step 3 drops `intl`; replace step 5 (the `username` migration) with "Run the schema sync above before the first `pnpm deploy:prod`."
 
 - [ ] **Step 2: `CLAUDE.md`**
 
 - Package row for `@oyl/camis-php-oyl`: after "A Laravel 12 app that serves the same Strapi-shaped API as `strapi-oyl`" add "**on the same database** (camis `storageLayout: "strapi"`; Strapi owns the schema and roles, JWTs are shared)". Replace "Acceptance: `E2E_BACKEND=php pnpm e2e`." with "Acceptance: `E2E_BACKEND=php pnpm e2e` (boots strapi-oyl to create the database, then PHP on it)."
 - Test row for `camis-php-oyl`: "vitest: IR + roles drift guards, overlay `php -l`, deploy + build/dev/e2e script guards".
-- "Adding a content type" bullet: append "**Schema change ⇒ Strapi sync before PHP deploy**: boot strapi-oyl against the target database (locally `pnpm strapi-app develop`; DreamHost per the package README "Schema sync") before `pnpm deploy:dreamhost` — the deploy's `camis:strapi-schema-check` fails otherwise."
+- "Adding a content type" bullet: append "**Schema change ⇒ Strapi sync before PHP deploy**: boot strapi-oyl against the target database (locally `pnpm strapi-app develop`; production per the package README "Schema sync") before `pnpm deploy:prod` — the deploy's `camis:strapi-schema-check` fails otherwise."
 
 - [ ] **Step 3: Follow-ups doc `docs/superpowers/plans/2026-09-08-camis-php-oyl-followups.md`**
 
 - Strike (with ~~strikethrough~~ and a "moot since the Strapi storage layout" note) the two `SANCTUM_TOKEN_EXPIRATION` items and the `username` migration item under "Before the first real deploy" and "camis-side".
-- Under "Before the first real deploy": add "Run the Strapi schema sync against the DreamHost MySQL (README "Schema sync") before `pnpm deploy:dreamhost`; `JWT_SECRET` on the host must equal Strapi's and be ≥ 32 bytes."
+- Under "Before the first real deploy": add "Run the Strapi schema sync against the production MySQL (README "Schema sync") before `pnpm deploy:prod`; `JWT_SECRET` on the host must equal Strapi's and be ≥ 32 bytes."
 - Under "Overlay": strike the `/bootstrap` "per-row child lazy-loads" item (components are now preloaded with `StrapiComponents::load` per collection); the 11 unpaginated queries remain.
 - Under "camis-side": add "The generated `DEPLOY.md` for the strapi layout does not mention `CACHE_STORE=file` / `SESSION_DRIVER=array` / `QUEUE_CONNECTION=sync`, which every deployment of this layout needs (no Laravel-owned tables); this package's `.env.example` carries them."
 
@@ -804,7 +804,7 @@ Claude-Session: https://claude.ai/code/session_01BHLYezHrNAvQTovWe98HVC"
 
 ## Self-review
 
-**Spec coverage ("oyl side"):** config flip + regenerate → Task 1 (with the documented re-scaffold deviation); overlay (`/bootstrap` chain, optional preload) → Task 2 (the guard switch is required, not optional — the route hard-codes the middleware); e2e Strapi-first boot on the shared file with a shared `JWT_SECRET` → Task 3 (the flag deviation is documented; the secret is ≥ 32 bytes per the camis finding); deploy schema check + `.env.example` → Task 4; DreamHost schema init + docs (CLAUDE.md row, README, checklist) → Task 5. Sequencing step 3 (the first shared-database deploy) is an operator action after this plan, described in the README.
+**Spec coverage ("oyl side"):** config flip + regenerate → Task 1 (with the documented re-scaffold deviation); overlay (`/bootstrap` chain, optional preload) → Task 2 (the guard switch is required, not optional — the route hard-codes the middleware); e2e Strapi-first boot on the shared file with a shared `JWT_SECRET` → Task 3 (the flag deviation is documented; the secret is ≥ 32 bytes per the camis finding); deploy schema check + `.env.example` → Task 4; production schema init + docs (CLAUDE.md row, README, checklist) → Task 5. Sequencing step 3 (the first shared-database deploy) is an operator action after this plan, described in the README.
 
 **Placeholder scan:** every code step is a full file or an exact replacement; the only `…` characters are inside quoted example secrets in docs.
 

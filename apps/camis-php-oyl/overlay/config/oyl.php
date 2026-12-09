@@ -9,7 +9,7 @@ return [
     // Mirrors strapi-oyl's OYL_ADMIN_EMAILS (apps/strapi-oyl/src/utils/admins.ts).
     'admin_emails' => env('OYL_ADMIN_EMAILS', ''),
 
-    // The oyl-data food database (read-only SQLite; /food-db/*). DreamHost:
+    // The oyl-data food database (read-only SQLite; /food-db/*). the production host:
     // /home/<user>/<api-root>/oyl-data/current/oyl-data.sqlite, fetched by the deploy. Unset,
     // absent or an unsupported schema = food search off (status says unavailable), never an error.
     'data_sqlite' => env('OYL_DATA_SQLITE'),
