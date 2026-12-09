@@ -10,7 +10,7 @@ Laravel 12 app serving the same Strapi-shaped API as strapi-oyl **on the same da
 
 ## Tests
 
-- `pnpm php-app test` (IR + roles drift guards, overlay `php -l`, deploy/build/dev/e2e script guards); `pnpm php-app typecheck`.
+- `pnpm php-app test` (IR + roles drift guards, overlay `php -l`, deploy/build/dev/e2e script guards, and a repo-wide guard that no tracked path or file names the hosting provider — keep provider specifics in the private ops notes); `pnpm php-app typecheck`.
 - Acceptance: `E2E_BACKEND=php pnpm e2e` (boots strapi-oyl to create the DB, then PHP on it).
 
 ## Deploy

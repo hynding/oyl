@@ -992,7 +992,7 @@ git commit -m "test(e2e): E2E_BACKEND=php runs the suite against the camis-gener
 
 ---
 
-### Task 7: production deploy script
+### Task 7: Production deploy script
 
 **Files:**
 - Create: `scripts/deploy-prod.sh`, `apps/camis-php-oyl/test/deploy-script.test.ts`
