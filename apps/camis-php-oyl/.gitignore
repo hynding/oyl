@@ -1,5 +1,5 @@
 # The generated Laravel app is disposable: `pnpm php-app build` recreates it.
 laravel/
 # `camis import strapi` also writes the .env lines it reads from strapi-oyl's config; the
-# production env template is .env.example.
+# Production env template is .env.example.
 deployment.env
