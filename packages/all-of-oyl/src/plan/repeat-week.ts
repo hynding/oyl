@@ -1,6 +1,6 @@
 import type { DayKey } from '../core/day-key.js'
 import { DayRange } from '../core/day-range.js'
-import { PlannedWorkout } from './planned-workout.js'
+import type { PlannedWorkout } from './planned-workout.js'
 
 /** The Monday–Sunday week holding `day`. */
 export function weekOf(day: DayKey): DayRange {
@@ -8,34 +8,38 @@ export function weekOf(day: DayKey): DayRange {
   return DayRange.of(start, start.addDays(6))
 }
 
-const key = (w: PlannedWorkout, day: DayKey) => `${day.value}|${w.slot ?? ''}|${w.title}`
+export interface RepeatWeekResult {
+  /** Fresh open copies to save, week by week in source order. */
+  readonly copies: PlannedWorkout[]
+  /** Target weeks left alone because they already hold a planned workout. */
+  readonly plannedWeeks: number
+  /** Target weeks that are entirely before `notBefore`. */
+  readonly pastWeeks: number
+}
 
 /**
- * Repeat a week of planned workouts: each non-canceled source is copied 7·k days later
- * (k = 1…weeks) as a fresh open plan with the same title, slot, routine and exercises. A copy
- * is skipped when `existing` already holds a matching planned workout (same day, slot and
- * title) — canceled ones included, so a copy the person canceled never comes back, and
- * repeating the same week twice adds nothing. Matches are counted, so a snack planned twice
- * in one slot is repeated twice. With `notBefore` (today), no copy lands in the past — it
- * would only show up as overdue. Returned in source order, then by week.
+ * Repeat a week of planned workouts into the next `weeks` weeks — but only into a week that
+ * has **no** planned workout yet (open, done or canceled). Whole-week granularity keeps it
+ * predictable: what the person removed or changed in an already-planned week stays as they
+ * left it, and repeating twice adds nothing. Canceled sources aren't copied, and with
+ * `notBefore` (today) no copy lands in the past (it would only show as overdue). Copies keep
+ * title, slot, routine, exercises and any details a newer build stored.
  */
-export function repeatWeek(source: readonly PlannedWorkout[], existing: readonly PlannedWorkout[], weeks: number, notBefore?: DayKey): PlannedWorkout[] {
-  const have = new Map<string, number>()
-  for (const w of existing) have.set(key(w, w.day), (have.get(key(w, w.day)) ?? 0) + 1)
+export function repeatWeek(source: readonly PlannedWorkout[], existing: readonly PlannedWorkout[], weeks: number, notBefore?: DayKey): RepeatWeekResult {
+  let plannedWeeks = 0
+  let pastWeeks = 0
+  const live = source.filter((w) => w.status !== 'canceled')
+  const start = live.length > 0 ? weekOf(live[0]!.day).start : undefined
+  if (start === undefined) return { copies: [], plannedWeeks, pastWeeks }
   const copies: PlannedWorkout[] = []
-  for (const w of source) {
-    if (w.status === 'canceled') continue
-    for (let k = 1; k <= weeks; k++) {
+  for (let k = 1; k <= weeks; k++) {
+    const week = DayRange.of(start.addDays(7 * k), start.addDays(7 * k + 6))
+    if (notBefore !== undefined && week.end.compare(notBefore) < 0) { pastWeeks++; continue }
+    if (existing.some((w) => week.contains(w.day))) { plannedWeeks++; continue }
+    for (const w of live) {
       const day = w.day.addDays(7 * k)
-      if (notBefore !== undefined && day.compare(notBefore) < 0) continue
-      const n = have.get(key(w, day)) ?? 0
-      if (n > 0) { have.set(key(w, day), n - 1); continue }
-      copies.push(new PlannedWorkout({
-        title: w.title, day, exercises: w.exercises,
-        ...(w.routineId !== undefined ? { routineId: w.routineId } : {}),
-        ...(w.slot !== undefined ? { slot: w.slot } : {}),
-      }))
+      if (notBefore === undefined || day.compare(notBefore) >= 0) copies.push(w.copyTo(day))
     }
   }
-  return copies
+  return { copies, plannedWeeks, pastWeeks }
 }

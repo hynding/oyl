@@ -1,10 +1,10 @@
 import { Component, Element, Prop, State, h } from '@stencil/core'
 import { Activity, DayKey, WORKOUT_ACTIVITY, compareWorkouts, weekOf, workoutSession, type ActivitySession, type Entry, type Id, type Plan, type PlannedWorkout, type Units } from '@oyl/all-of-oyl'
-import { signal, effect, now, type Signal } from '@oyl/all-of-oyl/client'
+import { signal, effect, now, type Signal, type RepeatWorkoutsResult } from '@oyl/all-of-oyl/client'
 import { estimateMinutes } from '@oyl/all-of-oyl'
 import { exerciseLine, formatDayHeading, workoutLabel } from '@oyl/all-of-oyl/format'
 import { isEditableTarget } from '../../lib/keys.js'
-import { sessionLabel, sessionLines, sessionValue } from '../../training/format.js'
+import { repeatMessage, sessionLabel, sessionLines, sessionValue } from '../../training/format.js'
 import type { ActivitiesStore, SessionWriter } from '../oyl-activity-form/oyl-activity-form.js'
 import type { PlanWriter, RoutinesStore } from '../oyl-workout-planner/oyl-workout-planner.js'
 
@@ -15,9 +15,8 @@ export interface TrainingReader extends SessionWriter {
 export interface WorkoutPlanner extends PlanWriter {
   agendaFor(day: DayKey): readonly Plan[]
   complete(id: Id, on: DayKey, entryId?: Id): Promise<unknown>
-  /** Delete as the person sees it (an open planned workout is canceled: Repeat's tombstone). */
-  discard(id: Id): Promise<unknown>
-  repeatWorkoutsWeek(day: DayKey, weeks: number, today: DayKey): Promise<{ added: number; total: number; error?: string }>
+  remove(id: Id): Promise<unknown>
+  repeatWorkoutsWeek(day: DayKey, weeks: number, today: DayKey): Promise<RepeatWorkoutsResult>
 }
 
 const MARK_DONE = { act: 'done', label: 'Mark done' } as const
@@ -92,7 +91,10 @@ export class OylTraining {
     return Array.from({ length: days }, (_, i) => this.workoutsOn(start.addDays(i))).flat()
   }
 
-  /** Copy the shown Monday–Sunday week forward (the store owns the rules). One run at a time. */
+  /**
+   * Copy the shown Monday–Sunday week into the following weeks that have nothing planned yet
+   * (the store owns the rules). One run at a time.
+   */
   private async repeat() {
     if (this.repeating) return
     this.repeating = true
@@ -100,12 +102,7 @@ export class OylTraining {
     const { start } = weekOf(this.daySignal.get())
     let status: string
     try {
-      const { added, total, error } = await this.planner.repeatWorkoutsWeek(start, weeks, DayKey.from(now(), this.tz))
-      status = error !== undefined
-        ? `Added ${added} of ${total}, then saving failed (${error}). Try again to add the rest.`
-        : added === 0
-          ? 'Already planned: nothing new to add'
-          : `Added ${added} workout${added === 1 ? '' : 's'} over the next ${weeks} week${weeks === 1 ? '' : 's'}`
+      status = repeatMessage(await this.planner.repeatWorkoutsWeek(start, weeks, DayKey.from(now(), this.tz)))
     } catch (err) {
       status = `Could not repeat this week (${err instanceof Error ? err.message : String(err)})`
     } finally {
@@ -145,7 +142,7 @@ export class OylTraining {
 
   private onWorkoutRemove = (e: CustomEvent<string>) => {
     e.stopPropagation()
-    void this.planner.discard(e.detail as Id)
+    void this.planner.remove(e.detail as Id)
       .catch(() => { this.announcement = 'Could not remove the planned workout' })
     this.announcement = 'Planned workout removed'
   }

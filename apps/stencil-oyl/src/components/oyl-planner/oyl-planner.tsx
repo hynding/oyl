@@ -11,8 +11,7 @@ export interface PlannerReader extends PlannerWriter {
   canceledOn(day: DayKey): readonly Plan[]
   complete(id: Id, on: DayKey): Promise<unknown>
   cancel(id: Id): Promise<unknown>
-  /** Delete as the person sees it (an open planned workout is canceled: Repeat's tombstone). */
-  discard(id: Id): Promise<unknown>
+  remove(id: Id): Promise<unknown>
 }
 
 /**
@@ -44,8 +43,7 @@ export class OylPlanner {
       const today = this.today()
       this.day = day
       this.overdue = day.equals(today) ? [...this.store.overdue(today)] : []
-      // A canceled planned workout is Repeat's tombstone, not something to show (see onRemove).
-      this.agenda = [...this.store.agendaFor(day), ...this.store.canceledOn(day).filter((pl) => pl.kind !== 'planned-workout')]
+      this.agenda = [...this.store.agendaFor(day), ...this.store.canceledOn(day)]
     })
   }
 
@@ -97,7 +95,7 @@ export class OylPlanner {
 
   private onRemove = (e: CustomEvent<Id>) => {
     e.stopPropagation()
-    void this.store.discard(e.detail).catch(() => { this.announcement = 'Could not delete' })
+    void this.store.remove(e.detail)
     this.announcement = 'Deleted'
   }
 

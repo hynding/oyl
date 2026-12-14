@@ -32,3 +32,19 @@ export function sessionValue(s: ActivitySession, units?: Units): string {
 export function sessionLines(s: ActivitySession): string[] {
   return [...(s.note ? [s.note] : []), formatClockTime(s.occurredAt)]
 }
+
+const weeksText = (n: number) => `${n} week${n === 1 ? '' : 's'}`
+
+/**
+ * What a Repeat did, in one line: "Added 6 workouts · 1 week already planned, left as is",
+ * "Nothing to add: those weeks are already planned", or the failure.
+ */
+export function repeatMessage(r: { added: number; total: number; plannedWeeks: number; pastWeeks: number; error?: string }): string {
+  if (r.error !== undefined) return `Saving failed (${r.error}). Nothing was added; try again.`
+  const skipped = [
+    r.plannedWeeks > 0 ? `${weeksText(r.plannedWeeks)} already planned, left as is` : '',
+    r.pastWeeks > 0 ? `${weeksText(r.pastWeeks)} already past` : '',
+  ].filter(Boolean)
+  if (r.added === 0) return skipped.length > 0 ? `Nothing to add: ${skipped.join(', ')}` : 'Nothing to add'
+  return [`Added ${r.added} workout${r.added === 1 ? '' : 's'}`, ...skipped].join(' · ')
+}

@@ -125,7 +125,7 @@ test('exercise snacks: a cue, a time of day, and repeating the week forward, all
 
   await page.locator('oyl-training ui-select[name="repeatWeeks"] select').selectOption({ label: '1 week' })
   await page.locator('oyl-training ui-button[data-act="repeat-week"] button').click()
-  await expect.poll(() => deepText(page.locator('oyl-training [data-role="repeat-status"]'))).toContain('Added 2 workouts over the next 1 week')
+  await expect.poll(() => deepText(page.locator('oyl-training [data-role="repeat-status"]'))).toContain('Added 2 workouts')
 
   await awaitOutboxDrained(page)
   await page.reload()

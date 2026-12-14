@@ -4,6 +4,15 @@ import { signal } from '../reactive/signal.js'
 
 type PlansRepo = Repository<Plan>
 
+/** What a Repeat did: copies added (of `total` attempted), weeks skipped as already planned or past. */
+export interface RepeatWorkoutsResult {
+  readonly added: number
+  readonly total: number
+  readonly plannedWeeks: number
+  readonly pastWeeks: number
+  readonly error?: string
+}
+
 /**
  * App-level reactive wrapper over the plans Repository + the domain Planner.
  * Creates/removes are persist-first surgical; mutations (complete/cancel) run the
@@ -87,34 +96,27 @@ export function createPlannerStore(plansRepo: PlansRepo) {
     },
 
     /**
-     * The "delete" a person sees. An open planned workout is canceled instead — canceled planned
-     * workouts are hidden on every screen, and the tombstone keeps `repeatWorkoutsWeek` from
-     * planning it again. Anything else (a done workout included) is deleted.
+     * Repeat the Monday–Sunday week holding `day` into each of the next `weeks` weeks that has
+     * nothing planned yet (see `repeatWeek`), never before `today`. The copies are saved in one
+     * atomic batch with one notification. Never throws: a failed save is reported in `error`.
      */
-    async discard(id: Id) {
-      const plan = planner.get(id)
-      if (plan?.kind === 'planned-workout' && plan.status === 'open') return this.cancel(id)
-      return this.remove(id)
-    },
-
-    /**
-     * Repeat the Monday–Sunday week holding `day` for `weeks` more weeks (see `repeatWeek`):
-     * copies already there, canceled ones included, are skipped, and none is dated before
-     * `today`. Never throws: a failed save stops the run and is reported with how many were
-     * added, so a retry adds only what's missing.
-     */
-    async repeatWorkoutsWeek(day: DayKey, weeks: number, today: DayKey): Promise<{ added: number; total: number; error?: string }> {
+    async repeatWorkoutsWeek(day: DayKey, weeks: number, today: DayKey): Promise<RepeatWorkoutsResult> {
       const { start } = weekOf(day)
-      const workouts = planner.all().filter((p): p is PlannedWorkout => p.kind === 'planned-workout' && p.due !== undefined)
-      const inDays = (from: DayKey, days: number) => workouts.filter((w) => w.day.compare(from) >= 0 && w.day.compare(from.addDays(days - 1)) <= 0)
-      const source = inDays(start, 7).filter((w) => w.status !== 'canceled')
-      const copies = repeatWeek(source, inDays(start.addDays(7), 7 * weeks), weeks, today)
-      let added = 0
+      const end = start.addDays(7 * (weeks + 1) - 1)
+      const workouts = planner.all().filter((p): p is PlannedWorkout =>
+        p.kind === 'planned-workout' && p.due !== undefined && p.due.compare(start) >= 0 && p.due.compare(end) <= 0)
+      const thisWeek = workouts.filter((w) => w.day.compare(start.addDays(6)) <= 0)
+      const later = workouts.filter((w) => w.day.compare(start.addDays(6)) > 0)
+      const { copies, plannedWeeks, pastWeeks } = repeatWeek(thisWeek, later, weeks, today)
+      const result = { total: copies.length, plannedWeeks, pastWeeks }
+      if (copies.length === 0) return { added: 0, ...result }
       try {
-        for (const copy of copies) { await this.add(copy); added++ }
-        return { added, total: copies.length }
+        const saved = await plansRepo.saveMany(copies)
+        for (const p of saved) planner.add(p)
+        revision.set((n += 1))
+        return { added: saved.length, ...result }
       } catch (err) {
-        return { added, total: copies.length, error: err instanceof Error ? err.message : String(err) }
+        return { added: 0, ...result, error: err instanceof Error ? err.message : String(err) }
       }
     },
 

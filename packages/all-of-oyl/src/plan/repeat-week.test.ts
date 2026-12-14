@@ -9,6 +9,7 @@ const routineId = Id.of('5a17e000-0000-4000-8000-000000000014')
 const mon = DayKey.of('2026-12-14')
 const plan = (title: string, day: DayKey, slot?: 'morning' | 'midday') =>
   new PlannedWorkout({ title, day, routineId, ...(slot ? { slot } : {}), exercises })
+const show = (cs: readonly PlannedWorkout[]) => cs.map((c) => `${c.day.value} ${c.slot ?? '-'} ${c.title}`)
 
 describe('weekOf', () => {
   it('is the Monday–Sunday week holding the day', () => {
@@ -20,13 +21,14 @@ describe('weekOf', () => {
 })
 
 describe('repeatWeek', () => {
-  it('copies each workout 7·k days later as fresh open plans keeping title, slot, routine and exercises', () => {
+  it('copies the week into each following week as fresh open plans keeping title, slot, routine and exercises', () => {
     const src = [plan('Y-T-W', mon, 'morning'), plan('Rows', mon.addDays(1), 'midday')]
     src[0]!.complete(mon)
-    const copies = repeatWeek(src, src, 2)
-    expect(copies.map((c) => `${c.day.value} ${c.slot} ${c.title}`)).toEqual([
-      '2026-12-21 morning Y-T-W', '2026-12-28 morning Y-T-W', '2026-12-22 midday Rows', '2026-12-29 midday Rows',
+    const { copies, plannedWeeks, pastWeeks } = repeatWeek(src, src, 2)
+    expect(show(copies)).toEqual([
+      '2026-12-21 morning Y-T-W', '2026-12-22 midday Rows', '2026-12-28 morning Y-T-W', '2026-12-29 midday Rows',
     ])
+    expect([plannedWeeks, pastWeeks]).toEqual([0, 0])
     for (const c of copies) {
       expect(c.status).toBe('open')
       expect(c.routineId).toBe(routineId)
@@ -35,38 +37,40 @@ describe('repeatWeek', () => {
     }
   })
 
-  it('skips canceled sources and copies that already exist, so repeating twice adds nothing', () => {
-    const keep = plan('Rows', mon, 'midday')
-    const dropped = plan('Dips', mon, 'morning')
-    dropped.cancel()
-    const already = plan('Rows', mon.addDays(7), 'midday')
-    const first = repeatWeek([keep, dropped], [keep, dropped, already], 2)
-    expect(first.map((c) => c.day.value)).toEqual(['2026-12-28'])
-    expect(repeatWeek([keep], [keep, already, ...first], 2)).toEqual([])
-  })
-
-  it('never brings back a copy the person canceled', () => {
-    const src = plan('Rows', mon, 'midday')
-    const canceled = plan('Rows', mon.addDays(7), 'midday')
+  it('leaves alone any week that already holds a planned workout (open, done or canceled), so repeating twice adds nothing', () => {
+    const src = [plan('Rows', mon, 'midday'), plan('Dips', mon.addDays(2))]
+    const canceled = plan('Other', mon.addDays(14))
     canceled.cancel()
-    expect(repeatWeek([src], [src, canceled], 2).map((c) => c.day.value)).toEqual(['2026-12-28'])
+    const first = repeatWeek(src, [plan('Something', mon.addDays(9)), canceled], 3)
+    expect(show(first.copies)).toEqual(['2027-01-04 midday Rows', '2027-01-06 - Dips'])
+    expect(first.plannedWeeks).toBe(2)
+    expect(repeatWeek(src, [...first.copies, plan('Something', mon.addDays(9)), canceled], 3).copies).toEqual([])
   })
 
-  it('repeats a snack planned twice in the same slot twice', () => {
-    const a = plan('Dead bugs', mon)
-    const b = plan('Dead bugs', mon)
-    expect(repeatWeek([a, b], [a, b], 1)).toHaveLength(2)
-    const once = repeatWeek([a, b], [a, b, plan('Dead bugs', mon.addDays(7))], 1)
-    expect(once).toHaveLength(1)
+  it('does not copy canceled sources', () => {
+    const dropped = plan('Dips', mon)
+    dropped.cancel()
+    expect(show(repeatWeek([plan('Rows', mon), dropped], [], 1).copies)).toEqual(['2026-12-21 - Rows'])
   })
 
-  it('treats a different slot as a different snack', () => {
-    const src = plan('Rows', mon, 'morning')
-    expect(repeatWeek([src], [src, plan('Rows', mon.addDays(7), 'midday')], 1)).toHaveLength(1)
+  it('never plans a copy before the given first day, and counts weeks that are wholly past', () => {
+    const src = [plan('Rows', mon), plan('Dips', mon.addDays(4))]
+    // Today is Wednesday of the week after next: that week gets only Friday's copy.
+    const r = repeatWeek(src, [], 3, mon.addDays(16))
+    expect(show(r.copies)).toEqual(['2027-01-01 - Dips', '2027-01-04 - Rows', '2027-01-08 - Dips'])
+    expect(r.pastWeeks).toBe(1)
   })
 
-  it('never plans a copy before the given first day', () => {
-    const src = plan('Rows', mon)
-    expect(repeatWeek([src], [src], 3, mon.addDays(8)).map((c) => c.day.value)).toEqual(['2026-12-28', '2027-01-04'])
+  it('keeps details a newer build stored (an unknown slot, extra keys) on the copies', () => {
+    const json = plan('Rows', mon).toJSON()
+    ;(json.details as Record<string, unknown>).slot = 'late-night'
+    ;(json.details as Record<string, unknown>).intensity = 'easy'
+    const src = PlannedWorkout.fromJSON(json)
+    const [copy] = repeatWeek([src], [], 1).copies
+    expect(copy!.toJSON().details).toMatchObject({ slot: 'late-night', intensity: 'easy' })
+  })
+
+  it('returns nothing for an empty week', () => {
+    expect(repeatWeek([], [], 4)).toEqual({ copies: [], plannedWeeks: 0, pastWeeks: 0 })
   })
 })

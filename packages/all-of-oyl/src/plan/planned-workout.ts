@@ -48,6 +48,18 @@ export class PlannedWorkout extends Plan {
     this.extra = extra
   }
 
+  /** A fresh open copy on another day: same title, slot, routine, exercises and tolerated extras. */
+  copyTo(day: DayKey): PlannedWorkout {
+    return new PlannedWorkout(
+      {
+        title: this.title, day, exercises: this.exercises,
+        ...(this.routineId !== undefined ? { routineId: this.routineId } : {}),
+        ...(this.slot !== undefined ? { slot: this.slot } : {}),
+      },
+      this.extra,
+    )
+  }
+
   toJSON(): Record<string, unknown> {
     // Keys of `details` this build doesn't know (a newer build's slot, say) ride along.
     const { details: keptDetails, ...extra } = this.extra
