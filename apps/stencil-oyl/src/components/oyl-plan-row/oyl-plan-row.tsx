@@ -1,6 +1,6 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
-import type { Plan, Task, Appointment, Id, DayKey } from '@oyl/all-of-oyl'
-import { cadenceLabel, appointmentTime } from '@oyl/all-of-oyl/format'
+import type { Plan, Task, Appointment, Id, DayKey, PlannedWorkout } from '@oyl/all-of-oyl'
+import { cadenceLabel, appointmentTime, workoutLabel } from '@oyl/all-of-oyl/format'
 import { overdueBadge } from '../../planner/format.js'
 
 type Confirming = 'cancelplan' | 'delete' | null
@@ -59,7 +59,7 @@ export class OylPlanRow {
           onClick={this.onCheck}
         />
         <div class="body">
-          <div class="title">{p.title}</div>
+          <div class="title">{p.kind === 'planned-workout' ? workoutLabel(p as PlannedWorkout) : p.title}</div>
           <div class="meta">
             {this.overdueAsOf !== undefined && p.due !== undefined && <span class="badge overdue">{overdueBadge(p.due, this.overdueAsOf)}</span>}
             {appt && [<span class="time">{appointmentTime(appt)}</span>, <span class="badge appt">Appointment</span>]}

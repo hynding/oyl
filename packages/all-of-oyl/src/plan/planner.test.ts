@@ -3,6 +3,7 @@ import { Planner } from './planner.js'
 import { Task } from './task.js'
 import { Appointment } from './appointment.js'
 import { PlannedMeal } from './planned-meal.js'
+import { PlannedWorkout } from './planned-workout.js'
 import { Project } from './project.js'
 import { DayPlan } from './day-plan.js'
 import { Cadence } from '../core/cadence.js'
@@ -102,6 +103,16 @@ describe('Planner', () => {
     planner.complete(done.id, day('2026-06-02'))
     expect(project.progress(planner)).toBeCloseTo(0.5)
     expect(new Project({ name: 'Empty' }).progress(planner)).toBeUndefined()
+  })
+
+  it('agendaFor orders a day\'s planned workouts by time of day', () => {
+    const planner = new Planner()
+    const d = day('2026-12-14')
+    const ex = [{ name: 'Rows', sets: 2, target: { kind: 'reps' as const, amount: 10 } }]
+    planner.add(new PlannedWorkout({ title: 'any', day: d, exercises: ex }))
+    planner.add(new PlannedWorkout({ title: 'mid', day: d, slot: 'midday', exercises: ex }))
+    planner.add(new PlannedWorkout({ title: 'morn', day: d, slot: 'morning', exercises: ex }))
+    expect(planner.agendaFor(d).map((p) => p.title)).toEqual(['morn', 'mid', 'any'])
   })
 
   it('agendaFor orders appointments by startsAt, then tasks, then meals; canceled excluded', () => {

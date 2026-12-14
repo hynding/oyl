@@ -23,4 +23,19 @@ describe('starterRoutines', () => {
       if (r.category !== 'mobility') expect(e.progression, `${r.name}: ${e.name}`).toBeDefined()
     }
   })
+
+  it('includes one-exercise "Exercise snacks" with cues, no loads, and ids after the core library', () => {
+    const snacks = starterRoutines().filter((r) => r.slug.startsWith('snack_'))
+    expect(snacks).toHaveLength(15)
+    expect(snacks[0]!.id).toBe('5a17e000-0000-4000-8000-000000000012')
+    for (const r of snacks) {
+      expect(r.name, r.slug).toMatch(/^Snack: /)
+      for (const e of r.exercises) {
+        expect(e.cue, e.name).toBeDefined()
+        expect(e.load, e.name).toBeUndefined()
+        expect(e.sets, e.name).toBe(2)
+      }
+    }
+    expect(snacks.find((r) => r.slug === 'snack_dead_bugs')!.exercises[0]!.perSide).toBe(true)
+  })
 })

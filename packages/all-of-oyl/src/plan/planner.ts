@@ -7,6 +7,7 @@ import { Quantity } from '../core/quantity.js'
 import { Appointment } from './appointment.js'
 import { DayPlan, type DayPlanSlot } from './day-plan.js'
 import { PlannedMeal } from './planned-meal.js'
+import { PlannedWorkout, compareWorkouts } from './planned-workout.js'
 import { Task } from './task.js'
 
 export type ScheduledSlot = { plan: Plan; start?: string; end?: string }
@@ -92,7 +93,7 @@ export class Planner {
     return total === 0 ? undefined : done / total
   }
 
-  /** The derived default agenda: appointments by startsAt, then tasks, then planned meals. Canceled plans excluded. */
+  /** The derived default agenda: appointments by startsAt, then tasks, planned meals, planned workouts by time of day, then the rest. Canceled plans excluded. */
   agendaFor(day: DayKey): readonly Plan[] {
     const today = this.plans.filter((p) => p.status !== 'canceled' && p.due !== undefined && p.due.equals(day))
     const appointments = today
@@ -101,7 +102,9 @@ export class Planner {
     const tasks = today.filter((p) => p instanceof Task)
     const meals = today.filter((p) => p instanceof PlannedMeal)
     const rest = today.filter((p) => !(p instanceof Appointment) && !(p instanceof Task) && !(p instanceof PlannedMeal))
-    return [...appointments, ...tasks, ...meals, ...rest]
+    const workouts = rest.filter((p): p is PlannedWorkout => p instanceof PlannedWorkout).sort(compareWorkouts)
+    const others = rest.filter((p) => !(p instanceof PlannedWorkout))
+    return [...appointments, ...tasks, ...meals, ...workouts, ...others]
   }
 
   /** At most one DayPlan per day; setting replaces (it's the user's edited version). */
