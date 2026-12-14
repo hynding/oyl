@@ -14,6 +14,8 @@ export interface TrainingReader extends SessionWriter {
 }
 export interface WorkoutPlanner extends PlanWriter {
   agendaFor(day: DayKey): readonly Plan[]
+  /** Canceled plans of a day (agendaFor leaves them out) — Repeat must not bring them back. */
+  canceledOn(day: DayKey): readonly Plan[]
   complete(id: Id, on: DayKey, entryId?: Id): Promise<unknown>
   remove(id: Id): Promise<unknown>
 }
@@ -47,6 +49,9 @@ export class OylTraining {
   @State() announcement = ''
   @State() repeatWeeks = 4
   @State() repeatStatus = ''
+  /** The shown Monday–Sunday week has planned workouts (so Repeat has something to copy). */
+  @State() weekHasWorkouts = false
+  @State() repeating = false
 
   private daySignal!: Signal<DayKey>
   private stop = () => {}
@@ -59,6 +64,7 @@ export class OylTraining {
       this.sessions = this.sessionsOn(day).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())
       this.catalog = this.activities.all()
       this.workouts = this.workoutsOn(day)
+      this.weekHasWorkouts = this.workoutsFrom(weekOf(day).start, 7).length > 0
     })
   }
 
@@ -86,18 +92,37 @@ export class OylTraining {
     return Array.from({ length: days }, (_, i) => this.workoutsOn(start.addDays(i))).flat()
   }
 
-  /** Copy the shown Monday–Sunday week forward; copies that already exist are skipped. */
+  /** Planned workouts of a day, canceled ones included. */
+  private everyWorkoutOn(day: DayKey): PlannedWorkout[] {
+    return [...this.planner.agendaFor(day), ...this.planner.canceledOn(day)].filter((p) => p.kind === 'planned-workout') as PlannedWorkout[]
+  }
+
+  /**
+   * Copy the shown Monday–Sunday week forward. Copies that already exist — or that the person
+   * canceled — are skipped, so a retry after a failed save only adds what's missing. One run
+   * at a time: a second click while saving does nothing.
+   */
   private async repeat() {
+    if (this.repeating) return
+    this.repeating = true
     const weeks = this.repeatWeeks
     const { start } = weekOf(this.daySignal.get())
     const source = this.workoutsFrom(start, 7)
-    const copies = repeatWeek(source, this.workoutsFrom(start.addDays(7), 7 * weeks), weeks)
-    for (const copy of copies) await this.planner.add(copy)
-    const n = copies.length
-    this.repeatStatus = n === 0
-      ? 'Already planned: nothing new to add'
-      : `Added ${n} workout${n === 1 ? '' : 's'} over the next ${weeks} week${weeks === 1 ? '' : 's'}`
-    this.announcement = this.repeatStatus
+    const later = Array.from({ length: 7 * weeks }, (_, i) => this.everyWorkoutOn(start.addDays(7 + i))).flat()
+    const copies = repeatWeek(source, later, weeks)
+    let added = 0
+    try {
+      for (const copy of copies) { await this.planner.add(copy); added++ }
+      this.repeatStatus = added === 0
+        ? 'Already planned: nothing new to add'
+        : `Added ${added} workout${added === 1 ? '' : 's'} over the next ${weeks} week${weeks === 1 ? '' : 's'}`
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err)
+      this.repeatStatus = `Added ${added} of ${copies.length}, then saving failed (${why}). Try again to add the rest.`
+    } finally {
+      this.repeating = false
+      this.announcement = this.repeatStatus
+    }
   }
 
   private onRepeat = () => { void this.repeat() }
@@ -210,12 +235,14 @@ export class OylTraining {
                 </li>
               ))}
             </ol>
-            <div class="repeat" data-role="repeat">
-              <ui-select name="repeatWeeks" label="Repeat this week's workouts for" options={REPEAT_WEEKS} value={String(this.repeatWeeks)} onUiChange={this.onRepeatWeeks} />
-              <ui-button data-act="repeat-week" onClick={this.onRepeat}>Repeat</ui-button>
-              <p data-role="repeat-status" aria-live="polite">{this.repeatStatus}</p>
-            </div>
           </section>
+        )}
+        {this.weekHasWorkouts && (
+          <div class="repeat" data-role="repeat">
+            <ui-select name="repeatWeeks" label="Repeat this week's workouts for" options={REPEAT_WEEKS} value={String(this.repeatWeeks)} onUiChange={this.onRepeatWeeks} />
+            <ui-button data-act="repeat-week" disabled={this.repeating} onClick={this.onRepeat}>Repeat {this.repeatWeeks} week{this.repeatWeeks === 1 ? '' : 's'}</ui-button>
+            <p data-role="repeat-status" aria-live="polite">{this.repeatStatus}</p>
+          </div>
         )}
         <oyl-workout-planner routines={this.routines} planner={this.planner} day={day} units={this.units} onPlanned={this.onPlanned} />
         <oyl-activity-form store={this.store} activities={this.activities} day={day} units={this.units} onLogged={this.onLogged} />

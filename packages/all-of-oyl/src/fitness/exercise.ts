@@ -112,12 +112,13 @@ export function progressExercise(e: Exercise): Exercise {
 
 /**
  * Rough minutes for a workout: per set, reps take ~3 s each, seconds are as given,
- * distance assumes 6 min/km; plus rest between sets. Rounded up to a whole minute (≥ 1).
+ * distance assumes 6 min/km (a per-side target counts twice); plus rest between sets. Rounded up to a whole minute (≥ 1).
  */
 export function estimateMinutes(exercises: readonly Exercise[]): number {
   let seconds = 0
   for (const e of exercises) {
-    const work = e.target.kind === 'reps' ? e.target.amount * 3 : e.target.kind === 'seconds' ? e.target.amount : e.target.amount * 360
+    const once = e.target.kind === 'reps' ? e.target.amount * 3 : e.target.kind === 'seconds' ? e.target.amount : e.target.amount * 360
+    const work = e.perSide ? once * 2 : once
     seconds += e.sets * work + Math.max(0, e.sets - 1) * (e.restSeconds ?? 0)
   }
   return Math.max(1, Math.ceil(seconds / 60))

@@ -13,19 +13,21 @@ const key = (w: PlannedWorkout, day: DayKey) => `${day.value}|${w.slot ?? ''}|${
 /**
  * Repeat a week of planned workouts: each non-canceled source is copied 7·k days later
  * (k = 1…weeks) as a fresh open plan with the same title, slot, routine and exercises. A copy
- * is skipped when `existing` already holds a non-canceled planned workout with the same day,
- * slot and title, so repeating the same week twice adds nothing. Returned in source order,
- * then by week.
+ * is skipped when `existing` already holds a matching planned workout (same day, slot and
+ * title) — canceled ones included, so a copy the person canceled never comes back, and
+ * repeating the same week twice adds nothing. Matches are counted, so a snack planned twice
+ * in one slot is repeated twice. Returned in source order, then by week.
  */
 export function repeatWeek(source: readonly PlannedWorkout[], existing: readonly PlannedWorkout[], weeks: number): PlannedWorkout[] {
-  const taken = new Set(existing.filter((w) => w.status !== 'canceled').map((w) => key(w, w.day)))
+  const have = new Map<string, number>()
+  for (const w of existing) have.set(key(w, w.day), (have.get(key(w, w.day)) ?? 0) + 1)
   const copies: PlannedWorkout[] = []
   for (const w of source) {
     if (w.status === 'canceled') continue
     for (let k = 1; k <= weeks; k++) {
       const day = w.day.addDays(7 * k)
-      if (taken.has(key(w, day))) continue
-      taken.add(key(w, day))
+      const n = have.get(key(w, day)) ?? 0
+      if (n > 0) { have.set(key(w, day), n - 1); continue }
       copies.push(new PlannedWorkout({
         title: w.title, day, exercises: w.exercises,
         ...(w.routineId !== undefined ? { routineId: w.routineId } : {}),

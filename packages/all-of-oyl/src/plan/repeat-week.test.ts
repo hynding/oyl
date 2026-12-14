@@ -45,6 +45,21 @@ describe('repeatWeek', () => {
     expect(repeatWeek([keep], [keep, already, ...first], 2)).toEqual([])
   })
 
+  it('never brings back a copy the person canceled', () => {
+    const src = plan('Rows', mon, 'midday')
+    const canceled = plan('Rows', mon.addDays(7), 'midday')
+    canceled.cancel()
+    expect(repeatWeek([src], [src, canceled], 2).map((c) => c.day.value)).toEqual(['2026-12-28'])
+  })
+
+  it('repeats a snack planned twice in the same slot twice', () => {
+    const a = plan('Dead bugs', mon)
+    const b = plan('Dead bugs', mon)
+    expect(repeatWeek([a, b], [a, b], 1)).toHaveLength(2)
+    const once = repeatWeek([a, b], [a, b, plan('Dead bugs', mon.addDays(7))], 1)
+    expect(once).toHaveLength(1)
+  })
+
   it('treats a different slot as a different snack', () => {
     const src = plan('Rows', mon, 'morning')
     expect(repeatWeek([src], [src, plan('Rows', mon.addDays(7), 'midday')], 1)).toHaveLength(1)

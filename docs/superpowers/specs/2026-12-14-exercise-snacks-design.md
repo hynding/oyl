@@ -27,17 +27,23 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
   (morning, midday, evening, then unslotted) and keeps the rest stable.
 - `repeatWeek(source, existing, weeks)` (`plan/repeat-week.ts`): copies each source planned
   workout `7·k` days later for `k = 1…weeks` as a fresh open plan (same title, slot, routineId,
-  exercises). It skips a copy when `existing` already has a non-canceled planned workout on that
-  day with the same slot and title, so repeating twice does nothing new. Source = the
-  non-canceled planned workouts of the shown Monday–Sunday week.
+  exercises). A copy is skipped when `existing` already has a planned workout on that day with
+  the same slot and title, **canceled ones included** (a copy the person canceled never comes
+  back), so repeating twice does nothing new. Matches are counted, so a snack planned twice in
+  one slot repeats twice. Source = the non-canceled planned workouts of the shown Monday–Sunday week.
+- `Planner.agendaFor` lists planned workouts by slot; `estimateMinutes` counts a per-side
+  target twice.
 
 ## UI (Training)
 
 - Planned workouts sort by slot; the row label is "Morning · Prone Y-T-W raises".
 - `oyl-workout-planner` gains a "Time of day" select (Any time / Morning / Midday / Evening).
 - `oyl-workout-editor` shows an exercise's cue under its name.
-- A "Repeat this week" control under the planned workouts: weeks (1–12, default 4) and a
-  button "Repeat N weeks" that adds the copies and announces how many were added.
+- A "Repeat this week" control, shown on any day of a week that has planned workouts: weeks
+  (1–12, default 4) and a button "Repeat N weeks" that adds the copies and announces how many
+  were added. One run at a time (disabled while saving); a failed save reports "Added k of n"
+  and a retry adds only what's missing.
+- Planner rows label planned workouts the same way ("Midday · Snack: Rows").
 
 ## Starter library: "Exercise snacks"
 

@@ -88,5 +88,7 @@ describe('estimateMinutes', () => {
     expect(estimateMinutes([pushups, squat])).toBe(13)
     expect(estimateMinutes([{ name: 'Run', sets: 1, target: { kind: 'distance', amount: 5 } }])).toBe(30)
     expect(estimateMinutes([{ name: 'Hold', sets: 1, target: { kind: 'seconds', amount: 5 } }])).toBe(1)
+    // per side doubles the work: 2 × (2 × 40 s) + 30 s rest = 190 s → 4 min (not 2 × 40 + 30 = 110 s → 2)
+    expect(estimateMinutes([{ name: 'Side plank', sets: 2, target: { kind: 'seconds', amount: 40 }, restSeconds: 30, perSide: true }])).toBe(4)
   })
 })
