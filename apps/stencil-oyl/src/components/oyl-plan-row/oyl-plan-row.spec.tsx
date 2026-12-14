@@ -13,6 +13,9 @@ describe('oyl-plan-row', () => {
     const plan = new PlannedWorkout({ title: 'Snack: Rows', day, slot: 'midday', exercises: [{ name: 'Rows', sets: 2, target: { kind: 'reps', amount: 10 } }] })
     const { root } = await render(<oyl-plan-row plan={plan} />)
     expect(q(root, '.title')).toHaveTextContent('Midday · Snack: Rows')
+    // Delete already cancels a planned workout, so there is no separate Cancel
+    expect(q(root, 'button[data-act="cancelplan"]')).toBeNull()
+    expect(q(root, 'button[data-act="delete"]')).not.toBeNull()
   })
 
   it('renders an open task with an unchecked check, Cancel and Delete', async () => {

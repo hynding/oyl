@@ -16,9 +16,10 @@ const key = (w: PlannedWorkout, day: DayKey) => `${day.value}|${w.slot ?? ''}|${
  * is skipped when `existing` already holds a matching planned workout (same day, slot and
  * title) — canceled ones included, so a copy the person canceled never comes back, and
  * repeating the same week twice adds nothing. Matches are counted, so a snack planned twice
- * in one slot is repeated twice. Returned in source order, then by week.
+ * in one slot is repeated twice. With `notBefore` (today), no copy lands in the past — it
+ * would only show up as overdue. Returned in source order, then by week.
  */
-export function repeatWeek(source: readonly PlannedWorkout[], existing: readonly PlannedWorkout[], weeks: number): PlannedWorkout[] {
+export function repeatWeek(source: readonly PlannedWorkout[], existing: readonly PlannedWorkout[], weeks: number, notBefore?: DayKey): PlannedWorkout[] {
   const have = new Map<string, number>()
   for (const w of existing) have.set(key(w, w.day), (have.get(key(w, w.day)) ?? 0) + 1)
   const copies: PlannedWorkout[] = []
@@ -26,6 +27,7 @@ export function repeatWeek(source: readonly PlannedWorkout[], existing: readonly
     if (w.status === 'canceled') continue
     for (let k = 1; k <= weeks; k++) {
       const day = w.day.addDays(7 * k)
+      if (notBefore !== undefined && day.compare(notBefore) < 0) continue
       const n = have.get(key(w, day)) ?? 0
       if (n > 0) { have.set(key(w, day), n - 1); continue }
       copies.push(new PlannedWorkout({

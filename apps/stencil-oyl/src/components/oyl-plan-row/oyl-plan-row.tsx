@@ -76,7 +76,8 @@ export class OylPlanRow {
             </span>
           ) : (
             [
-              open && <button type="button" class="quiet" data-act="cancelplan" onClick={() => (this.confirming = 'cancelplan')}>Cancel</button>,
+              // A planned workout's Delete already cancels it (Repeat's tombstone), so no separate Cancel.
+              open && p.kind !== 'planned-workout' && <button type="button" class="quiet" data-act="cancelplan" onClick={() => (this.confirming = 'cancelplan')}>Cancel</button>,
               <button type="button" class="del" data-act="delete" onClick={() => (this.confirming = 'delete')}>Delete</button>,
             ]
           )}

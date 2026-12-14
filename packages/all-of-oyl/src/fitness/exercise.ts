@@ -35,7 +35,7 @@ const nonNegative = (n: unknown): n is number => typeof n === 'number' && Number
 /** Validate and normalize an exercise shape (throws MALFORMED_JSON / INVALID_QUANTITY). */
 export function parseExercise(shape: unknown): Exercise {
   if (typeof shape !== 'object' || shape === null) throw new DomainError('MALFORMED_JSON', 'not an exercise shape')
-  const { name, sets, target, load, restSeconds, progression, cue, perSide } = shape as Record<string, unknown>
+  const { name, sets, target, load, restSeconds, progression, cue, perSide, ...unknown } = shape as Record<string, unknown>
   if (typeof name !== 'string' || name.trim() === '') throw new DomainError('MALFORMED_JSON', 'an exercise needs a name')
   if (typeof target !== 'object' || target === null) throw new DomainError('MALFORMED_JSON', `exercise "${name}" has no target`)
   const { kind, amount } = target as Record<string, unknown>
@@ -55,6 +55,8 @@ export function parseExercise(shape: unknown): Exercise {
     parsedProgression = { field, step }
   }
   return {
+    // Tolerant reader: keys a newer build added ride along untouched (see exerciseToJSON).
+    ...unknown,
     name: name.trim(),
     sets: sets as number,
     target: { kind: kind as TargetKind, amount: amount as number },
@@ -68,7 +70,10 @@ export function parseExercise(shape: unknown): Exercise {
 
 /** A JSON-ready copy (fixed key order, optional keys omitted). */
 export function exerciseToJSON(e: Exercise): Record<string, unknown> {
+  const known = new Set(['name', 'sets', 'target', 'load', 'restSeconds', 'progression', 'cue', 'perSide'])
+  const unknown = Object.fromEntries(Object.entries(e).filter(([k]) => !known.has(k)))
   return {
+    ...unknown,
     name: e.name,
     sets: e.sets,
     target: { kind: e.target.kind, amount: e.target.amount },

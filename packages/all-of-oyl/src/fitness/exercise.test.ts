@@ -47,6 +47,11 @@ describe('cue and perSide', () => {
     expect(parseExercise({ ...base, cue: 'a'.repeat(CUE_MAX + 5) }).cue).toHaveLength(CUE_MAX)
   })
 
+  it('keeps unknown keys (a newer build\'s fields) through parse, adjust and serialize', () => {
+    const e = parseExercise({ name: 'Rows', sets: 2, target: { kind: 'reps', amount: 8 }, tempo: '3-1-1' })
+    expect(exerciseToJSON(adjustExercise(e, 'sets', 1))).toMatchObject({ sets: 3, tempo: '3-1-1' })
+  })
+
   it('survives adjustments', () => {
     const e = parseExercise({ name: 'Bird-dogs', sets: 2, target: { kind: 'reps', amount: 8 }, cue: 'Pause 2 s', perSide: true })
     expect(adjustExercise(e, 'amount', 1)).toMatchObject({ cue: 'Pause 2 s', perSide: true, target: { amount: 9 } })

@@ -64,4 +64,9 @@ describe('repeatWeek', () => {
     const src = plan('Rows', mon, 'morning')
     expect(repeatWeek([src], [src, plan('Rows', mon.addDays(7), 'midday')], 1)).toHaveLength(1)
   })
+
+  it('never plans a copy before the given first day', () => {
+    const src = plan('Rows', mon)
+    expect(repeatWeek([src], [src], 3, mon.addDays(8)).map((c) => c.day.value)).toEqual(['2026-12-28', '2027-01-04'])
+  })
 })

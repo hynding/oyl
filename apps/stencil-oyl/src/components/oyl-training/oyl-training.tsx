@@ -1,5 +1,5 @@
 import { Component, Element, Prop, State, h } from '@stencil/core'
-import { Activity, DayKey, WORKOUT_ACTIVITY, compareWorkouts, repeatWeek, weekOf, workoutSession, type ActivitySession, type Entry, type Id, type Plan, type PlannedWorkout, type Units } from '@oyl/all-of-oyl'
+import { Activity, DayKey, WORKOUT_ACTIVITY, compareWorkouts, weekOf, workoutSession, type ActivitySession, type Entry, type Id, type Plan, type PlannedWorkout, type Units } from '@oyl/all-of-oyl'
 import { signal, effect, now, type Signal } from '@oyl/all-of-oyl/client'
 import { estimateMinutes } from '@oyl/all-of-oyl'
 import { exerciseLine, formatDayHeading, workoutLabel } from '@oyl/all-of-oyl/format'
@@ -14,11 +14,10 @@ export interface TrainingReader extends SessionWriter {
 }
 export interface WorkoutPlanner extends PlanWriter {
   agendaFor(day: DayKey): readonly Plan[]
-  /** Canceled plans of a day (agendaFor leaves them out) — Repeat must not bring them back. */
-  canceledOn(day: DayKey): readonly Plan[]
   complete(id: Id, on: DayKey, entryId?: Id): Promise<unknown>
-  cancel(id: Id): Promise<unknown>
-  remove(id: Id): Promise<unknown>
+  /** Delete as the person sees it (an open planned workout is canceled: Repeat's tombstone). */
+  discard(id: Id): Promise<unknown>
+  repeatWorkoutsWeek(day: DayKey, weeks: number, today: DayKey): Promise<{ added: number; total: number; error?: string }>
 }
 
 const MARK_DONE = { act: 'done', label: 'Mark done' } as const
@@ -93,34 +92,22 @@ export class OylTraining {
     return Array.from({ length: days }, (_, i) => this.workoutsOn(start.addDays(i))).flat()
   }
 
-  /** Planned workouts of a day, canceled ones included. */
-  private everyWorkoutOn(day: DayKey): PlannedWorkout[] {
-    return [...this.planner.agendaFor(day), ...this.planner.canceledOn(day)].filter((p) => p.kind === 'planned-workout') as PlannedWorkout[]
-  }
-
-  /**
-   * Copy the shown Monday–Sunday week forward. Copies that already exist — or that the person
-   * canceled — are skipped, so a retry after a failed save only adds what's missing. One run
-   * at a time: a second click while saving does nothing.
-   */
+  /** Copy the shown Monday–Sunday week forward (the store owns the rules). One run at a time. */
   private async repeat() {
     if (this.repeating) return
     this.repeating = true
     const weeks = this.repeatWeeks
     const { start } = weekOf(this.daySignal.get())
-    const source = this.workoutsFrom(start, 7)
-    const later = Array.from({ length: 7 * weeks }, (_, i) => this.everyWorkoutOn(start.addDays(7 + i))).flat()
-    const copies = repeatWeek(source, later, weeks)
-    let added = 0
     let status: string
     try {
-      for (const copy of copies) { await this.planner.add(copy); added++ }
-      status = added === 0
-        ? 'Already planned: nothing new to add'
-        : `Added ${added} workout${added === 1 ? '' : 's'} over the next ${weeks} week${weeks === 1 ? '' : 's'}`
+      const { added, total, error } = await this.planner.repeatWorkoutsWeek(start, weeks, DayKey.from(now(), this.tz))
+      status = error !== undefined
+        ? `Added ${added} of ${total}, then saving failed (${error}). Try again to add the rest.`
+        : added === 0
+          ? 'Already planned: nothing new to add'
+          : `Added ${added} workout${added === 1 ? '' : 's'} over the next ${weeks} week${weeks === 1 ? '' : 's'}`
     } catch (err) {
-      const why = err instanceof Error ? err.message : String(err)
-      status = `Added ${added} of ${copies.length}, then saving failed (${why}). Try again to add the rest.`
+      status = `Could not repeat this week (${err instanceof Error ? err.message : String(err)})`
     } finally {
       this.repeating = false
     }
@@ -158,9 +145,7 @@ export class OylTraining {
 
   private onWorkoutRemove = (e: CustomEvent<string>) => {
     e.stopPropagation()
-    // An open plan is canceled, not deleted: the tombstone keeps Repeat from planning it again.
-    const w = this.workouts.find((x) => x.id === e.detail)
-    void (w?.status === 'open' ? this.planner.cancel(w.id) : this.planner.remove(e.detail as Id))
+    void this.planner.discard(e.detail as Id)
       .catch(() => { this.announcement = 'Could not remove the planned workout' })
     this.announcement = 'Planned workout removed'
   }
@@ -233,7 +218,7 @@ export class OylTraining {
                     lines={w.exercises.map((x) => exerciseLine(x, this.units))}
                     value={w.status === 'done' ? 'Done' : `~${estimateMinutes(w.exercises)} min`}
                     tone={w.status === 'done' ? 'ok' : undefined}
-                    removeLabel={`Remove planned workout ${w.title}`}
+                    removeLabel={`Remove planned workout ${workoutLabel(w)}`}
                     action={w.status === 'open' ? MARK_DONE : undefined}
                     onAct={this.onWorkoutAct}
                     onRemove={this.onWorkoutRemove}

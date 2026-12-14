@@ -11,11 +11,13 @@ Spec: `docs/superpowers/specs/2026-12-14-exercise-snacks-design.md`. One PR, no 
    day + slot + title, canceled included.
 4. **Snack library** (`fitness/starter-routines.ts`): 15 `snack_*` routines, ids 12–26, cues,
    no loads.
-5. **UI**: `oyl-workout-planner` Time of day select; `oyl-workout-editor` cue line;
+5. **Store** (`client/stores/planner.ts`): `discard` and `repeatWorkoutsWeek` — the rules
+   live once, in all-of-oyl, not in the screens.
+6. **UI**: `oyl-workout-planner` Time of day select; `oyl-workout-editor` cue line;
    `oyl-training` slot-ordered labels + Repeat control (week-scoped, single-flight, error
    status); `oyl-plan-row` workout label. Removing an open planned workout (Training or
    Planner) cancels it and the tombstone stays hidden, so Repeat never re-plans it. Spec tests per component.
-6. **e2e** (`workouts.spec.ts`): plan two snacks in two slots, repeat a week, reload, read back
+7. **e2e** (`workouts.spec.ts`): plan two snacks in two slots, repeat a week, reload, read back
    a week later.
-7. **Seed** (after deploy): Status → Publish starter libraries; plan Steve's Mon–Sun Morning +
+8. **Seed** (after deploy): Status → Publish starter libraries; plan Steve's Mon–Sun Morning +
    Midday snacks in the app; Repeat 4 weeks.

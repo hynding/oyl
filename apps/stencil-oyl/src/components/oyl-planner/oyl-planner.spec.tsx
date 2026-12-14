@@ -26,6 +26,11 @@ async function fakeStore(plans: (Task | PlannedWorkout)[] = []) {
     complete: vi.fn(async (id: string, on: DayKey) => { all.find((p) => p.id === id)?.complete(on); bump() }),
     cancel: vi.fn(async (id: string) => { all.find((p) => p.id === id)?.cancel(); bump() }),
     remove: vi.fn(async (id: string) => { const i = all.findIndex((p) => p.id === id); if (i >= 0) all.splice(i, 1); bump() }),
+    // Mirrors the real store: an open planned workout is canceled, anything else deleted.
+    discard: vi.fn(async (id: string) => {
+      const p = all.find((x) => x.id === id)
+      if (p?.kind === 'planned-workout' && p.status === 'open') { p.cancel(); bump() } else { const i = all.findIndex((x) => x.id === id); if (i >= 0) all.splice(i, 1); bump() }
+    }),
   }
 }
 
@@ -80,7 +85,7 @@ describe('oyl-planner', () => {
     expect(navQ(root, '[aria-live]')).toHaveTextContent('Canceled')
     rows[2].dispatchEvent(new CustomEvent('remove', { detail: c.id, bubbles: true }))
     await flush(); await waitForChanges()
-    expect(store.remove).toHaveBeenCalledWith(c.id)
+    expect(store.discard).toHaveBeenCalledWith(c.id)
     expect(navQ(root, '[aria-live]')).toHaveTextContent('Deleted')
     expect(qa(root, 'oyl-plan-row')).toHaveLength(2)
   })
@@ -114,15 +119,15 @@ describe('oyl-planner', () => {
     expect(dotted).toEqual([t.addDays(2).value])
   })
 
-  it('a planned workout is never hard-deleted while open and its tombstone stays hidden, so Repeat never re-plans it', async () => {
+  it('deleting goes through discard; a planned workout\'s tombstone stays hidden, so Repeat never re-plans it', async () => {
     const w = new PlannedWorkout({ title: 'Snack: Rows', day: today(), slot: 'midday', exercises: [{ name: 'Rows', sets: 2, target: { kind: 'reps', amount: 10 } }] })
     const store = await fakeStore([w])
     const { root, waitForChanges } = await render(<oyl-planner store={store} tz="UTC" />)
     expect(rowTitles(root)).toEqual(['Snack: Rows'])
     q(root, 'oyl-plan-row')!.dispatchEvent(new CustomEvent('remove', { detail: w.id, bubbles: true, composed: true }))
     await flush(); await waitForChanges()
-    expect(store.cancel).toHaveBeenCalledWith(w.id)
-    expect(store.remove).not.toHaveBeenCalled()
+    expect(store.discard).toHaveBeenCalledWith(w.id)
+    expect(w.status).toBe('canceled')
     expect(rowTitles(root)).toEqual([])
   })
 })

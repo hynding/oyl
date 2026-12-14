@@ -49,10 +49,13 @@ export class PlannedWorkout extends Plan {
   }
 
   toJSON(): Record<string, unknown> {
+    // Keys of `details` this build doesn't know (a newer build's slot, say) ride along.
+    const { details: keptDetails, ...extra } = this.extra
     return {
-      ...this.extra,
+      ...extra,
       ...planBaseJSON(this),
       details: {
+        ...(typeof keptDetails === 'object' && keptDetails !== null ? keptDetails as Record<string, unknown> : {}),
         ...(this.routineId !== undefined ? { routineId: this.routineId } : {}),
         ...(this.slot !== undefined ? { slot: this.slot } : {}),
         exercises: this.exercises.map(exerciseToJSON),
@@ -66,7 +69,7 @@ export class PlannedWorkout extends Plan {
     if (typeof details !== 'object' || details === null || base.due === undefined) {
       throw new DomainError('MALFORMED_JSON', 'not a planned-workout shape')
     }
-    const { routineId, slot, exercises } = details as Record<string, unknown>
+    const { routineId, slot, exercises, ...otherDetails } = details as Record<string, unknown>
     if (!Array.isArray(exercises) || (routineId !== undefined && typeof routineId !== 'string')) {
       throw new DomainError('MALFORMED_JSON', 'not a planned-workout shape')
     }
@@ -76,7 +79,7 @@ export class PlannedWorkout extends Plan {
     }
     const plan = new PlannedWorkout(
       { id: base.id, title: base.title, day: base.due, ...(parsedRoutineId !== undefined ? { routineId: parsedRoutineId } : {}), ...(knownSlot(slot) ? { slot } : {}), exercises: exercises.map(parseExercise) },
-      extra,
+      { ...extra, details: { ...otherDetails, ...(slot !== undefined && !knownSlot(slot) ? { slot } : {}) } },
     )
     plan.adoptBase(base)
     return plan

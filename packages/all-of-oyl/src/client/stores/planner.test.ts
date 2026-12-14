@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan, Repository } from '../../index.js'
-import { InMemoryRepository, LocalStorageRepository, COLLECTIONS, Task, Cadence, DayKey, Id } from '../../index.js'
+import { InMemoryRepository, LocalStorageRepository, COLLECTIONS, Task, Cadence, DayKey, Id, PlannedWorkout } from '../../index.js'
 import { createPlannerStore } from './planner.js'
 import { effect } from '../reactive/effect.js'
 
@@ -190,5 +190,54 @@ describe('createPlannerStore', () => {
     const store = createPlannerStore(repo)
     await store.hydrate([task('From bootstrap')])
     expect(store.agendaFor(DUE).map((p) => p.title)).toEqual(['From bootstrap'])
+  })
+
+  describe('planned workouts: discard and repeat a week', () => {
+    const ex = [{ name: 'Rows', sets: 2, target: { kind: 'reps' as const, amount: 10 } }]
+    const mon = DayKey.of('2026-12-14')
+    const workout = (title: string, day: DayKey, slot?: 'morning' | 'midday') => new PlannedWorkout({ title, day, ...(slot ? { slot } : {}), exercises: ex })
+
+    it('discard cancels an open planned workout (the tombstone Repeat needs) and deletes anything else', async () => {
+      const { repo } = setup()
+      const store = createPlannerStore(repo)
+      const w = workout('Rows', mon)
+      const done = workout('Dips', mon)
+      const t = task('Water', { due: mon })
+      for (const p of [w, done, t]) await store.add(p)
+      await store.complete(done.id, mon)
+      await store.discard(w.id)
+      await store.discard(done.id)
+      await store.discard(t.id)
+      expect(store.get(w.id)?.status).toBe('canceled')
+      expect(store.get(done.id)).toBeUndefined()
+      expect(store.get(t.id)).toBeUndefined()
+    })
+
+    it('repeatWorkoutsWeek copies the Monday–Sunday week forward, never before today, never over a tombstone', async () => {
+      const { repo } = setup()
+      const store = createPlannerStore(repo)
+      const a = workout('Y-T-W', mon, 'morning')
+      const b = workout('Rows', mon.addDays(2), 'midday')
+      for (const p of [a, b]) await store.add(p)
+      const skipped = workout('Y-T-W', mon.addDays(14), 'morning')
+      await store.add(skipped)
+      await store.discard(skipped.id)
+      // Run from Thursday of the next week: next week's Monday copy would be in the past.
+      const r = await store.repeatWorkoutsWeek(mon.addDays(3), 3, mon.addDays(8))
+      expect(r).toEqual({ added: 4, total: 4 })
+      const days = (title: string) => store.peek().all().filter((p) => p.title === title && p.status === 'open').map((p) => p.due!.value).sort()
+      expect(days('Y-T-W')).toEqual(['2026-12-14', '2027-01-04'])
+      expect(days('Rows')).toEqual(['2026-12-16', '2026-12-23', '2026-12-30', '2027-01-06'])
+      expect(await store.repeatWorkoutsWeek(mon, 3, mon.addDays(8))).toEqual({ added: 0, total: 0 })
+    })
+
+    it('repeatWorkoutsWeek reports how far it got when a save fails', async () => {
+      const { repo, fail } = setup()
+      const store = createPlannerStore(repo)
+      await store.add(workout('Rows', mon))
+      fail()
+      const r = await store.repeatWorkoutsWeek(mon, 2, mon)
+      expect(r).toMatchObject({ added: 0, total: 2, error: 'quota' })
+    })
   })
 })

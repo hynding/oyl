@@ -32,6 +32,13 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
   the same slot and title, **canceled ones included** (a copy the person canceled never comes
   back), so repeating twice does nothing new. Matches are counted, so a snack planned twice in
   one slot repeats twice. Source = the non-canceled planned workouts of the shown Monday–Sunday week.
+- With `notBefore` (today) no copy lands in the past (it would only be overdue).
+- Tolerant reads keep what they don't know: unknown keys inside `details` and inside each
+  exercise (a newer build's slot or field) ride through a save untouched.
+- The client planner store owns the rules both screens use: `discard(id)` (the delete a person
+  sees: an open planned workout is canceled, anything else deleted) and
+  `repeatWorkoutsWeek(day, weeks, today)` (gathers the week and later weeks, adds the copies,
+  never throws, returns `{ added, total, error? }`).
 - `Planner.agendaFor` lists planned workouts by slot; `estimateMinutes` counts a per-side
   target twice.
 
@@ -45,9 +52,10 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
   were added. One run at a time (disabled while saving); a failed save reports "Added k of n"
   and a retry adds only what's missing.
 - Planner rows label planned workouts the same way ("Midday · Snack: Rows").
-- Removing an **open** planned workout, on Training or the Planner, cancels it; canceled planned
-  workouts are hidden on both screens, so the tombstone looks like a delete and Repeat never
-  plans it again. A done one is deleted.
+- Removing an **open** planned workout, on Training or the Planner (Overdue included), goes
+  through `discard` and cancels it; canceled planned workouts are hidden on both screens (also
+  ones canceled before this change), and a planned-workout row has no separate Cancel, so the
+  tombstone looks like a delete and Repeat never plans it again. A done one is deleted.
 
 ## Deploy note
 

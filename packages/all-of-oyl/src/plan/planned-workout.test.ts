@@ -26,7 +26,16 @@ describe('PlannedWorkout slot', () => {
   it('reads an unknown slot (a newer build\'s) as any time instead of refusing the row', () => {
     const json = new PlannedWorkout({ title: 'x', day: DayKey.of('2026-12-14'), slot: 'midday', exercises }).toJSON()
     ;(json.details as Record<string, unknown>).slot = 'brunch'
-    expect(PlannedWorkout.fromJSON(json).slot).toBeUndefined()
+    const back = PlannedWorkout.fromJSON(json)
+    expect(back.slot).toBeUndefined()
+    // ...and keeps it on the way back out, so this build's save never erases a newer build's slot
+    expect((back.toJSON().details as Record<string, unknown>).slot).toBe('brunch')
+  })
+
+  it('keeps unknown details keys through a round-trip', () => {
+    const json = new PlannedWorkout({ title: 'x', day: DayKey.of('2026-12-14'), exercises }).toJSON()
+    ;(json.details as Record<string, unknown>).intensity = 'easy'
+    expect((PlannedWorkout.fromJSON(json).toJSON().details as Record<string, unknown>).intensity).toBe('easy')
   })
 
   it('orders a day by slot: morning, midday, evening, then any time', () => {

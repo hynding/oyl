@@ -21,11 +21,11 @@ async function stores(entries: Entry[] = [], activities: Activity[] = [run], pla
   return {
     planner: {
       agendaFor: (day: DayKey) => { pRev.get(); return planned.filter((p) => p.status !== 'canceled' && p.due?.equals(day)) },
-      canceledOn: (day: DayKey) => { pRev.get(); return planned.filter((p) => p.status === 'canceled' && p.due?.equals(day)) },
       add: vi.fn(async (p: Plan) => { planned.push(p); pRev.set(pRev.get() + 1); return p }),
       complete: vi.fn(async (id: string, on: DayKey, entryId?: string) => { planned.find((p) => p.id === id)!.complete(on, entryId as any); pRev.set(pRev.get() + 1) }),
       remove: vi.fn(async (id: string) => { const i = planned.findIndex((p) => p.id === id); if (i >= 0) planned.splice(i, 1); pRev.set(pRev.get() + 1) }),
-      cancel: vi.fn(async (id: string) => { planned.find((p) => p.id === id)!.cancel(); pRev.set(pRev.get() + 1) }),
+      discard: vi.fn(async (id: string) => { const i = planned.findIndex((p) => p.id === id); if (i >= 0) planned.splice(i, 1); pRev.set(pRev.get() + 1) }),
+      repeatWorkoutsWeek: vi.fn(async (_day: DayKey, _weeks: number, _today: DayKey): Promise<{ added: number; total: number; error?: string }> => ({ added: 4, total: 4 })),
     },
     routines: { all: () => [routine], save: vi.fn(async (r: WorkoutRoutine) => r), remove: vi.fn(async () => {}) },
     journal: {
@@ -100,20 +100,15 @@ describe('oyl-training', () => {
     expect(row.action).toBeUndefined()
   })
 
-  it('removing an open planned workout cancels it (so Repeat never brings it back); a done one is deleted', async () => {
-    const w = new PlannedWorkout({ title: 'Push day', day: today(), exercises: routine.exercises })
-    const done = new PlannedWorkout({ title: 'Easy run', day: today(), exercises: routine.exercises })
-    done.complete(today())
-    const s = await stores([], [run], [w, done])
+  it('removing a planned workout goes through the planner\'s discard (which keeps Repeat\'s tombstone)', async () => {
+    const w = new PlannedWorkout({ title: 'Push day', day: today(), slot: 'morning', exercises: routine.exercises })
+    const s = await stores([], [run], [w])
     const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
-    const rowFor = (id: string) => (qa(root, '[data-role="workouts"] oyl-item-row') as any[]).find((r) => r.itemId === id)!
-    rowFor(w.id).dispatchEvent(new CustomEvent('remove', { detail: w.id, bubbles: true, composed: true }))
+    const row = q(root, '[data-role="workouts"] oyl-item-row') as any
+    expect(row.removeLabel).toBe('Remove planned workout Morning · Push day')
+    row.dispatchEvent(new CustomEvent('remove', { detail: w.id, bubbles: true, composed: true }))
     await flush(); await waitForChanges()
-    expect(s.planner.cancel).toHaveBeenCalledWith(w.id)
-    expect(s.planner.remove).not.toHaveBeenCalled()
-    rowFor(done.id).dispatchEvent(new CustomEvent('remove', { detail: done.id, bubbles: true, composed: true }))
-    await flush(); await waitForChanges()
-    expect(s.planner.remove).toHaveBeenCalledWith(done.id)
+    expect(s.planner.discard).toHaveBeenCalledWith(w.id)
     expect(q(root, '[data-role="workouts"]')).toBeNull()
   })
 
@@ -127,69 +122,69 @@ describe('oyl-training', () => {
     expect((qa(root, '[data-role="workouts"] oyl-item-row') as any[]).map((r) => r.label)).toEqual(['Morning · Y-T-W raises', 'Midday · Rows', 'Walk'])
   })
 
-  it('"Repeat" copies the shown Monday–Sunday week forward and a second click adds nothing', async () => {
-    const mon = DayKey.of('2026-12-14')
-    const wed = mon.addDays(2)
-    const a = new PlannedWorkout({ title: 'Y-T-W raises', day: mon, slot: 'morning', exercises: routine.exercises })
-    const b = new PlannedWorkout({ title: 'Rows', day: wed, slot: 'midday', exercises: routine.exercises })
-    const s = await stores([], [run], [a, b])
-    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
-    q(root, 'oyl-day-nav')!.dispatchEvent(new CustomEvent('dayChange', { detail: wed, bubbles: true, composed: true }))
-    await waitForChanges()
-    const weeks = q(root, 'ui-select[name="repeatWeeks"]') as any
-    expect(weeks.value).toBe('4')
-    weeks.dispatchEvent(new CustomEvent('uiChange', { detail: { value: '2' }, bubbles: true, composed: true }))
-    await waitForChanges()
+  const clickRepeat = (root: HTMLElement) => {
     const button = q(root, 'ui-button[data-act="repeat-week"]')!
     ;(button.shadowRoot?.querySelector('button') ?? button).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-    await flush(); await flush(); await waitForChanges()
-    const added = s.planner.add.mock.calls.map((c) => c[0] as any)
-    expect(added.map((p) => `${p.due.value} ${p.slot} ${p.title}`)).toEqual([
-      '2026-12-21 morning Y-T-W raises', '2026-12-28 morning Y-T-W raises', '2026-12-23 midday Rows', '2026-12-30 midday Rows',
-    ])
-    expect(q(root, '[data-role="repeat-status"]')).toHaveTextContent('Added 4 workouts over the next 2 weeks')
-    ;(button.shadowRoot?.querySelector('button') ?? button).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-    await flush(); await flush(); await waitForChanges()
-    expect(s.planner.add).toHaveBeenCalledTimes(4)
-    expect(q(root, '[data-role="repeat-status"]')).toHaveTextContent('Already planned')
-  })
-
-  it('Repeat: shown on any day of a week with workouts, named by its week count, adds once on a double-click, never re-adds a canceled copy', async () => {
-    const mon = DayKey.of('2026-12-14')
-    const sun = mon.addDays(6)
-    const a = new PlannedWorkout({ title: 'Rows', day: mon, slot: 'midday', exercises: routine.exercises })
-    const b = new PlannedWorkout({ title: 'Dips', day: mon, slot: 'morning', exercises: routine.exercises })
-    const canceled = new PlannedWorkout({ title: 'Dips', day: mon.addDays(7), slot: 'morning', exercises: routine.exercises })
-    canceled.cancel()
-    const s = await stores([], [run], [a, b, canceled])
-    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
-    q(root, 'oyl-day-nav')!.dispatchEvent(new CustomEvent('dayChange', { detail: sun, bubbles: true, composed: true }))
+  }
+  const showDay = async (root: HTMLElement, waitForChanges: () => Promise<void>, d: DayKey) => {
+    q(root, 'oyl-day-nav')!.dispatchEvent(new CustomEvent('dayChange', { detail: d, bubbles: true, composed: true }))
     await waitForChanges()
+  }
+
+  it('Repeat shows on any day of a week with workouts, reads "Repeat N weeks", and repeats that week from today', async () => {
+    const mon = DayKey.of('2026-12-14')
+    const s = await stores([], [run], [new PlannedWorkout({ title: 'Rows', day: mon, slot: 'midday', exercises: routine.exercises })])
+    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
+    await showDay(root, waitForChanges, mon.addDays(6))
     expect(q(root, '[data-role="workouts"]')).toBeNull()
-    const button = q(root, 'ui-button[data-act="repeat-week"]')!
-    expect(button).toHaveTextContent('Repeat 4 weeks')
-    const inner = () => button.shadowRoot?.querySelector('button') ?? button
-    inner().dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-    inner().dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-    await flush(); await flush(); await flush(); await waitForChanges()
-    const added = s.planner.add.mock.calls.map((c) => c[0] as any)
-    // Rows × 4 weeks, Dips × 3 (its week-1 copy was canceled)
-    expect(added).toHaveLength(7)
-    expect(added.filter((p) => p.title === 'Dips').map((p) => p.due.value)).toEqual(['2026-12-28', '2027-01-04', '2027-01-11'])
+    expect(q(root, 'ui-button[data-act="repeat-week"]')).toHaveTextContent('Repeat 4 weeks')
+    ;(q(root, 'ui-select[name="repeatWeeks"]') as any).dispatchEvent(new CustomEvent('uiChange', { detail: { value: '2' }, bubbles: true, composed: true }))
+    await waitForChanges()
+    expect(q(root, 'ui-button[data-act="repeat-week"]')).toHaveTextContent('Repeat 2 weeks')
+    clickRepeat(root)
+    await flush(); await flush(); await waitForChanges()
+    const [day, weeks, t] = s.planner.repeatWorkoutsWeek.mock.calls[0]!
+    expect([day.value, weeks, t.value]).toEqual(['2026-12-14', 2, today().value])
+    expect(q(root, '[data-role="repeat-status"]')).toHaveTextContent('Added 4 workouts over the next 2 weeks')
+    await showDay(root, waitForChanges, mon.addDays(14))
+    expect(q(root, 'ui-button[data-act="repeat-week"]')).toBeNull() // that week has nothing to copy
   })
 
-  it('Repeat reports a failed save and how far it got', async () => {
+  it('Repeat runs once at a time and reports nothing new, or a failure with how far it got', async () => {
     const mon = DayKey.of('2026-12-14')
-    const a = new PlannedWorkout({ title: 'Rows', day: mon, exercises: routine.exercises })
-    const s = await stores([], [run], [a])
-    let n = 0
-    s.planner.add.mockImplementation(async (p: any) => { if (++n === 2) throw new Error('storage full'); return p })
+    const s = await stores([], [run], [new PlannedWorkout({ title: 'Rows', day: mon, exercises: routine.exercises })])
+    let release!: () => void
+    s.planner.repeatWorkoutsWeek.mockImplementationOnce(() => new Promise((r) => { release = () => r({ added: 0, total: 0 }) }))
+    s.planner.repeatWorkoutsWeek.mockResolvedValueOnce({ added: 1, total: 4, error: 'storage full' })
     const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
-    q(root, 'oyl-day-nav')!.dispatchEvent(new CustomEvent('dayChange', { detail: mon, bubbles: true, composed: true }))
-    await waitForChanges()
-    const button = q(root, 'ui-button[data-act="repeat-week"]')!
-    ;(button.shadowRoot?.querySelector('button') ?? button).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+    await showDay(root, waitForChanges, mon)
+    clickRepeat(root)
+    clickRepeat(root)
+    await flush(); await waitForChanges()
+    expect(s.planner.repeatWorkoutsWeek).toHaveBeenCalledTimes(1)
+    release()
+    await flush(); await flush(); await waitForChanges()
+    expect(q(root, '[data-role="repeat-status"]')).toHaveTextContent('Already planned: nothing new to add')
+    clickRepeat(root)
     await flush(); await flush(); await waitForChanges()
     expect(q(root, '[data-role="repeat-status"]')).toHaveTextContent('Added 1 of 4, then saving failed (storage full). Try again')
+  })
+
+  it('a Repeat result never shows under another week', async () => {
+    const mon = DayKey.of('2026-12-14')
+    const s = await stores([], [run], [
+      new PlannedWorkout({ title: 'Rows', day: mon, exercises: routine.exercises }),
+      new PlannedWorkout({ title: 'Rows', day: mon.addDays(7), exercises: routine.exercises }),
+    ])
+    let release!: () => void
+    s.planner.repeatWorkoutsWeek.mockImplementationOnce(() => new Promise((r) => { release = () => r({ added: 3, total: 3 }) }))
+    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
+    await showDay(root, waitForChanges, mon)
+    clickRepeat(root)
+    await flush()
+    await showDay(root, waitForChanges, mon.addDays(7))
+    release()
+    await flush(); await flush(); await waitForChanges()
+    expect(q(root, '[data-role="repeat-status"]')!.textContent).toBe('')
   })
 })
