@@ -1,0 +1,60 @@
+# Exercise snacks: time slots, weekly repeat, cues, snack library
+
+**Date:** 2026-12-14
+**Status:** design; one PR, no schema change.
+**Why:** Steve follows a weekly plan of short "exercise snacks" (one exercise, 2–5 minutes,
+2 sets near fatigue) at fixed times of day: Morning and Midday, and later maybe Evening. The
+Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout per day, but:
+
+- a planned workout has a day and no time of day, so two snacks on one day look alike;
+- nothing repeats, so a weekly schedule is ~14 hand-made plans a week;
+- an exercise has only a name, with no how-to cue and no "per side".
+
+## Principles
+
+- **No schema change.** Every new field rides JSON that already exists: `Exercise` lives in
+  `workout_routines.exercises` and in the plan row's `details`; the slot rides `details` too.
+  Routine `category` stays in its enum (snacks are `strength` / `mobility`).
+- Loads stay unset in the library: the person adds weight with the stepper (load − / + works
+  from "none").
+
+## Domain (`@oyl/all-of-oyl`)
+
+- `Exercise` gains `cue?: string` (trimmed, ≤ 200 chars, empty dropped) and `perSide?: true`.
+  `exerciseTarget` reads "8 reps per side" / "20 s per side".
+- `PlannedWorkout` gains `slot?: WorkoutSlot` (`'morning' | 'midday' | 'evening'`), stored in
+  `details.slot`; an unknown slot is malformed. `compareWorkouts` orders a day's plans by slot
+  (morning, midday, evening, then unslotted) and keeps the rest stable.
+- `repeatWeek(source, existing, weeks)` (`plan/repeat-week.ts`): copies each source planned
+  workout `7·k` days later for `k = 1…weeks` as a fresh open plan (same title, slot, routineId,
+  exercises). It skips a copy when `existing` already has a non-canceled planned workout on that
+  day with the same slot and title, so repeating twice does nothing new. Source = the
+  non-canceled planned workouts of the shown Monday–Sunday week.
+
+## UI (Training)
+
+- Planned workouts sort by slot; the row label is "Morning · Prone Y-T-W raises".
+- `oyl-workout-planner` gains a "Time of day" select (Any time / Morning / Midday / Evening).
+- `oyl-workout-editor` shows an exercise's cue under its name.
+- A "Repeat this week" control under the planned workouts: weeks (1–12, default 4) and a
+  button "Repeat N weeks" that adds the copies and announces how many were added.
+
+## Starter library: "Exercise snacks"
+
+Fifteen one-exercise routines, slugs `snack_*`, named "Snack: <exercise>", appended to
+`starterRoutines()` with fixed ids (12–26), published by the existing Status button: prone
+Y-T-W raises, doorframe/table rows, bent-over rows, pike push-ups, lateral raises, overhead
+press, chair dips, overhead triceps extension, biceps curls, hammer curls, forearm plank, side
+plank, dead bugs, bird-dogs, and light press + curls. Two sets, the low end of each rep range,
+a `+1` rep (or `+5 s`) progression, a cue, no load.
+
+## Seeding the person's week
+
+After deploy and a re-publish from Status: plan Monday–Sunday once (Morning + Midday, Evening
+empty), then "Repeat 4 weeks". Personal plans are private by construction (plans are owner-scoped).
+
+## Testing
+
+all-of-oyl unit tests (exercise cue/perSide, slot round-trip and ordering, repeatWeek), the
+starter test, stencil specs for the editor cue, planner slot and Training repeat, and the
+Training e2e spec extended for slot + repeat.

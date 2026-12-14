@@ -74,7 +74,55 @@ const SPECS: Spec[] = [
     description: 'Ten minutes to loosen hips, back and shoulders.',
     exercises: [held('Cat-cow', 2, 60), held("World's greatest stretch", 2, 60), held('Hip flexor stretch', 2, 45), reps('Thoracic rotations', 2, 10), held("Child's pose", 1, 60)],
   },
+  ...snacks(),
 ]
+
+/**
+ * "Exercise snacks": one short move (two sets taken close to fatigue, 2–5 minutes) to drop
+ * into a gap in the day. The target is the low end of the usual range with a +1 rep / +5 s
+ * progression to climb it; no load is set, so the person adds their own weight with the stepper.
+ */
+function snacks(): Spec[] {
+  const snack = (name: string, slug: string, description: string, exercises: Exercise[], category: RoutineCategory = 'strength') =>
+    ({ name: `Snack: ${name}`, slug: `snack_${slug}`, category, description, exercises })
+  const r = (name: string, amount: number, cue: string, extra: Partial<Exercise> = {}) => reps(name, 2, amount, { restSeconds: 45, cue, ...extra })
+  const h = (name: string, seconds: number, cue: string, extra: Partial<Exercise> = {}) => held(name, 2, seconds, { restSeconds: 30, cue, ...extra })
+  const list = [
+    snack('Prone Y-T-W raises', 'prone_ytw_raises', 'Upper back and posture. 8–10 of each shape.',
+      [r('Prone Y-T-W raises', 8, 'Face down, chest slightly up; raise the arms into a Y, then a T, then a W, squeezing the shoulder blades for 2 s each rep.')]),
+    snack('Doorframe or table rows', 'table_rows', 'Upper back. 8–12 reps.',
+      [r('Doorframe or table rows', 8, 'Grip a sturdy doorframe or the edge of a solid table and pull your chest to your hands, body rigid.')]),
+    snack('Bent-over rows', 'bent_over_rows', 'Upper back and biceps, with dumbbells or a band. 10–12 reps.',
+      [r('Bent-over rows', 10, 'Hinge at the hips with a flat back; pull the weights or band toward your ribs.')]),
+    snack('Pike push-ups', 'pike_push_ups', 'Shoulders. 6–10 reps.',
+      [r('Pike push-ups', 6, 'Hips high in a V; bend the elbows to lower the crown of your head toward the floor, then press back up.')]),
+    snack('Lateral raises', 'lateral_raises', 'Shoulders, with light dumbbells, a band or water bottles. 12–15 reps.',
+      [r('Lateral raises', 12, 'Raise the arms out to the sides until level with the floor; lower slowly.')]),
+    snack('Overhead press', 'overhead_press', 'Shoulders, with dumbbells or a band. 10–12 reps.',
+      [r('Overhead press', 10, 'Press straight overhead without arching the lower back.')]),
+    snack('Chair or couch dips', 'chair_dips', 'Triceps. 8–12 reps.',
+      [r('Chair or couch dips', 8, 'Hands beside your hips on a sturdy edge; bend the elbows straight back to lower, then press up.')]),
+    snack('Overhead triceps extensions', 'overhead_triceps_extensions', 'Triceps, with one dumbbell or a band. 10–12 reps.',
+      [r('Overhead triceps extensions', 10, 'Weight overhead in both hands; lower it behind your head with the elbows pointing forward.')]),
+    snack('Biceps curls', 'biceps_curls', 'Biceps, with dumbbells or a band. 10–12 reps.',
+      [r('Biceps curls', 10, 'Palms up; curl without swinging and lower slowly.')]),
+    snack('Hammer curls', 'hammer_curls', 'Biceps and forearms. 10–12 reps.',
+      [r('Hammer curls', 10, 'Palms facing in; curl without swinging and lower slowly.')]),
+    snack('Forearm plank', 'forearm_plank', 'Deep core. Hold 30–60 s.',
+      [h('Forearm plank', 30, 'A straight line from head to heels; brace the abs and glutes.')]),
+    snack('Side planks', 'side_planks', 'Obliques and waist. Hold 20–30 s per side.',
+      [h('Side plank', 20, 'Hips lifted, body in one line; hold, then switch sides.', { perSide: true })]),
+    snack('Dead bugs', 'dead_bugs', 'Deep core. 8–10 per side.',
+      [r('Dead bugs', 8, 'On your back, arms up, knees at 90°; lower the opposite arm and leg without the low back lifting.', { perSide: true })]),
+    snack('Bird-dogs', 'bird_dogs', 'Core and posture. 8 per side.',
+      [r('Bird-dogs', 8, 'From hands and knees, reach one arm forward and the opposite leg back; pause 2 s, then switch.', { perSide: true })]),
+    snack('Light press and curls', 'light_press_and_curls', 'A gentle upper-body reset. 10 reps each.', [
+      r('Overhead press (light)', 10, 'Light weight; press straight overhead without arching.'),
+      r('Biceps curls (light)', 10, 'Light weight; curl and lower slowly.'),
+    ]),
+  ]
+  return list.map((spec, i) => ({ n: 12 + i, ...spec }))
+}
 
 const starterId = (n: number) => Id.of(`5a17e000-0000-4000-8000-${String(n).padStart(12, '0')}`)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjustExercise, estimateMinutes, exerciseToJSON, parseExercise, progressExercise, type Exercise } from './exercise.js'
+import { CUE_MAX, adjustExercise, estimateMinutes, exerciseToJSON, parseExercise, progressExercise, type Exercise } from './exercise.js'
 import { DomainError } from '../core/domain-error.js'
 
 const pushups: Exercise = { name: 'Push-ups', sets: 3, target: { kind: 'reps', amount: 10 }, restSeconds: 60, progression: { field: 'amount', step: 1 } }
@@ -24,6 +24,29 @@ describe('parseExercise / exerciseToJSON', () => {
     expect(code(() => parseExercise({ name: 'x', sets: 1, target: { kind: 'reps', amount: 0 } }))).toBe('INVALID_QUANTITY')
     expect(code(() => parseExercise({ name: 'x', sets: 1, target: { kind: 'reps', amount: 1 }, load: -1 }))).toBe('INVALID_QUANTITY')
     expect(code(() => parseExercise({ name: 'x', sets: 1, target: { kind: 'reps', amount: 1 }, progression: { field: 'sets', step: 1 } }))).toBe('MALFORMED_JSON')
+  })
+})
+
+describe('cue and perSide', () => {
+  it('round-trips a trimmed cue and perSide, dropping an empty cue and a false perSide', () => {
+    const e = parseExercise({ name: 'Dead bugs', sets: 2, target: { kind: 'reps', amount: 8 }, cue: '  Keep the low back down ', perSide: true })
+    expect(e.cue).toBe('Keep the low back down')
+    expect(e.perSide).toBe(true)
+    expect(parseExercise(exerciseToJSON(e))).toEqual(e)
+    const plain = parseExercise({ name: 'x', sets: 1, target: { kind: 'reps', amount: 1 }, cue: '  ', perSide: false })
+    expect(Object.keys(exerciseToJSON(plain))).toEqual(['name', 'sets', 'target'])
+  })
+
+  it('rejects a non-string or over-long cue and a non-boolean perSide', () => {
+    const base = { name: 'x', sets: 1, target: { kind: 'reps', amount: 1 } }
+    expect(code(() => parseExercise({ ...base, cue: 3 }))).toBe('MALFORMED_JSON')
+    expect(code(() => parseExercise({ ...base, cue: 'a'.repeat(CUE_MAX + 1) }))).toBe('INVALID_QUANTITY')
+    expect(code(() => parseExercise({ ...base, perSide: 'yes' }))).toBe('MALFORMED_JSON')
+  })
+
+  it('survives adjustments', () => {
+    const e = parseExercise({ name: 'Bird-dogs', sets: 2, target: { kind: 'reps', amount: 8 }, cue: 'Pause 2 s', perSide: true })
+    expect(adjustExercise(e, 'amount', 1)).toMatchObject({ cue: 'Pause 2 s', perSide: true, target: { amount: 9 } })
   })
 })
 

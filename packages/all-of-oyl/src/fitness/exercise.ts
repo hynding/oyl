@@ -19,7 +19,14 @@ export interface Exercise {
   readonly restSeconds?: number
   /** "Apply progression" adds `step` to `field` (reps/seconds/distance → `amount`, or `load`). */
   readonly progression?: { readonly field: 'amount' | 'load'; readonly step: number }
+  /** A one-line how-to ("Squeeze the shoulder blades for 2 s"). */
+  readonly cue?: string
+  /** The target counts once per side (dead bugs, side planks). */
+  readonly perSide?: true
 }
+
+/** Longest cue an exercise may carry. */
+export const CUE_MAX = 200
 
 const TARGET_KINDS: readonly TargetKind[] = ['reps', 'seconds', 'distance']
 const positive = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0
@@ -28,7 +35,7 @@ const nonNegative = (n: unknown): n is number => typeof n === 'number' && Number
 /** Validate and normalize an exercise shape (throws MALFORMED_JSON / INVALID_QUANTITY). */
 export function parseExercise(shape: unknown): Exercise {
   if (typeof shape !== 'object' || shape === null) throw new DomainError('MALFORMED_JSON', 'not an exercise shape')
-  const { name, sets, target, load, restSeconds, progression } = shape as Record<string, unknown>
+  const { name, sets, target, load, restSeconds, progression, cue, perSide } = shape as Record<string, unknown>
   if (typeof name !== 'string' || name.trim() === '') throw new DomainError('MALFORMED_JSON', 'an exercise needs a name')
   if (typeof target !== 'object' || target === null) throw new DomainError('MALFORMED_JSON', `exercise "${name}" has no target`)
   const { kind, amount } = target as Record<string, unknown>
@@ -37,6 +44,10 @@ export function parseExercise(shape: unknown): Exercise {
   if (!positive(amount)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" needs a positive target`)
   if (load !== undefined && !nonNegative(load)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a negative load`)
   if (restSeconds !== undefined && !nonNegative(restSeconds)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a negative rest`)
+  if (cue !== undefined && typeof cue !== 'string') throw new DomainError('MALFORMED_JSON', `exercise "${name}" has a malformed cue`)
+  const trimmedCue = typeof cue === 'string' ? cue.trim().replace(/\s+/g, ' ') : ''
+  if (trimmedCue.length > CUE_MAX) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a cue over ${CUE_MAX} characters`)
+  if (perSide !== undefined && typeof perSide !== 'boolean') throw new DomainError('MALFORMED_JSON', `exercise "${name}" has a malformed perSide`)
   let parsedProgression: Exercise['progression']
   if (progression !== undefined) {
     const { field, step } = (progression ?? {}) as Record<string, unknown>
@@ -50,6 +61,8 @@ export function parseExercise(shape: unknown): Exercise {
     ...(load !== undefined ? { load: load as number } : {}),
     ...(restSeconds !== undefined ? { restSeconds: restSeconds as number } : {}),
     ...(parsedProgression !== undefined ? { progression: parsedProgression } : {}),
+    ...(trimmedCue !== '' ? { cue: trimmedCue } : {}),
+    ...(perSide === true ? { perSide: true as const } : {}),
   }
 }
 
@@ -62,6 +75,8 @@ export function exerciseToJSON(e: Exercise): Record<string, unknown> {
     ...(e.load !== undefined ? { load: e.load } : {}),
     ...(e.restSeconds !== undefined ? { restSeconds: e.restSeconds } : {}),
     ...(e.progression !== undefined ? { progression: { field: e.progression.field, step: e.progression.step } } : {}),
+    ...(e.cue !== undefined ? { cue: e.cue } : {}),
+    ...(e.perSide === true ? { perSide: true } : {}),
   }
 }
 
