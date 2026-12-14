@@ -23,12 +23,10 @@ describe('PlannedWorkout slot', () => {
     expect('slot' in (new PlannedWorkout({ title: 'x', day: DayKey.of('2026-12-14'), exercises }).toJSON().details as object)).toBe(false)
   })
 
-  it('rejects an unknown slot', () => {
+  it('reads an unknown slot (a newer build\'s) as any time instead of refusing the row', () => {
     const json = new PlannedWorkout({ title: 'x', day: DayKey.of('2026-12-14'), slot: 'midday', exercises }).toJSON()
     ;(json.details as Record<string, unknown>).slot = 'brunch'
-    let caught: unknown
-    try { PlannedWorkout.fromJSON(json) } catch (e) { caught = e }
-    expect((caught as DomainError).code).toBe('MALFORMED_JSON')
+    expect(PlannedWorkout.fromJSON(json).slot).toBeUndefined()
   })
 
   it('orders a day by slot: morning, midday, evening, then any time', () => {

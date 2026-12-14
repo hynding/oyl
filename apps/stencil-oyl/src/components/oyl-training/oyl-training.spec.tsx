@@ -25,6 +25,7 @@ async function stores(entries: Entry[] = [], activities: Activity[] = [run], pla
       add: vi.fn(async (p: Plan) => { planned.push(p); pRev.set(pRev.get() + 1); return p }),
       complete: vi.fn(async (id: string, on: DayKey, entryId?: string) => { planned.find((p) => p.id === id)!.complete(on, entryId as any); pRev.set(pRev.get() + 1) }),
       remove: vi.fn(async (id: string) => { const i = planned.findIndex((p) => p.id === id); if (i >= 0) planned.splice(i, 1); pRev.set(pRev.get() + 1) }),
+      cancel: vi.fn(async (id: string) => { planned.find((p) => p.id === id)!.cancel(); pRev.set(pRev.get() + 1) }),
     },
     routines: { all: () => [routine], save: vi.fn(async (r: WorkoutRoutine) => r), remove: vi.fn(async () => {}) },
     journal: {
@@ -99,13 +100,20 @@ describe('oyl-training', () => {
     expect(row.action).toBeUndefined()
   })
 
-  it('removing a planned workout goes through the planner', async () => {
+  it('removing an open planned workout cancels it (so Repeat never brings it back); a done one is deleted', async () => {
     const w = new PlannedWorkout({ title: 'Push day', day: today(), exercises: routine.exercises })
-    const s = await stores([], [run], [w])
+    const done = new PlannedWorkout({ title: 'Easy run', day: today(), exercises: routine.exercises })
+    done.complete(today())
+    const s = await stores([], [run], [w, done])
     const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
-    q(root, '[data-role="workouts"] oyl-item-row')!.dispatchEvent(new CustomEvent('remove', { detail: w.id, bubbles: true, composed: true }))
+    const rowFor = (id: string) => (qa(root, '[data-role="workouts"] oyl-item-row') as any[]).find((r) => r.itemId === id)!
+    rowFor(w.id).dispatchEvent(new CustomEvent('remove', { detail: w.id, bubbles: true, composed: true }))
     await flush(); await waitForChanges()
-    expect(s.planner.remove).toHaveBeenCalledWith(w.id)
+    expect(s.planner.cancel).toHaveBeenCalledWith(w.id)
+    expect(s.planner.remove).not.toHaveBeenCalled()
+    rowFor(done.id).dispatchEvent(new CustomEvent('remove', { detail: done.id, bubbles: true, composed: true }))
+    await flush(); await waitForChanges()
+    expect(s.planner.remove).toHaveBeenCalledWith(done.id)
     expect(q(root, '[data-role="workouts"]')).toBeNull()
   })
 

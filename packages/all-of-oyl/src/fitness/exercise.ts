@@ -45,8 +45,8 @@ export function parseExercise(shape: unknown): Exercise {
   if (load !== undefined && !nonNegative(load)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a negative load`)
   if (restSeconds !== undefined && !nonNegative(restSeconds)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a negative rest`)
   if (cue !== undefined && typeof cue !== 'string') throw new DomainError('MALFORMED_JSON', `exercise "${name}" has a malformed cue`)
-  const trimmedCue = typeof cue === 'string' ? cue.trim().replace(/\s+/g, ' ') : ''
-  if (trimmedCue.length > CUE_MAX) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a cue over ${CUE_MAX} characters`)
+  // Cut rather than refuse: a stored row must never fail the boot over a long cue.
+  const trimmedCue = typeof cue === 'string' ? cue.trim().replace(/\s+/g, ' ').slice(0, CUE_MAX).trim() : ''
   if (perSide !== undefined && typeof perSide !== 'boolean') throw new DomainError('MALFORMED_JSON', `exercise "${name}" has a malformed perSide`)
   let parsedProgression: Exercise['progression']
   if (progression !== undefined) {

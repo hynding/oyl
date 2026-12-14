@@ -17,6 +17,7 @@ export interface WorkoutPlanner extends PlanWriter {
   /** Canceled plans of a day (agendaFor leaves them out) — Repeat must not bring them back. */
   canceledOn(day: DayKey): readonly Plan[]
   complete(id: Id, on: DayKey, entryId?: Id): Promise<unknown>
+  cancel(id: Id): Promise<unknown>
   remove(id: Id): Promise<unknown>
 }
 
@@ -121,7 +122,6 @@ export class OylTraining {
       this.repeatStatus = `Added ${added} of ${copies.length}, then saving failed (${why}). Try again to add the rest.`
     } finally {
       this.repeating = false
-      this.announcement = this.repeatStatus
     }
   }
 
@@ -155,7 +155,9 @@ export class OylTraining {
 
   private onWorkoutRemove = (e: CustomEvent<string>) => {
     e.stopPropagation()
-    void this.planner.remove(e.detail as Id)
+    // An open plan is canceled, not deleted: the tombstone keeps Repeat from planning it again.
+    const w = this.workouts.find((x) => x.id === e.detail)
+    void (w?.status === 'open' ? this.planner.cancel(w.id) : this.planner.remove(e.detail as Id))
     this.announcement = 'Planned workout removed'
   }
 

@@ -20,10 +20,11 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
 
 ## Domain (`@oyl/all-of-oyl`)
 
-- `Exercise` gains `cue?: string` (trimmed, ≤ 200 chars, empty dropped) and `perSide?: true`.
+- `Exercise` gains `cue?: string` (trimmed, cut to 200 chars on read rather than refused, empty
+  dropped) and `perSide?: true`.
   `exerciseTarget` reads "8 reps per side" / "20 s per side".
 - `PlannedWorkout` gains `slot?: WorkoutSlot` (`'morning' | 'midday' | 'evening'`), stored in
-  `details.slot`; an unknown slot is malformed. `compareWorkouts` orders a day's plans by slot
+  `details.slot`; an unknown slot (a newer build's) reads as "any time" so one row never fails the boot. `compareWorkouts` orders a day's plans by slot
   (morning, midday, evening, then unslotted) and keeps the rest stable.
 - `repeatWeek(source, existing, weeks)` (`plan/repeat-week.ts`): copies each source planned
   workout `7·k` days later for `k = 1…weeks` as a fresh open plan (same title, slot, routineId,
@@ -44,10 +45,18 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
   were added. One run at a time (disabled while saving); a failed save reports "Added k of n"
   and a retry adds only what's missing.
 - Planner rows label planned workouts the same way ("Midday · Snack: Rows").
+- Removing an **open** planned workout on Training cancels it (a tombstone, hidden like a
+  delete) so Repeat never plans it again; a done one is deleted.
+
+## Deploy note
+
+A tab still running the previous build drops `slot`, `cue` and `perSide` if it re-saves a
+record (its reader keeps only the keys it knows inside `details` and exercises). Reload open
+tabs after the deploy. vanilla-oyl is not deployed.
 
 ## Starter library: "Exercise snacks"
 
-Fifteen one-exercise routines, slugs `snack_*`, named "Snack: <exercise>", appended to
+Fifteen short routines (one exercise each, except "Light press and curls" with two), slugs `snack_*`, category `strength` (Bird-dogs `mobility`), named "Snack: <exercise>", appended to
 `starterRoutines()` with fixed ids (12–26), published by the existing Status button: prone
 Y-T-W raises, doorframe/table rows, bent-over rows, pike push-ups, lateral raises, overhead
 press, chair dips, overhead triceps extension, biceps curls, hammer curls, forearm plank, side

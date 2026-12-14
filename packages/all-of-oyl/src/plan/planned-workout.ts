@@ -8,6 +8,9 @@ import { type Exercise, exerciseToJSON, parseExercise } from '../fitness/exercis
 export type WorkoutSlot = 'morning' | 'midday' | 'evening'
 export const WORKOUT_SLOTS: readonly WorkoutSlot[] = ['morning', 'midday', 'evening']
 
+/** Tolerant read: a slot this build doesn't know (a newer build's) reads as "any time" rather than failing the row. */
+const knownSlot = (s: unknown): s is WorkoutSlot => (WORKOUT_SLOTS as readonly unknown[]).includes(s)
+
 /** A day's planned workouts in slot order (morning, midday, evening, then any time); stable otherwise. */
 export function compareWorkouts(a: PlannedWorkout, b: PlannedWorkout): number {
   const rank = (w: PlannedWorkout) => (w.slot === undefined ? WORKOUT_SLOTS.length : WORKOUT_SLOTS.indexOf(w.slot))
@@ -64,8 +67,7 @@ export class PlannedWorkout extends Plan {
       throw new DomainError('MALFORMED_JSON', 'not a planned-workout shape')
     }
     const { routineId, slot, exercises } = details as Record<string, unknown>
-    if (!Array.isArray(exercises) || (routineId !== undefined && typeof routineId !== 'string')
-      || (slot !== undefined && !(WORKOUT_SLOTS as readonly unknown[]).includes(slot))) {
+    if (!Array.isArray(exercises) || (routineId !== undefined && typeof routineId !== 'string')) {
       throw new DomainError('MALFORMED_JSON', 'not a planned-workout shape')
     }
     let parsedRoutineId: Id | undefined
@@ -73,7 +75,7 @@ export class PlannedWorkout extends Plan {
       throw new DomainError('MALFORMED_JSON', 'planned-workout has a malformed routineId')
     }
     const plan = new PlannedWorkout(
-      { id: base.id, title: base.title, day: base.due, ...(parsedRoutineId !== undefined ? { routineId: parsedRoutineId } : {}), ...(slot !== undefined ? { slot: slot as WorkoutSlot } : {}), exercises: exercises.map(parseExercise) },
+      { id: base.id, title: base.title, day: base.due, ...(parsedRoutineId !== undefined ? { routineId: parsedRoutineId } : {}), ...(knownSlot(slot) ? { slot } : {}), exercises: exercises.map(parseExercise) },
       extra,
     )
     plan.adoptBase(base)

@@ -115,7 +115,7 @@ function snacks(): Spec[] {
     snack('Dead bugs', 'dead_bugs', 'Deep core. 8–10 per side.',
       [r('Dead bugs', 8, 'On your back, arms up, knees at 90°; lower the opposite arm and leg without the low back lifting.', { perSide: true })]),
     snack('Bird-dogs', 'bird_dogs', 'Core and posture. 8 per side.',
-      [r('Bird-dogs', 8, 'From hands and knees, reach one arm forward and the opposite leg back; pause 2 s, then switch.', { perSide: true })]),
+      [r('Bird-dogs', 8, 'From hands and knees, reach one arm forward and the opposite leg back; pause 2 s, then switch.', { perSide: true })], 'mobility'),
     snack('Light press and curls', 'light_press_and_curls', 'A gentle upper-body reset. 10 reps each.', [
       r('Overhead press (light)', 10, 'Light weight; press straight overhead without arching.'),
       r('Biceps curls (light)', 10, 'Light weight; curl and lower slowly.'),
