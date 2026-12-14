@@ -44,10 +44,10 @@ export function parseExercise(shape: unknown): Exercise {
   if (!positive(amount)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" needs a positive target`)
   if (load !== undefined && !nonNegative(load)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a negative load`)
   if (restSeconds !== undefined && !nonNegative(restSeconds)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a negative rest`)
-  if (cue !== undefined && typeof cue !== 'string') throw new DomainError('MALFORMED_JSON', `exercise "${name}" has a malformed cue`)
-  // Cut rather than refuse: a stored row must never fail the boot over a long cue.
-  const trimmedCue = typeof cue === 'string' ? cue.trim().replace(/\s+/g, ' ').slice(0, CUE_MAX).trim() : ''
-  if (perSide !== undefined && typeof perSide !== 'boolean') throw new DomainError('MALFORMED_JSON', `exercise "${name}" has a malformed perSide`)
+  // Optional extras are read tolerantly — a stored row must never fail the boot over one:
+  // a non-string cue or non-true perSide is dropped, a long cue is cut (by code point, so an
+  // emoji is never split into a lone surrogate).
+  const trimmedCue = typeof cue === 'string' ? Array.from(cue.trim().replace(/\s+/g, ' ')).slice(0, CUE_MAX).join('').trim() : ''
   let parsedProgression: Exercise['progression']
   if (progression !== undefined) {
     const { field, step } = (progression ?? {}) as Record<string, unknown>

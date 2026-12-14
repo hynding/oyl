@@ -1,5 +1,5 @@
 import { render, h, describe, it, expect, vi } from '@stencil/vitest'
-import { DayKey, Task } from '@oyl/all-of-oyl'
+import { DayKey, PlannedWorkout, Task } from '@oyl/all-of-oyl'
 import { formatDayHeading } from '@oyl/all-of-oyl/format'
 import { core } from '../../../vitest-setup.js'
 
@@ -12,7 +12,7 @@ const today = () => DayKey.from(new Date(), 'UTC')
 const rowTitles = (root: HTMLElement, scope = '') => qa(root, `${scope} oyl-plan-row`).map((r) => (r as any).plan.title)
 
 /** A planner store fake, reactive through the bundle's signal. */
-async function fakeStore(plans: Task[] = []) {
+async function fakeStore(plans: (Task | PlannedWorkout)[] = []) {
   const { signal } = await core()
   const revision = signal(0)
   const all = [...plans]
@@ -22,7 +22,7 @@ async function fakeStore(plans: Task[] = []) {
     overdue: (day: DayKey) => { revision.get(); return all.filter((p) => p.status === 'open' && p.due!.compare(day) < 0) },
     agendaFor: (day: DayKey) => { revision.get(); return all.filter((p) => p.status !== 'canceled' && p.due!.equals(day)) },
     canceledOn: (day: DayKey) => { revision.get(); return all.filter((p) => p.status === 'canceled' && p.due!.equals(day)) },
-    add: vi.fn(async (p: Task) => { all.push(p); bump(); return p }),
+    add: vi.fn(async (p: Task | PlannedWorkout) => { all.push(p); bump(); return p }),
     complete: vi.fn(async (id: string, on: DayKey) => { all.find((p) => p.id === id)?.complete(on); bump() }),
     cancel: vi.fn(async (id: string) => { all.find((p) => p.id === id)?.cancel(); bump() }),
     remove: vi.fn(async (id: string) => { const i = all.findIndex((p) => p.id === id); if (i >= 0) all.splice(i, 1); bump() }),
@@ -112,5 +112,17 @@ describe('oyl-planner', () => {
     const { root } = await render(<oyl-planner store={store} tz="UTC" />)
     const dotted = [...nav(root).shadowRoot!.querySelectorAll('[data-day]')].filter((p) => p.querySelector('.dot')).map((p) => p.getAttribute('data-day'))
     expect(dotted).toEqual([t.addDays(2).value])
+  })
+
+  it('a planned workout is never hard-deleted while open and its tombstone stays hidden, so Repeat never re-plans it', async () => {
+    const w = new PlannedWorkout({ title: 'Snack: Rows', day: today(), slot: 'midday', exercises: [{ name: 'Rows', sets: 2, target: { kind: 'reps', amount: 10 } }] })
+    const store = await fakeStore([w])
+    const { root, waitForChanges } = await render(<oyl-planner store={store} tz="UTC" />)
+    expect(rowTitles(root)).toEqual(['Snack: Rows'])
+    q(root, 'oyl-plan-row')!.dispatchEvent(new CustomEvent('remove', { detail: w.id, bubbles: true, composed: true }))
+    await flush(); await waitForChanges()
+    expect(store.cancel).toHaveBeenCalledWith(w.id)
+    expect(store.remove).not.toHaveBeenCalled()
+    expect(rowTitles(root)).toEqual([])
   })
 })

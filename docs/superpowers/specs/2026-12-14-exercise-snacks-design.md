@@ -45,8 +45,9 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
   were added. One run at a time (disabled while saving); a failed save reports "Added k of n"
   and a retry adds only what's missing.
 - Planner rows label planned workouts the same way ("Midday · Snack: Rows").
-- Removing an **open** planned workout on Training cancels it (a tombstone, hidden like a
-  delete) so Repeat never plans it again; a done one is deleted.
+- Removing an **open** planned workout, on Training or the Planner, cancels it; canceled planned
+  workouts are hidden on both screens, so the tombstone looks like a delete and Repeat never
+  plans it again. A done one is deleted.
 
 ## Deploy note
 

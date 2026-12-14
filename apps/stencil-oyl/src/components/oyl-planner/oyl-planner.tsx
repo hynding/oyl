@@ -43,7 +43,8 @@ export class OylPlanner {
       const today = this.today()
       this.day = day
       this.overdue = day.equals(today) ? [...this.store.overdue(today)] : []
-      this.agenda = [...this.store.agendaFor(day), ...this.store.canceledOn(day)]
+      // A canceled planned workout is Repeat's tombstone, not something to show (see onRemove).
+      this.agenda = [...this.store.agendaFor(day), ...this.store.canceledOn(day).filter((pl) => pl.kind !== 'planned-workout')]
     })
   }
 
@@ -93,9 +94,15 @@ export class OylPlanner {
     this.announcement = 'Canceled'
   }
 
+  /**
+   * Delete. An open planned workout is canceled instead (and hidden): the tombstone keeps
+   * Training's "Repeat this week" from planning it again.
+   */
   private onRemove = (e: CustomEvent<Id>) => {
     e.stopPropagation()
-    void this.store.remove(e.detail)
+    const plan = this.agenda.find((pl) => pl.id === e.detail)
+    const tombstone = plan?.kind === 'planned-workout' && plan.status === 'open'
+    void (tombstone ? this.store.cancel(e.detail) : this.store.remove(e.detail)).catch(() => { this.announcement = 'Could not delete' })
     this.announcement = 'Deleted'
   }
 

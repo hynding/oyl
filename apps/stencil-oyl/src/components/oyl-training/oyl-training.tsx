@@ -112,17 +112,20 @@ export class OylTraining {
     const later = Array.from({ length: 7 * weeks }, (_, i) => this.everyWorkoutOn(start.addDays(7 + i))).flat()
     const copies = repeatWeek(source, later, weeks)
     let added = 0
+    let status: string
     try {
       for (const copy of copies) { await this.planner.add(copy); added++ }
-      this.repeatStatus = added === 0
+      status = added === 0
         ? 'Already planned: nothing new to add'
         : `Added ${added} workout${added === 1 ? '' : 's'} over the next ${weeks} week${weeks === 1 ? '' : 's'}`
     } catch (err) {
       const why = err instanceof Error ? err.message : String(err)
-      this.repeatStatus = `Added ${added} of ${copies.length}, then saving failed (${why}). Try again to add the rest.`
+      status = `Added ${added} of ${copies.length}, then saving failed (${why}). Try again to add the rest.`
     } finally {
       this.repeating = false
     }
+    // Only report under the week that was copied (the person may have moved on meanwhile).
+    if (weekOf(this.daySignal.get()).start.equals(start)) this.repeatStatus = status
   }
 
   private onRepeat = () => { void this.repeat() }
@@ -158,6 +161,7 @@ export class OylTraining {
     // An open plan is canceled, not deleted: the tombstone keeps Repeat from planning it again.
     const w = this.workouts.find((x) => x.id === e.detail)
     void (w?.status === 'open' ? this.planner.cancel(w.id) : this.planner.remove(e.detail as Id))
+      .catch(() => { this.announcement = 'Could not remove the planned workout' })
     this.announcement = 'Planned workout removed'
   }
 
