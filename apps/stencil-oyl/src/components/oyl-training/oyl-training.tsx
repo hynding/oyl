@@ -1,8 +1,8 @@
 import { Component, Element, Prop, State, h } from '@stencil/core'
-import { Activity, DayKey, WORKOUT_ACTIVITY, workoutSession, type ActivitySession, type Entry, type Id, type Plan, type PlannedWorkout, type Units } from '@oyl/all-of-oyl'
+import { Activity, DayKey, WORKOUT_ACTIVITY, compareWorkouts, repeatWeek, weekOf, workoutSession, type ActivitySession, type Entry, type Id, type Plan, type PlannedWorkout, type Units } from '@oyl/all-of-oyl'
 import { signal, effect, now, type Signal } from '@oyl/all-of-oyl/client'
 import { estimateMinutes } from '@oyl/all-of-oyl'
-import { exerciseLine, formatDayHeading } from '@oyl/all-of-oyl/format'
+import { exerciseLine, formatDayHeading, workoutLabel } from '@oyl/all-of-oyl/format'
 import { isEditableTarget } from '../../lib/keys.js'
 import { sessionLabel, sessionLines, sessionValue } from '../../training/format.js'
 import type { ActivitiesStore, SessionWriter } from '../oyl-activity-form/oyl-activity-form.js'
@@ -19,6 +19,7 @@ export interface WorkoutPlanner extends PlanWriter {
 }
 
 const MARK_DONE = { act: 'done', label: 'Mark done' } as const
+const REPEAT_WEEKS = [1, 2, 3, 4, 6, 8, 12].map((n) => ({ value: String(n), label: `${n} week${n === 1 ? '' : 's'}` }))
 
 /**
  * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
@@ -44,6 +45,8 @@ export class OylTraining {
   @State() catalog: readonly Activity[] = []
   @State() workouts: readonly PlannedWorkout[] = []
   @State() announcement = ''
+  @State() repeatWeeks = 4
+  @State() repeatStatus = ''
 
   private daySignal!: Signal<DayKey>
   private stop = () => {}
@@ -73,8 +76,37 @@ export class OylTraining {
     return this.store.entriesOn(day).filter((e) => e.kind === 'activity-session') as ActivitySession[]
   }
 
+  /** The day's planned workouts in time-of-day order (morning, midday, evening, any time). */
   private workoutsOn(day: DayKey): PlannedWorkout[] {
-    return this.planner.agendaFor(day).filter((p) => p.kind === 'planned-workout') as PlannedWorkout[]
+    return (this.planner.agendaFor(day).filter((p) => p.kind === 'planned-workout') as PlannedWorkout[]).sort(compareWorkouts)
+  }
+
+  /** Planned workouts on every day of a range of `days` days starting at `start`. */
+  private workoutsFrom(start: DayKey, days: number): PlannedWorkout[] {
+    return Array.from({ length: days }, (_, i) => this.workoutsOn(start.addDays(i))).flat()
+  }
+
+  /** Copy the shown Monday–Sunday week forward; copies that already exist are skipped. */
+  private async repeat() {
+    const weeks = this.repeatWeeks
+    const { start } = weekOf(this.daySignal.get())
+    const source = this.workoutsFrom(start, 7)
+    const copies = repeatWeek(source, this.workoutsFrom(start.addDays(7), 7 * weeks), weeks)
+    for (const copy of copies) await this.planner.add(copy)
+    const n = copies.length
+    this.repeatStatus = n === 0
+      ? 'Already planned: nothing new to add'
+      : `Added ${n} workout${n === 1 ? '' : 's'} over the next ${weeks} week${weeks === 1 ? '' : 's'}`
+    this.announcement = this.repeatStatus
+  }
+
+  private onRepeat = () => { void this.repeat() }
+
+  private onRepeatWeeks = (e: CustomEvent<{ value: string }>) => {
+    e.stopPropagation()
+    const n = Number(e.detail.value)
+    if (Number.isInteger(n) && n >= 1 && n <= 12) this.repeatWeeks = n
+    this.repeatStatus = ''
   }
 
   /** Log the workout as one session against the "Workout" activity, then complete the plan with it. */
@@ -120,6 +152,7 @@ export class OylTraining {
 
   private setDay(day: DayKey) {
     this.daySignal.set(day)
+    this.repeatStatus = ''
     this.announcement = `Showing ${formatDayHeading(day)}`
   }
 
@@ -165,7 +198,7 @@ export class OylTraining {
                 <li key={`${w.id}:${w.status}`}>
                   <oyl-item-row
                     itemId={w.id}
-                    label={w.title}
+                    label={workoutLabel(w)}
                     lines={w.exercises.map((x) => exerciseLine(x, this.units))}
                     value={w.status === 'done' ? 'Done' : `~${estimateMinutes(w.exercises)} min`}
                     tone={w.status === 'done' ? 'ok' : undefined}
@@ -177,6 +210,11 @@ export class OylTraining {
                 </li>
               ))}
             </ol>
+            <div class="repeat" data-role="repeat">
+              <ui-select name="repeatWeeks" label="Repeat this week's workouts for" options={REPEAT_WEEKS} value={String(this.repeatWeeks)} onUiChange={this.onRepeatWeeks} />
+              <ui-button data-act="repeat-week" onClick={this.onRepeat}>Repeat</ui-button>
+              <p data-role="repeat-status" aria-live="polite">{this.repeatStatus}</p>
+            </div>
           </section>
         )}
         <oyl-workout-planner routines={this.routines} planner={this.planner} day={day} units={this.units} onPlanned={this.onPlanned} />

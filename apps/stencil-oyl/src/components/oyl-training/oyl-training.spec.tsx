@@ -107,4 +107,41 @@ describe('oyl-training', () => {
     expect(s.planner.remove).toHaveBeenCalledWith(w.id)
     expect(q(root, '[data-role="workouts"]')).toBeNull()
   })
+
+  it('orders the day\'s planned workouts by time of day and labels them with it', async () => {
+    const t = today()
+    const any = new PlannedWorkout({ title: 'Walk', day: t, exercises: routine.exercises })
+    const mid = new PlannedWorkout({ title: 'Rows', day: t, slot: 'midday', exercises: routine.exercises })
+    const morn = new PlannedWorkout({ title: 'Y-T-W raises', day: t, slot: 'morning', exercises: routine.exercises })
+    const s = await stores([], [run], [any, mid, morn])
+    const { root } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
+    expect((qa(root, '[data-role="workouts"] oyl-item-row') as any[]).map((r) => r.label)).toEqual(['Morning · Y-T-W raises', 'Midday · Rows', 'Walk'])
+  })
+
+  it('"Repeat" copies the shown Monday–Sunday week forward and a second click adds nothing', async () => {
+    const mon = DayKey.of('2026-12-14')
+    const wed = mon.addDays(2)
+    const a = new PlannedWorkout({ title: 'Y-T-W raises', day: mon, slot: 'morning', exercises: routine.exercises })
+    const b = new PlannedWorkout({ title: 'Rows', day: wed, slot: 'midday', exercises: routine.exercises })
+    const s = await stores([], [run], [a, b])
+    const { root, waitForChanges } = await render(<oyl-training store={s.journal} activities={s.activities} planner={s.planner} routines={s.routines} tz="UTC" />)
+    q(root, 'oyl-day-nav')!.dispatchEvent(new CustomEvent('dayChange', { detail: wed, bubbles: true, composed: true }))
+    await waitForChanges()
+    const weeks = q(root, 'ui-select[name="repeatWeeks"]') as any
+    expect(weeks.value).toBe('4')
+    weeks.dispatchEvent(new CustomEvent('uiChange', { detail: { value: '2' }, bubbles: true, composed: true }))
+    await waitForChanges()
+    const button = q(root, 'ui-button[data-act="repeat-week"]')!
+    ;(button.shadowRoot?.querySelector('button') ?? button).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+    await flush(); await flush(); await waitForChanges()
+    const added = s.planner.add.mock.calls.map((c) => c[0] as any)
+    expect(added.map((p) => `${p.due.value} ${p.slot} ${p.title}`)).toEqual([
+      '2026-12-21 morning Y-T-W raises', '2026-12-28 morning Y-T-W raises', '2026-12-23 midday Rows', '2026-12-30 midday Rows',
+    ])
+    expect(q(root, '[data-role="repeat-status"]')).toHaveTextContent('Added 4 workouts over the next 2 weeks')
+    ;(button.shadowRoot?.querySelector('button') ?? button).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+    await flush(); await flush(); await waitForChanges()
+    expect(s.planner.add).toHaveBeenCalledTimes(4)
+    expect(q(root, '[data-role="repeat-status"]')).toHaveTextContent('Already planned')
+  })
 })

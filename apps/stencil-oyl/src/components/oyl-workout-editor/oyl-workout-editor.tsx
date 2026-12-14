@@ -58,6 +58,7 @@ export class OylWorkoutEditor {
         {this.exercises.map((e, i) => (
           <li data-role="exercise" key={`${i}:${e.name}`}>
             <div class="name">{e.name}</div>
+            {e.cue && <p class="cue" data-role="cue">{e.cue}</p>}
             <div class="steppers">
               {FIELDS.map((field) => {
                 const label = this.label(e, field)

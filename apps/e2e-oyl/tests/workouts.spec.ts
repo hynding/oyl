@@ -104,3 +104,36 @@ test('the library is admin-managed: another person cannot change or delete it, o
   const back = ((await (await request.get(`${API_URL}/workout-routines/${mine}`, { headers: as(someone) })).json()) as { data: Record<string, unknown> }).data
   expect(back['visibility']).toBe('private')
 })
+
+test('exercise snacks: a cue, a time of day, and repeating the week forward, all persisted', async ({ page, signIn, hygiene }) => {
+  await signIn('/status')
+  await publishLibrary(page, hygiene)
+  await page.goto('/training')
+
+  await pickRoutine(page, 'Snack: Dead bugs')
+  await expect.poll(() => deepText(editor(page).locator('[data-role="cue"]'))).toContain('low back')
+  await expect(editor(page).locator('[data-field="amount"] output')).toHaveText('8 reps per side')
+  await planner(page).locator('ui-select[name="slot"] select').selectOption({ label: 'Midday' })
+  await act(page, 'plan').click()
+  await pickRoutine(page, 'Snack: Prone Y-T-W raises')
+  await planner(page).locator('ui-select[name="slot"] select').selectOption({ label: 'Morning' })
+  await act(page, 'plan').click()
+
+  await expect(workoutRows(page)).toHaveCount(2)
+  await expect.poll(() => workoutRows(page).evaluateAll((rows) => rows.map((r) => (r as unknown as { label: string }).label)))
+    .toEqual(['Morning · Snack: Prone Y-T-W raises', 'Midday · Snack: Dead bugs'])
+
+  await page.locator('oyl-training ui-select[name="repeatWeeks"] select').selectOption({ label: '1 week' })
+  await page.locator('oyl-training ui-button[data-act="repeat-week"] button').click()
+  await expect.poll(() => deepText(page.locator('oyl-training [data-role="repeat-status"]'))).toContain('Added 2 workouts over the next 1 week')
+
+  await awaitOutboxDrained(page)
+  await page.reload()
+  await expect(workoutRows(page)).toHaveCount(2)
+  await page.locator('oyl-training h3').first().click() // focus the screen (not an input) for the arrow keys
+  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowRight')
+  await expect(workoutRows(page)).toHaveCount(2)
+  await expect.poll(() => workoutRows(page).evaluateAll((rows) => rows.map((r) => (r as unknown as { label: string }).label)))
+    .toEqual(['Morning · Snack: Prone Y-T-W raises', 'Midday · Snack: Dead bugs'])
+  await expect.poll(() => deepText(workoutRows(page).nth(1))).toContain('Dead bugs: 2 × 8 reps per side')
+})

@@ -40,4 +40,13 @@ describe('oyl-workout-editor', () => {
     expect(btn(root, 0, 'restSeconds', -1).disabled).toBe(true)
     expect(btn(root, 0, 'amount', -1).disabled).toBe(false)
   })
+
+  it('shows an exercise\'s cue under its name, and "per side" on its target', async () => {
+    const deadBugs: Exercise = { name: 'Dead bugs', sets: 2, target: { kind: 'reps', amount: 8 }, perSide: true, cue: 'Keep the low back down.' }
+    const { root } = await render(<oyl-workout-editor exercises={[deadBugs, plank]} />)
+    const rows = qa(root, '[data-role="exercise"]')
+    expect(rows[0]!.querySelector('[data-role="cue"]')).toHaveTextContent('Keep the low back down.')
+    expect(rows[0]!.querySelectorAll('output')[1]!.textContent).toBe('8 reps per side')
+    expect(rows[1]!.querySelector('[data-role="cue"]')).toBeNull()
+  })
 })
