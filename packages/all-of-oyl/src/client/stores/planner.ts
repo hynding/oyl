@@ -112,14 +112,18 @@ export function createPlannerStore(plansRepo: PlansRepo) {
       const result = { total: copies.length, plannedWeeks, pastWeeks }
       // One save per copy (the server repo's saveMany is a loop of queued writes, not atomic):
       // a failure stops the run and what was saved is kept and counted, never re-planned blind.
-      const saved: Plan[] = []
+      let added = 0
       let error: string | undefined
       for (const copy of copies) {
-        try { saved.push(await plansRepo.save(copy)) } catch (err) { error = err instanceof Error ? err.message : String(err); break }
+        try {
+          const p = await plansRepo.save(copy)
+          added++
+          // A refresh mid-run (another tab's write) may already have hydrated it — like hydrate, never add twice.
+          if (!planner.get(p.id)) planner.add(p)
+        } catch (err) { error = err instanceof Error ? err.message : String(err); break }
       }
-      for (const p of saved) planner.add(p)
-      if (saved.length > 0) revision.set((n += 1))
-      return { added: saved.length, ...result, ...(error !== undefined ? { error } : {}) }
+      if (added > 0) revision.set((n += 1))
+      return { added, ...result, ...(error !== undefined ? { error } : {}) }
     },
 
     agendaFor(day: DayKey): readonly Plan[] {

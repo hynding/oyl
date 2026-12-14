@@ -215,6 +215,18 @@ describe('createPlannerStore', () => {
       expect(await store.repeatWorkoutsWeek(mon, 3, mon.addDays(10))).toMatchObject({ added: 0, total: 0, plannedWeeks: 2 })
     })
 
+    it('survives a refresh mid-run that already loaded a copy (another tab\'s write)', async () => {
+      const { repo } = setup()
+      let saves = 0
+      // After the first copy is saved, a refresh re-reads the repo — the copy included.
+      const racing = { list: () => repo.list(), saveMany: (x: Plan[]) => repo.saveMany(x), delete: (id: Id) => repo.delete(id),
+        save: async (p: Plan) => { const r = await repo.save(p); if (++saves === 2) await store.hydrate(); return r } } as unknown as PlansRepo
+      const store = createPlannerStore(racing)
+      await store.add(workout('Rows', mon))
+      expect(await store.repeatWorkoutsWeek(mon, 2, mon)).toMatchObject({ added: 2, total: 2 })
+      expect(store.peek().all()).toHaveLength(3)
+    })
+
     it('reports a failed save without throwing, keeping and counting what was saved before it', async () => {
       const { repo } = setup()
       const store = createPlannerStore(repo)

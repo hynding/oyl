@@ -18,8 +18,9 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
 - **Tolerant reads, lossless writes.** One odd stored row must never fail the bootstrap decode,
   and this build must not erase what a newer one stored: an unknown slot reads as "any time"
   but is written back; unknown keys inside `details` and inside each exercise ride through a
-  save (and through Repeat's copies); a non-string cue / non-boolean perSide is ignored; a long
-  cue is cut by code point.
+  save (and through Repeat's copies). Known fields with values this build can't use are
+  normalized, not kept: a non-string cue / non-`true` perSide is dropped, a long cue is cut by
+  code point.
 - Loads stay unset in the library: the person adds weight with the stepper (load − / + works
   from "none").
 

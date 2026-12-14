@@ -20,7 +20,7 @@ export interface WorkoutPlanner extends PlanWriter {
 }
 
 const MARK_DONE = { act: 'done', label: 'Mark done' } as const
-const REPEAT_WEEKS = [1, 2, 3, 4, 6, 8, 12].map((n) => ({ value: String(n), label: `${n} week${n === 1 ? '' : 's'}` }))
+const REPEAT_WEEKS = Array.from({ length: 12 }, (_, i) => i + 1).map((n) => ({ value: String(n), label: `${n} week${n === 1 ? '' : 's'}` }))
 
 /**
  * The day-scoped training screen: `oyl-day-nav` (dots on days with sessions or planned
@@ -51,6 +51,8 @@ export class OylTraining {
   /** The shown Monday–Sunday week has planned workouts (so Repeat has something to copy). */
   @State() weekHasWorkouts = false
   @State() repeating = false
+  /** The shown week's identity + its plans, to tell a real change from an unrelated effect run. */
+  private weekPrint = ''
 
   private daySignal!: Signal<DayKey>
   private stop = () => {}
@@ -63,9 +65,12 @@ export class OylTraining {
       this.sessions = this.sessionsOn(day).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())
       this.catalog = this.activities.all()
       this.workouts = this.workoutsOn(day)
-      this.weekHasWorkouts = this.workoutsFrom(weekOf(day).start, 7).length > 0
-      // Plans changed (or the day did): an earlier Repeat result no longer describes the week.
-      this.repeatStatus = ''
+      const week = this.workoutsFrom(weekOf(day).start, 7)
+      this.weekHasWorkouts = week.length > 0
+      // The shown week or its plans changed: an earlier Repeat result no longer describes it.
+      // (Not on unrelated runs — logging an activity must not wipe the message.)
+      const print = `${weekOf(day).start.value}|${week.map((w) => `${w.id}:${w.status}`).join(',')}`
+      if (print !== this.weekPrint) { this.weekPrint = print; this.repeatStatus = '' }
     })
   }
 
