@@ -33,7 +33,7 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
   evening, then any time); `Planner.agendaFor` lists planned workouts that way.
 - `repeatWeek(source, existing, weeks, notBefore?)` (`plan/repeat-week.ts`) copies a
   Monday–Sunday week into each of the next `weeks` weeks **that has no planned workout yet**
-  (open, done or canceled). Whole-week granularity keeps it predictable and needs no
+  (open or done; canceled ones are hidden, so they don't count). Whole-week granularity keeps it predictable and needs no
   bookkeeping: whatever the person removed or changed in an already-planned week stays as they
   left it, and repeating twice adds nothing. Canceled sources aren't copied; no copy lands
   before `notBefore` (today). Returns `{ copies, plannedWeeks, pastWeeks }`.

@@ -25,8 +25,12 @@ export interface Exercise {
   readonly perSide?: true
 }
 
-/** Longest cue an exercise may carry. */
+/** Longest cue an exercise may carry, in visible characters. */
 export const CUE_MAX = 200
+
+const graphemes = (s: string): string[] =>
+  typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((g) => g.segment) : Array.from(s)
+const cutCue = (s: string): string => { const g = graphemes(s); return g.length <= CUE_MAX ? s : g.slice(0, CUE_MAX).join('').trim() }
 
 const TARGET_KINDS: readonly TargetKind[] = ['reps', 'seconds', 'distance']
 const positive = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0
@@ -45,9 +49,9 @@ export function parseExercise(shape: unknown): Exercise {
   if (load !== undefined && !nonNegative(load)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a negative load`)
   if (restSeconds !== undefined && !nonNegative(restSeconds)) throw new DomainError('INVALID_QUANTITY', `exercise "${name}" has a negative rest`)
   // Optional extras are read tolerantly — a stored row must never fail the boot over one:
-  // a non-string cue or non-true perSide is dropped, a long cue is cut (by code point, so an
-  // emoji is never split into a lone surrogate).
-  const trimmedCue = typeof cue === 'string' ? Array.from(cue.trim().replace(/\s+/g, ' ')).slice(0, CUE_MAX).join('').trim() : ''
+  // a non-string cue or non-true perSide is dropped, a long cue is cut (by visible character,
+  // so an emoji is never split into a lone surrogate or a stray joiner).
+  const trimmedCue = typeof cue === 'string' ? cutCue(cue.trim().replace(/\s+/g, ' ')) : ''
   let parsedProgression: Exercise['progression']
   if (progression !== undefined) {
     const { field, step } = (progression ?? {}) as Record<string, unknown>

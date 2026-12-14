@@ -37,12 +37,14 @@ describe('cue and perSide', () => {
     expect(Object.keys(exerciseToJSON(plain))).toEqual(['name', 'sets', 'target'])
   })
 
-  it('reads odd extras tolerantly: drops a non-string cue or non-boolean perSide, cuts an over-long cue by code point', () => {
+  it('reads odd extras tolerantly: drops a non-string cue or non-boolean perSide, cuts an over-long cue by visible character', () => {
     const base = { name: 'x', sets: 1, target: { kind: 'reps', amount: 1 } }
     expect(parseExercise({ ...base, cue: null, perSide: 'yes' })).toEqual(base)
     const emoji = parseExercise({ ...base, cue: 'a'.repeat(CUE_MAX - 1) + '💪💪' }).cue!
-    expect(Array.from(emoji)).toHaveLength(CUE_MAX)
+    expect(Array.from(emoji)).toHaveLength(CUE_MAX) // 199 a + one 💪
     expect(emoji.endsWith('💪')).toBe(true)
+    const family = parseExercise({ ...base, cue: 'a'.repeat(CUE_MAX - 1) + '👨‍👩‍👧' + 'b' }).cue!
+    expect(family.endsWith('👨‍👩‍👧')).toBe(true)
     // A stored row is never refused for a long cue (one bad row would fail the whole boot): it is cut.
     expect(parseExercise({ ...base, cue: 'a'.repeat(CUE_MAX + 5) }).cue).toHaveLength(CUE_MAX)
   })

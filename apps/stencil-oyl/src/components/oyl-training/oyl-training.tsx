@@ -172,7 +172,6 @@ export class OylTraining {
 
   private setDay(day: DayKey) {
     this.daySignal.set(day)
-    this.repeatStatus = ''
     this.announcement = `Showing ${formatDayHeading(day)}`
   }
 
