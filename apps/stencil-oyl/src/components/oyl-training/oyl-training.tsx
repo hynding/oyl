@@ -64,6 +64,8 @@ export class OylTraining {
       this.catalog = this.activities.all()
       this.workouts = this.workoutsOn(day)
       this.weekHasWorkouts = this.workoutsFrom(weekOf(day).start, 7).length > 0
+      // Plans changed (or the day did): an earlier Repeat result no longer describes the week.
+      this.repeatStatus = ''
     })
   }
 
@@ -131,7 +133,7 @@ export class OylTraining {
     const session = workoutSession(w, activity, at)
     await this.store.add(session)
     await this.planner.complete(w.id, w.day, session.id)
-    this.announcement = `${w.title} done`
+    this.announcement = `${workoutLabel(w)} done`
   }
 
   private onWorkoutAct = (e: CustomEvent<{ act: string; itemId: string }>) => {

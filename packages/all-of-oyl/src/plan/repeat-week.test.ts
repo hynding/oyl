@@ -37,14 +37,16 @@ describe('repeatWeek', () => {
     }
   })
 
-  it('leaves alone any week that already holds a planned workout (open, done or canceled), so repeating twice adds nothing', () => {
+  it('leaves alone any week that already holds an open or done workout, so repeating twice adds nothing', () => {
     const src = [plan('Rows', mon, 'midday'), plan('Dips', mon.addDays(2))]
-    const canceled = plan('Other', mon.addDays(14))
-    canceled.cancel()
-    const first = repeatWeek(src, [plan('Something', mon.addDays(9)), canceled], 3)
+    const done = plan('Other', mon.addDays(14))
+    done.complete(mon.addDays(14))
+    const canceled = plan('Gone', mon.addDays(21))
+    canceled.cancel() // hidden on screen, so its week counts as empty
+    const first = repeatWeek(src, [plan('Something', mon.addDays(9)), done, canceled], 3)
     expect(show(first.copies)).toEqual(['2027-01-04 midday Rows', '2027-01-06 - Dips'])
     expect(first.plannedWeeks).toBe(2)
-    expect(repeatWeek(src, [...first.copies, plan('Something', mon.addDays(9)), canceled], 3).copies).toEqual([])
+    expect(repeatWeek(src, [...first.copies, plan('Something', mon.addDays(9)), done], 3).copies).toEqual([])
   })
 
   it('does not copy canceled sources', () => {
@@ -59,6 +61,8 @@ describe('repeatWeek', () => {
     const r = repeatWeek(src, [], 3, mon.addDays(16))
     expect(show(r.copies)).toEqual(['2027-01-01 - Dips', '2027-01-04 - Rows', '2027-01-08 - Dips'])
     expect(r.pastWeeks).toBe(1)
+    // A partly-past week where every copy's day has gone counts as past too.
+    expect(repeatWeek([plan('Rows', mon)], [], 1, mon.addDays(10))).toMatchObject({ copies: [], pastWeeks: 1 })
   })
 
   it('keeps details a newer build stored (an unknown slot, extra keys) on the copies', () => {

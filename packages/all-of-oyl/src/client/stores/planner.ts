@@ -97,8 +97,9 @@ export function createPlannerStore(plansRepo: PlansRepo) {
 
     /**
      * Repeat the Monday–Sunday week holding `day` into each of the next `weeks` weeks that has
-     * nothing planned yet (see `repeatWeek`), never before `today`. The copies are saved in one
-     * atomic batch with one notification. Never throws: a failed save is reported in `error`.
+     * nothing planned yet (see `repeatWeek`), never before `today`, with one notification at the
+     * end. Never throws: a failed save stops the run and is reported in `error`, with `added`
+     * counting the copies that were saved before it.
      */
     async repeatWorkoutsWeek(day: DayKey, weeks: number, today: DayKey): Promise<RepeatWorkoutsResult> {
       const { start } = weekOf(day)
@@ -109,15 +110,16 @@ export function createPlannerStore(plansRepo: PlansRepo) {
       const later = workouts.filter((w) => w.day.compare(start.addDays(6)) > 0)
       const { copies, plannedWeeks, pastWeeks } = repeatWeek(thisWeek, later, weeks, today)
       const result = { total: copies.length, plannedWeeks, pastWeeks }
-      if (copies.length === 0) return { added: 0, ...result }
-      try {
-        const saved = await plansRepo.saveMany(copies)
-        for (const p of saved) planner.add(p)
-        revision.set((n += 1))
-        return { added: saved.length, ...result }
-      } catch (err) {
-        return { added: 0, ...result, error: err instanceof Error ? err.message : String(err) }
+      // One save per copy (the server repo's saveMany is a loop of queued writes, not atomic):
+      // a failure stops the run and what was saved is kept and counted, never re-planned blind.
+      const saved: Plan[] = []
+      let error: string | undefined
+      for (const copy of copies) {
+        try { saved.push(await plansRepo.save(copy)) } catch (err) { error = err instanceof Error ? err.message : String(err); break }
       }
+      for (const p of saved) planner.add(p)
+      if (saved.length > 0) revision.set((n += 1))
+      return { added: saved.length, ...result, ...(error !== undefined ? { error } : {}) }
     },
 
     agendaFor(day: DayKey): readonly Plan[] {

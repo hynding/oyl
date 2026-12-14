@@ -13,13 +13,13 @@ export interface RepeatWeekResult {
   readonly copies: PlannedWorkout[]
   /** Target weeks left alone because they already hold a planned workout. */
   readonly plannedWeeks: number
-  /** Target weeks that are entirely before `notBefore`. */
+  /** Target weeks whose copies would all fall before `notBefore`. */
   readonly pastWeeks: number
 }
 
 /**
  * Repeat a week of planned workouts into the next `weeks` weeks — but only into a week that
- * has **no** planned workout yet (open, done or canceled). Whole-week granularity keeps it
+ * has **no** planned workout yet (open or done; canceled ones are hidden, so they don't count). Whole-week granularity keeps it
  * predictable: what the person removed or changed in an already-planned week stays as they
  * left it, and repeating twice adds nothing. Canceled sources aren't copied, and with
  * `notBefore` (today) no copy lands in the past (it would only show as overdue). Copies keep
@@ -35,11 +35,13 @@ export function repeatWeek(source: readonly PlannedWorkout[], existing: readonly
   for (let k = 1; k <= weeks; k++) {
     const week = DayRange.of(start.addDays(7 * k), start.addDays(7 * k + 6))
     if (notBefore !== undefined && week.end.compare(notBefore) < 0) { pastWeeks++; continue }
-    if (existing.some((w) => week.contains(w.day))) { plannedWeeks++; continue }
+    if (existing.some((w) => w.status !== 'canceled' && week.contains(w.day))) { plannedWeeks++; continue }
+    const before = copies.length
     for (const w of live) {
       const day = w.day.addDays(7 * k)
       if (notBefore === undefined || day.compare(notBefore) >= 0) copies.push(w.copyTo(day))
     }
+    if (copies.length === before) pastWeeks++ // only partly past, but every copy's day has gone
   }
   return { copies, plannedWeeks, pastWeeks }
 }

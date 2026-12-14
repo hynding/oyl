@@ -40,7 +40,11 @@ const weeksText = (n: number) => `${n} week${n === 1 ? '' : 's'}`
  * "Nothing to add: those weeks are already planned", or the failure.
  */
 export function repeatMessage(r: { added: number; total: number; plannedWeeks: number; pastWeeks: number; error?: string }): string {
-  if (r.error !== undefined) return `Saving failed (${r.error}). Nothing was added; try again.`
+  if (r.error !== undefined) {
+    return r.added === 0
+      ? `Saving failed (${r.error}). Nothing was added; try again.`
+      : `Added ${r.added} of ${r.total}, then saving failed (${r.error}). A week that got some copies now counts as planned: add its rest by hand.`
+  }
   const skipped = [
     r.plannedWeeks > 0 ? `${weeksText(r.plannedWeeks)} already planned, left as is` : '',
     r.pastWeeks > 0 ? `${weeksText(r.pastWeeks)} already past` : '',

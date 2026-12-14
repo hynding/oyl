@@ -10,7 +10,7 @@ Spec: `docs/superpowers/specs/2026-12-14-exercise-snacks-design.md`. One PR, no 
    `Planner.agendaFor` sorts workouts by slot. Format: `slotLabel`, `workoutLabel`.
 3. **repeatWeek / weekOf** (`plan/repeat-week.ts`): fill only weeks with nothing planned, never
    before today; counts planned and past weeks.
-4. **Store** (`client/stores/planner.ts`): `repeatWorkoutsWeek` — one atomic batch, never throws.
+4. **Store** (`client/stores/planner.ts`): `repeatWorkoutsWeek` — one save per copy (the server repo's `saveMany` isn't atomic), stops at a failure and counts what was saved, one notification, never throws.
 5. **Snack library** (`fitness/starter-routines.ts`): 15 `snack_*` routines, ids 12–26, cues,
    no loads.
 6. **UI**: `oyl-workout-planner` Time of day select; `oyl-workout-editor` cue line;

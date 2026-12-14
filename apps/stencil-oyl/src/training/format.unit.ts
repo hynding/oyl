@@ -35,5 +35,6 @@ describe('repeatMessage', () => {
     expect(repeatMessage(r({ plannedWeeks: 1 }))).toBe('Nothing to add: 1 week already planned, left as is')
     expect(repeatMessage(r({}))).toBe('Nothing to add')
     expect(repeatMessage(r({ total: 3, error: 'quota' }))).toBe('Saving failed (quota). Nothing was added; try again.')
+    expect(repeatMessage(r({ added: 2, total: 5, error: 'quota' }))).toMatch(/^Added 2 of 5, then saving failed \(quota\)\./)
   })
 })

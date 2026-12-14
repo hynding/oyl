@@ -36,9 +36,13 @@ Training screen from `2026-12-01-daily-tracking-design.md` can plan a workout pe
   bookkeeping: whatever the person removed or changed in an already-planned week stays as they
   left it, and repeating twice adds nothing. Canceled sources aren't copied; no copy lands
   before `notBefore` (today). Returns `{ copies, plannedWeeks, pastWeeks }`.
-- Client planner store: `repeatWorkoutsWeek(day, weeks, today)` gathers the weeks, saves the
-  copies in one atomic `saveMany` with one notification, and never throws
-  (`{ added, total, plannedWeeks, pastWeeks, error? }`).
+- Client planner store: `repeatWorkoutsWeek(day, weeks, today)` gathers the weeks and saves the
+  copies one by one (the server repo's `saveMany` is a loop of queued writes, not atomic),
+  stopping at a failure and counting what was saved, with one notification at the end. It
+  never throws: `{ added, total, plannedWeeks, pastWeeks, error? }`.
+- "Planned" means an open or done workout: canceled ones are hidden on Training, so a week
+  holding only canceled workouts counts as empty. A week whose copy days have all gone counts
+  as past.
 
 ## UI
 

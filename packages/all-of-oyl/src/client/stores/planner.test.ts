@@ -197,7 +197,7 @@ describe('createPlannerStore', () => {
     const mon = DayKey.of('2026-12-14')
     const workout = (title: string, day: DayKey, slot?: 'morning' | 'midday') => new PlannedWorkout({ title, day, ...(slot ? { slot } : {}), exercises: ex })
 
-    it('fills the following weeks that have nothing planned, never before today, in one batch', async () => {
+    it('fills the following weeks that have nothing planned, never before today, with one notification', async () => {
       const { repo } = setup()
       const store = createPlannerStore(repo)
       for (const p of [workout('Y-T-W', mon, 'morning'), workout('Rows', mon.addDays(2), 'midday'), workout('Run', mon.addDays(14))]) await store.add(p)
@@ -207,7 +207,7 @@ describe('createPlannerStore', () => {
       // From Thursday of the next week: its Monday and Wednesday are already past.
       const r = await store.repeatWorkoutsWeek(mon.addDays(3), 3, mon.addDays(10))
       stop()
-      expect(r).toEqual({ added: 2, total: 2, plannedWeeks: 1, pastWeeks: 0 }) // next week is only partly past
+      expect(r).toEqual({ added: 2, total: 2, plannedWeeks: 1, pastWeeks: 1 }) // next week: both copy days already gone
       expect(notified).toBe(1)
       const days = (title: string) => store.peek().all().filter((p) => p.title === title).map((p) => p.due!.value).sort()
       expect(days('Y-T-W')).toEqual(['2026-12-14', '2027-01-04'])
@@ -215,13 +215,16 @@ describe('createPlannerStore', () => {
       expect(await store.repeatWorkoutsWeek(mon, 3, mon.addDays(10))).toMatchObject({ added: 0, total: 0, plannedWeeks: 2 })
     })
 
-    it('reports a failed save without throwing, and adds nothing', async () => {
-      const { repo, fail } = setup()
+    it('reports a failed save without throwing, keeping and counting what was saved before it', async () => {
+      const { repo } = setup()
       const store = createPlannerStore(repo)
       await store.add(workout('Rows', mon))
-      fail()
-      expect(await store.repeatWorkoutsWeek(mon, 2, mon)).toMatchObject({ added: 0, total: 2, error: 'quota' })
-      expect(store.peek().all()).toHaveLength(1)
+      let saves = 0
+      const flaky = { ...repo, save: async (p: Plan) => { if (++saves === 2) throw new Error('quota'); return repo.save(p) } } as PlansRepo
+      const store2 = createPlannerStore(flaky)
+      await store2.hydrate(store.peek().all())
+      expect(await store2.repeatWorkoutsWeek(mon, 3, mon)).toMatchObject({ added: 1, total: 3, error: 'quota' })
+      expect(store2.peek().all().map((p) => p.due!.value).sort()).toEqual(['2026-12-14', '2026-12-21'])
     })
   })
 })
