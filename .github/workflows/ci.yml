@@ -1,0 +1,62 @@
+name: CI
+
+# The same build and tests the deploy runs, on every pull request and branch push, with no deploy
+# step and no secrets. camis-servers pins only OYL commits this workflow passed.
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          tools: composer
+          extensions: pdo_sqlite, pdo_mysql, mbstring, openssl
+
+      # One pin for both workflows: read CAMIS_REF from deploy.yml.
+      - name: Clone camis at the deploy's CAMIS_REF
+        run: |
+          set -euo pipefail
+          ref="$(sed -n 's/^  CAMIS_REF: *\([0-9a-f]\{40\}\).*/\1/p' .github/workflows/deploy.yml)"
+          test -n "$ref"
+          dir="$GITHUB_WORKSPACE/../camis"
+          mkdir -p "$dir" && cd "$dir"
+          git init -q
+          git remote add origin https://github.com/hynding/camis.git
+          git fetch --depth 1 origin "$ref"
+          git checkout -q FETCH_HEAD
+          pnpm install --frozen-lockfile
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm strapi-app build
+      - run: pnpm test
+      - run: pnpm typecheck
+      - run: pnpm php-app build
+      - run: pnpm stencil build
