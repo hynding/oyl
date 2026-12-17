@@ -33,7 +33,8 @@ export class OylConsumableForm {
     this.error = ''
     try {
       const name = (this.field('name')?.value ?? '').trim()
-      const consumable = new Consumable({ name, slug: toSlug(name), facts: readNutrients(this.host.shadowRoot, this.units) })
+      // Private: a food someone types is theirs, not the shared public library's.
+      const consumable = new Consumable({ name, slug: toSlug(name), facts: readNutrients(this.host.shadowRoot, this.units) }, { visibility: 'private' })
       await this.store.add(consumable)
       for (const el of this.host.shadowRoot!.querySelectorAll<HTMLElement & { value: string }>('ui-field')) el.value = ''
       this.added.emit()
