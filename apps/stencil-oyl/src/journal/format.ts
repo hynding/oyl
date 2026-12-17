@@ -27,10 +27,26 @@ export function metricDimension(metric: string): Dimension | undefined {
   return metric === 'body.weight_kg' ? 'weight' : undefined
 }
 
-/** "body.weight_kg = 180 lb": convertible metrics in the person's units, others as stored. */
+const METRIC_LABELS: Record<string, string> = {
+  'body.weight_kg': 'Weight',
+  'sleep.hours': 'Sleep',
+  'mood.score': 'Mood',
+  'screen.minutes': 'Screen time',
+  custom: 'Custom…',
+}
+
+/** A person's name for a metric key: "Weight", "Sleep"; a typed `custom.push_ups` reads "Push ups". */
+export function metricLabel(metric: string): string {
+  const known = METRIC_LABELS[metric]
+  if (known !== undefined) return known
+  const words = (metric.split('.').pop() ?? metric).replace(/_/g, ' ').trim()
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : metric
+}
+
+/** "Weight · 180 lb": convertible metrics in the person's units, others as stored. */
 export function measurementText(metric: string, value: number, units: Units | undefined): string {
   const dim = metricDimension(metric)
-  if (dim) return `${metric} = ${formatAmount(value, dim, units)}`
+  if (dim) return `${metricLabel(metric)} · ${formatAmount(value, dim, units)}`
   const unit = measurementUnit(metric)
-  return `${metric} = ${value}${unit ? ' ' + unit : ''}`
+  return `${metricLabel(metric)} · ${value}${unit ? ' ' + unit : ''}`
 }

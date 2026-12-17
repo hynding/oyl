@@ -1,7 +1,7 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
 import { Note, Measurement, type DayKey, type Entry, type Units } from '@oyl/all-of-oyl'
 import { fromEntry, unitLabel } from '@oyl/all-of-oyl/format'
-import { METRICS, TAG_RE, metricDimension, parseTags } from '../../journal/format.js'
+import { METRICS, TAG_RE, metricDimension, metricLabel, parseTags } from '../../journal/format.js'
 import { errorText } from '../../lib/form-errors.js'
 
 export interface JournalWriter {
@@ -138,7 +138,7 @@ export class OylLogForm {
                 <label class="select">
                   <span>Metric</span>
                   <select name="metric" onChange={(e: Event) => (this.metric = (e.target as HTMLSelectElement).value)}>
-                    {METRICS.map((m) => <option value={m} selected={m === this.metric}>{m === 'custom' ? 'custom.…' : m}</option>)}
+                    {METRICS.map((m) => <option value={m} selected={m === this.metric}>{metricLabel(m)}</option>)}
                   </select>
                 </label>
                 <ui-field name="value" label={this.valueLabel()} type="number" error={this.fieldError === 'value' ? this.error : undefined} />
