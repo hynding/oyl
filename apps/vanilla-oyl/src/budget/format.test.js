@@ -7,9 +7,9 @@ const prog = (met) => ({ current: 0, target: 0, ratio: met ? 0.5 : 1, met, pause
 
 describe('budgetLabel', () => {
   it('shows spent/limit and remaining when under budget', () => {
-    expect(budgetLabel(prog(true), Money.of(180000, 'USD', 2), Money.of(220000, 'USD', 2))).toBe('$1800.00 of $2200.00 · $400.00 left')
+    expect(budgetLabel(prog(true), Money.of(180000, 'USD', 2), Money.of(220000, 'USD', 2))).toBe('$1,800.00 of $2,200.00 · $400.00 left')
   })
   it('shows over-by when over budget', () => {
-    expect(budgetLabel(prog(false), Money.of(230000, 'USD', 2), Money.of(220000, 'USD', 2))).toBe('$2300.00 of $2200.00 · over by $100.00')
+    expect(budgetLabel(prog(false), Money.of(230000, 'USD', 2), Money.of(220000, 'USD', 2))).toBe('$2,300.00 of $2,200.00 · over by $100.00')
   })
 })
