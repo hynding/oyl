@@ -72,7 +72,7 @@ export class OylProgressRow {
             ]
           )}
         </div>
-        <div class={{ bar: true, [this.tone ?? '']: !!this.tone }} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
+        <div class={{ bar: true, [this.tone ?? '']: !!this.tone }} role="progressbar" aria-label={this.name} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-valuetext={this.label || undefined}>
           <div class="fill" style={{ 'inline-size': `${pct}%` }} />
         </div>
         <div class={{ label: true, warn }}>{this.label}</div>
