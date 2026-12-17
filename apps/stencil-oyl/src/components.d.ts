@@ -282,9 +282,9 @@ export namespace Components {
      */
     interface OylInsights {
         /**
-          * `dataState.reviewOn`.
+          * `dataState.reviewOn`: the period window, judged as of today.
          */
-        "review": (range: DayRange) => Review;
+        "review": (range: DayRange, asOf?: DayKey) => Review;
         /**
           * @default 'UTC'
          */
@@ -2088,9 +2088,9 @@ declare namespace LocalJSX {
      */
     interface OylInsights {
         /**
-          * `dataState.reviewOn`.
+          * `dataState.reviewOn`: the period window, judged as of today.
          */
-        "review": (range: DayRange) => Review;
+        "review": (range: DayRange, asOf?: DayKey) => Review;
         /**
           * @default 'UTC'
          */
