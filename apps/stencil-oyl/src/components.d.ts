@@ -97,9 +97,13 @@ export namespace Components {
         "store": AccountsWriter;
     }
     /**
-     * Toolbar account menu: Profile link always; Log out when signed in, Sign in when not.
+     * Toolbar account menu: Profile (not on the sign-in pages while signed out); Log out when signed in, Sign in when not.
      */
     interface OylAccountMenu {
+        /**
+          * The current route; optional (without it Profile always shows).
+         */
+        "routeSignal"?: Signal<string>;
         "session": Signal<object | null>;
     }
     /**
@@ -929,7 +933,7 @@ declare global {
         "logout": void;
     }
     /**
-     * Toolbar account menu: Profile link always; Log out when signed in, Sign in when not.
+     * Toolbar account menu: Profile (not on the sign-in pages while signed out); Log out when signed in, Sign in when not.
      */
     interface HTMLOylAccountMenuElement extends Components.OylAccountMenu, HTMLStencilElement {
         addEventListener<K extends keyof HTMLOylAccountMenuElementEventMap>(type: K, listener: (this: HTMLOylAccountMenuElement, ev: OylAccountMenuCustomEvent<HTMLOylAccountMenuElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -1862,13 +1866,17 @@ declare namespace LocalJSX {
         "store": AccountsWriter;
     }
     /**
-     * Toolbar account menu: Profile link always; Log out when signed in, Sign in when not.
+     * Toolbar account menu: Profile (not on the sign-in pages while signed out); Log out when signed in, Sign in when not.
      */
     interface OylAccountMenu {
         /**
           * The user asked to log out.
          */
         "onLogout"?: (event: OylAccountMenuCustomEvent<void>) => void;
+        /**
+          * The current route; optional (without it Profile always shows).
+         */
+        "routeSignal"?: Signal<string>;
         "session": Signal<object | null>;
     }
     /**
@@ -2829,7 +2837,7 @@ declare module "@stencil/core" {
              */
             "oyl-account-form": LocalJSX.IntrinsicElements["oyl-account-form"] & JSXBase.HTMLAttributes<HTMLOylAccountFormElement>;
             /**
-             * Toolbar account menu: Profile link always; Log out when signed in, Sign in when not.
+             * Toolbar account menu: Profile (not on the sign-in pages while signed out); Log out when signed in, Sign in when not.
              */
             "oyl-account-menu": LocalJSX.IntrinsicElements["oyl-account-menu"] & JSXBase.HTMLAttributes<HTMLOylAccountMenuElement>;
             /**
