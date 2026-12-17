@@ -27,3 +27,7 @@ oyl-gift-idea-form { padding: var(--space-3) var(--space-4); border: var(--line-
   .section-head ui-select { inline-size: 100%; }
   ui-segment { justify-self: stretch; }
 }
+/* Four kinds do not fit one row on a phone: two by two. */
+@container (max-width: 26rem) {
+  ui-segment { --segment-flow: row; --segment-columns: repeat(2, minmax(0, 1fr)); --segment-radius: var(--radius-2); }
+}

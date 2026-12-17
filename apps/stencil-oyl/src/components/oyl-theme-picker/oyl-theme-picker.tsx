@@ -76,7 +76,7 @@ export class OylThemePicker {
           <span class="chips">
             {previews.map((bg) => <span class="chip" style={{ background: bg }} />)}
           </span>
-          <span>{info.label}</span>
+          <span class="name">{info.label}</span>
         </button>
         <div class="panel" data-picker-panel hidden={!this.open}>
           <p class="group-label">Theme</p>

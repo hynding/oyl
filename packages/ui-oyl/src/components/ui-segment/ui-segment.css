@@ -3,13 +3,17 @@
 :host {
   display: inline-block;
 }
+/* A host may lay the options out in rows on a narrow screen:
+   --segment-flow: row; --segment-columns: repeat(2, minmax(0, 1fr)); --segment-radius: var(--radius-2). */
 .track {
   display: inline-grid;
-  grid-auto-flow: column;
+  inline-size: 100%;
+  grid-auto-flow: var(--segment-flow, column);
+  grid-template-columns: var(--segment-columns, none);
   grid-auto-columns: 1fr;
   padding: 2px;
   border: var(--line-2) solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--segment-radius, var(--radius-pill));
   background: var(--color-surface-2);
 }
 button {
