@@ -192,6 +192,11 @@ export namespace Components {
           * @default ''
          */
         "value": string;
+        /**
+          * Let the options wrap onto more rows when one row does not fit (e.g. four long labels on a phone).
+          * @default false
+         */
+        "wrap": boolean;
     }
     /**
      * Label + native `<select>` + hint/error, the same anatomy and aria wiring as `ui-field`.
@@ -673,6 +678,11 @@ declare namespace LocalJSX {
           * @default ''
          */
         "value"?: string;
+        /**
+          * Let the options wrap onto more rows when one row does not fit (e.g. four long labels on a phone).
+          * @default false
+         */
+        "wrap"?: boolean;
     }
     /**
      * Label + native `<select>` + hint/error, the same anatomy and aria wiring as `ui-field`.
@@ -804,6 +814,7 @@ declare namespace LocalJSX {
     interface UiSegmentAttributes {
         "name": string;
         "label": string;
+        "wrap": boolean;
         "value": string;
     }
     interface UiSelectAttributes {

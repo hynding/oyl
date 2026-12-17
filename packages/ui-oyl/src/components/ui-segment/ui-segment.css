@@ -3,17 +3,14 @@
 :host {
   display: inline-block;
 }
-/* A host may lay the options out in rows on a narrow screen:
-   --segment-flow: row; --segment-columns: repeat(2, minmax(0, 1fr)); --segment-radius: var(--radius-2). */
 .track {
   display: inline-grid;
   inline-size: 100%;
-  grid-auto-flow: var(--segment-flow, column);
-  grid-template-columns: var(--segment-columns, none);
+  grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: 2px;
   border: var(--line-2) solid var(--color-border);
-  border-radius: var(--segment-radius, var(--radius-pill));
+  border-radius: var(--radius-pill);
   background: var(--color-surface-2);
 }
 button {
@@ -29,6 +26,13 @@ button {
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
+/* wrap: options flow onto more rows when one row would be wider than the host allows. */
+:host([wrap]) .track {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  border-radius: var(--radius-2);
+}
+:host([wrap]) button { border-radius: var(--radius-1); }
 button:hover { color: var(--color-text); }
 button[aria-checked="true"] {
   background: var(--color-accent);

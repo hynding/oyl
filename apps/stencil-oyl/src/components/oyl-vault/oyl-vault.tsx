@@ -176,7 +176,7 @@ export class OylVault {
         ) : (
           <div class="empty" data-role="upcoming-empty">{upcomingEmptyText(this.horizon)}</div>
         )}
-        <ui-segment name="kind" label="Kind" options={KINDS} value={this.kind} onUiChange={this.onKind} />
+        <ui-segment name="kind" label="Kind" options={KINDS} value={this.kind} wrap onUiChange={this.onKind} />
         {this.kind === 'documents' && this.section('documents', 'Documents',
           <oyl-document-form store={this.store} onAdded={this.onAdded} />,
           list('documents', this.documents.map((d) => <li key={d.id}><oyl-item-row itemId={d.id} label={d.name} lines={documentLines(d)} onRemove={this.onRemoveDocument} /></li>)),
