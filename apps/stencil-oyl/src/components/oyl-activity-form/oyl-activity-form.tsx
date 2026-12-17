@@ -111,6 +111,7 @@ export class OylActivityForm {
       const km = typedDistance !== undefined ? fromEntry(typedDistance, 'distance', this.units) : undefined
       const occurredAt = new Date(this.value('when'))
       if (Number.isNaN(occurredAt.getTime())) throw new Error('Pick when it happened')
+      if (minutes === undefined && km === undefined) throw new Error('Enter minutes or a distance')
       let activity: Activity | undefined
       if (this.activityId === NEW_ACTIVITY) {
         const name = this.value('newActivity')

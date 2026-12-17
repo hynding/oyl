@@ -10,7 +10,8 @@ export interface JournalReader extends JournalWriter {
   remove(id: Id): Promise<unknown>
 }
 
-const HIDDEN_KINDS = new Set(['transaction', 'consumption'])
+/** Kinds another screen owns: Finance (transaction), Nutrition (consumption), Training (activity-session). */
+const HIDDEN_KINDS = new Set(['transaction', 'consumption', 'activity-session'])
 const visible = (e: Entry) => !HIDDEN_KINDS.has(e.kind)
 
 /**

@@ -41,6 +41,19 @@ test('a new activity logs a session with minutes and distance that persists', as
   await expect(rowsWith(page, name)).toHaveCount(1)
 })
 
+test('an empty form logs nothing, and a logged session stays off the Journal', async ({ page, signIn }) => {
+  await signIn('/training')
+  await page.locator('oyl-activity-form ui-button[type="submit"] button').click()
+  await expect.poll(() => deepText(page.locator('oyl-activity-form [data-role="error"]'))).toContain('Enter minutes or a distance')
+  await expect(page.locator('oyl-training oyl-item-row')).toHaveCount(0)
+
+  await logNew(page, unique('Swim'), '20')
+  await expect(page.locator('oyl-training oyl-item-row')).toHaveCount(1)
+  await page.goto('/journal')
+  await expect(page.locator('oyl-journal .empty')).toBeVisible()
+  await expect(page.locator('oyl-journal oyl-entry-row')).toHaveCount(0)
+})
+
 test('deleting a session asks inline and clears it', async ({ page, signIn }) => {
   await signIn('/training')
   const name = unique('Rowing')
