@@ -9,7 +9,7 @@
     --color-on-accent: light-dark(oklch(99% 0.004 60), oklch(18% 0.02 45));
     --color-border: light-dark(oklch(89% 0.008 60), oklch(30% 0.012 45));
     --color-danger: light-dark(oklch(53% 0.2 25), oklch(70% 0.17 25));
-    --color-warn: light-dark(oklch(60% 0.14 70), oklch(80% 0.12 72));
+    --color-warn: light-dark(oklch(50% 0.14 70), oklch(80% 0.12 72));
     --color-ok: light-dark(oklch(55% 0.15 150), oklch(74% 0.14 150));
     --color-accent-hover: color-mix(in oklch, var(--color-accent), black 12%);
   }
