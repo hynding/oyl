@@ -1,6 +1,7 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
 import { Goal, type GoalPeriod } from '@oyl/all-of-oyl'
 import { PERIOD_OPTIONS, PRESETS, PRESET_OPTIONS, metricUnit } from '../../goals/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface GoalsWriter {
   add(g: Goal): Promise<unknown>
@@ -68,7 +69,7 @@ export class OylGoalForm {
       }
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

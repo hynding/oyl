@@ -1,6 +1,7 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
 import { Consumable, toSlug, type Units } from '@oyl/all-of-oyl'
 import { nutrientFields, readNutrients } from '../../nutrition/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface ConsumablesWriter {
   add(c: Consumable): Promise<unknown>
@@ -39,7 +40,7 @@ export class OylConsumableForm {
       for (const el of this.host.shadowRoot!.querySelectorAll<HTMLElement & { value: string }>('ui-field')) el.value = ''
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

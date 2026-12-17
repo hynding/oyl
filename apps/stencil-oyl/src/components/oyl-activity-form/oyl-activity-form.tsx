@@ -2,6 +2,7 @@ import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } f
 import { Activity, ActivitySession, Quantity, toSlug, type DayKey, type Entry, type Units } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
 import { fromEntry, unitLabel } from '@oyl/all-of-oyl/format'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface SessionWriter {
   add(entry: Entry): Promise<unknown>
@@ -138,7 +139,7 @@ export class OylActivityForm {
       this.reset()
       this.logged.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

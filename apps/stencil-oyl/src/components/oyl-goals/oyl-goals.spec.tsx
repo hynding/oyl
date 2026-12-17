@@ -102,7 +102,7 @@ describe('oyl-goals', () => {
     const { root, waitForChanges } = await mount(s)
     act(rows(root)[0], 'pause')
     await flush(); await waitForChanges()
-    expect(q(root, '[aria-live]')).toHaveTextContent('offline')
+    expect(q(root, '[aria-live]')).toHaveTextContent('Offline')
   })
 
   it('remove goes to the store and the row disappears; added announces; journal changes refresh labels', async () => {

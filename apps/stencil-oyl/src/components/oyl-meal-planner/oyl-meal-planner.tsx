@@ -4,6 +4,7 @@ import { effect } from '@oyl/all-of-oyl/client'
 import { formatDayHeading, formatNutrients } from '@oyl/all-of-oyl/format'
 import type { ConsumablesReader } from '../oyl-meal-form/oyl-meal-form.js'
 import type { PlanWriter } from '../oyl-workout-planner/oyl-workout-planner.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface MealTemplatesStore {
   all(): readonly MealTemplate[]
@@ -145,7 +146,7 @@ export class OylMealPlanner {
       this.status = `${TYPE_LABEL[this.mealType]} planned for ${formatDayHeading(this.day)}`
       this.planned.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     } finally {
       this.busy = false
     }
@@ -169,7 +170,7 @@ export class OylMealPlanner {
       this.choose(saved.id)
       this.status = `Saved "${saved.name}" to your meals`
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     } finally {
       this.busy = false
     }
@@ -183,7 +184,7 @@ export class OylMealPlanner {
       await this.templates.remove(t.id)
       this.status = `Deleted "${t.name}"`
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

@@ -2,6 +2,7 @@ import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } f
 import { PlannedWorkout, WorkoutRoutine, progressExercise, toSlug, NAME_MAX, type DayKey, type Exercise, type Id, type Plan, type Units } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
 import { formatDayHeading } from '@oyl/all-of-oyl/format'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface RoutinesStore {
   all(): readonly WorkoutRoutine[]
@@ -115,7 +116,7 @@ export class OylWorkoutPlanner {
       this.status = `Planned for ${formatDayHeading(this.day)}`
       this.planned.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 
@@ -136,7 +137,7 @@ export class OylWorkoutPlanner {
       this.choose(saved.id)
       this.status = `Saved "${saved.name}" to your routines`
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

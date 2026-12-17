@@ -123,8 +123,8 @@ describe('oyl-log-form', () => {
     expect(s.add).not.toHaveBeenCalled()
     const err = q(root, '[data-role="error"]')!
     expect(err).toHaveAttribute('aria-live', 'polite')
-    expect(err.textContent).toMatch(/non-empty/)
-    expect((q(root, 'ui-textarea[name="text"]') as any).error).toMatch(/non-empty/)
+    expect(err.textContent).toBe('Write something first')
+    expect((q(root, 'ui-textarea[name="text"]') as any).error).toBe('Write something first')
   })
 
   it('renders live tag chips, flagging invalid ones', async () => {

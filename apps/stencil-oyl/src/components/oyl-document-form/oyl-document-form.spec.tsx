@@ -38,7 +38,7 @@ describe('oyl-document-form', () => {
     submit(root)
     await flush(); await waitForChanges()
     expect(s.addDocument).not.toHaveBeenCalled()
-    expect(q(root, '[data-role="error"]')!.textContent).toMatch(/kind must be non-empty/)
+    expect(q(root, '[data-role="error"]')!.textContent).toBe('Pick a kind')
     expect(field(root, 'kind').error).toMatch(/kind/)
     expect(field(root, 'name').error).toBeUndefined()
     field(root, 'name').value = ''

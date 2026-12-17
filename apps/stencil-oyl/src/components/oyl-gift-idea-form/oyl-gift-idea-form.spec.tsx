@@ -64,6 +64,6 @@ describe('oyl-gift-idea-form', () => {
     submit(root)
     await flush(); await waitForChanges()
     expect(s.addGiftIdea).not.toHaveBeenCalled()
-    expect(field(root, 'giftText').error).toMatch(/non-empty/)
+    expect(field(root, 'giftText').error).toBe('Write something first')
   })
 })
