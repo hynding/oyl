@@ -10,6 +10,9 @@ h2:focus-visible { outline: var(--focus-ring); outline-offset: 4px; border-radiu
   position: relative;
   display: grid; gap: 0; justify-items: center;
   min-block-size: var(--size-control);
+  /* Shrink with the strip on 320px phones instead of holding the UA button padding. */
+  min-inline-size: 0;
+  padding-inline: 0;
   padding-block-end: var(--space-1);
   border: var(--line-1) solid var(--color-border); border-radius: var(--radius-1);
   background: var(--color-surface); color: var(--color-muted);
