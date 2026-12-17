@@ -35,6 +35,11 @@ describe("roles.json", () => {
       "Goal",
       "Plan",
       "Profile",
+      "VaultDocument",
+      "Possession",
+      "Subscription",
+      "Contact",
+      "GiftIdea",
     ]) {
       const g = byType(name)
       expect(g, name).toHaveLength(1)

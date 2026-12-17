@@ -26,6 +26,10 @@ const GOAL_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) =
 
 const PLAN_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::plan.plan.${a}`)
 
+/** The vault collections (personal, owner-scoped). */
+const VAULT_ACTIONS = ['vault-document', 'possession', 'subscription', 'contact', 'gift-idea']
+  .flatMap((t) => ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::${t}.${t}.${a}`))
+
 const PROFILE_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'].map((a) => `api::profile.profile.${a}`)
 
 const BOOTSTRAP_ACTIONS = ['api::bootstrap.bootstrap.find']
@@ -84,6 +88,7 @@ export default {
     await grantRoleActions(strapi, 'authenticated', ACTIVITY_SESSION_ACTIONS, 'activity-session')
     await grantRoleActions(strapi, 'authenticated', GOAL_ACTIONS, 'goal')
     await grantRoleActions(strapi, 'authenticated', PLAN_ACTIONS, 'plan')
+    await grantRoleActions(strapi, 'authenticated', VAULT_ACTIONS, 'vault')
     await grantRoleActions(strapi, 'authenticated', PROFILE_ACTIONS, 'profile')
     await grantRoleActions(strapi, 'authenticated', BOOTSTRAP_ACTIONS, 'bootstrap')
     await grantRoleActions(strapi, 'authenticated', ACCESS_ACTIONS, 'access')

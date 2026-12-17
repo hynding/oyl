@@ -670,6 +670,8 @@ export interface ApiConsumableProductConsumableProduct
       Schema.Attribute.Required &
       Schema.Attribute.Unique
     servingsPerContainer: Schema.Attribute.Decimal
+    sourceId: Schema.Attribute.String
+    sourceRelease: Schema.Attribute.String
     upc: Schema.Attribute.String & Schema.Attribute.Unique
     updatedAt: Schema.Attribute.DateTime
     updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
@@ -712,6 +714,8 @@ export interface ApiConsumableConsumable extends Struct.CollectionTypeSchema {
       Schema.Attribute.Required &
       Schema.Attribute.Unique
     slug: Schema.Attribute.String & Schema.Attribute.Required
+    sourceId: Schema.Attribute.String
+    sourceRelease: Schema.Attribute.String
     updatedAt: Schema.Attribute.DateTime
     updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
       Schema.Attribute.Private
@@ -755,6 +759,79 @@ export interface ApiConsumptionConsumption extends Struct.CollectionTypeSchema {
       Schema.Attribute.Required &
       Schema.Attribute.Unique
     servings: Schema.Attribute.Decimal
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+  }
+}
+
+export interface ApiContactContact extends Struct.CollectionTypeSchema {
+  collectionName: "contacts"
+  info: {
+    displayName: "Contact"
+    pluralName: "contacts"
+    singularName: "contact"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    lastContactedOn: Schema.Attribute.String
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::contact.contact"
+    > &
+      Schema.Attribute.Private
+    name: Schema.Attribute.String & Schema.Attribute.Required
+    occasions: Schema.Attribute.JSON
+    owner: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+  }
+}
+
+export interface ApiGiftIdeaGiftIdea extends Struct.CollectionTypeSchema {
+  collectionName: "gift_ideas"
+  info: {
+    displayName: "Gift Idea"
+    pluralName: "gift-ideas"
+    singularName: "gift-idea"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    contactId: Schema.Attribute.String & Schema.Attribute.Required
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::gift-idea.gift-idea"
+    > &
+      Schema.Attribute.Private
+    owner: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    text: Schema.Attribute.String & Schema.Attribute.Required
     updatedAt: Schema.Attribute.DateTime
     updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
       Schema.Attribute.Private
@@ -1008,6 +1085,45 @@ export interface ApiPlanPlan extends Struct.CollectionTypeSchema {
   }
 }
 
+export interface ApiPossessionPossession extends Struct.CollectionTypeSchema {
+  collectionName: "possessions"
+  info: {
+    displayName: "Possession"
+    pluralName: "possessions"
+    singularName: "possession"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::possession.possession"
+    > &
+      Schema.Attribute.Private
+    location: Schema.Attribute.String
+    name: Schema.Attribute.String & Schema.Attribute.Required
+    owner: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    publishedAt: Schema.Attribute.DateTime
+    purchasedOn: Schema.Attribute.String
+    purchasePrice: Schema.Attribute.JSON
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    warrantyUntil: Schema.Attribute.String
+  }
+}
+
 export interface ApiProfileProfile extends Struct.CollectionTypeSchema {
   collectionName: "profiles"
   info: {
@@ -1051,6 +1167,48 @@ export interface ApiProfileProfile extends Struct.CollectionTypeSchema {
   }
 }
 
+export interface ApiSubscriptionSubscription
+  extends Struct.CollectionTypeSchema {
+  collectionName: "subscriptions"
+  info: {
+    displayName: "Subscription"
+    pluralName: "subscriptions"
+    singularName: "subscription"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    accountId: Schema.Attribute.String
+    amount: Schema.Attribute.JSON & Schema.Attribute.Required
+    anchor: Schema.Attribute.String & Schema.Attribute.Required
+    cadence: Schema.Attribute.JSON & Schema.Attribute.Required
+    category: Schema.Attribute.String & Schema.Attribute.Required
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::subscription.subscription"
+    > &
+      Schema.Attribute.Private
+    name: Schema.Attribute.String & Schema.Attribute.Required
+    owner: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    renewedThrough: Schema.Attribute.String
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+  }
+}
+
 export interface ApiTransactionTransaction extends Struct.CollectionTypeSchema {
   collectionName: "transactions"
   info: {
@@ -1077,6 +1235,44 @@ export interface ApiTransactionTransaction extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private
     note: Schema.Attribute.String
     occurredAt: Schema.Attribute.DateTime & Schema.Attribute.Required
+    owner: Schema.Attribute.Relation<
+      "manyToOne",
+      "plugin::users-permissions.user"
+    >
+    publishedAt: Schema.Attribute.DateTime
+    recordId: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique
+    updatedAt: Schema.Attribute.DateTime
+    updatedBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+  }
+}
+
+export interface ApiVaultDocumentVaultDocument
+  extends Struct.CollectionTypeSchema {
+  collectionName: "vault_documents"
+  info: {
+    displayName: "Vault Document"
+    pluralName: "vault-documents"
+    singularName: "vault-document"
+  }
+  options: {
+    draftAndPublish: false
+  }
+  attributes: {
+    createdAt: Schema.Attribute.DateTime
+    createdBy: Schema.Attribute.Relation<"oneToOne", "admin::user"> &
+      Schema.Attribute.Private
+    expiresOn: Schema.Attribute.String
+    kind: Schema.Attribute.String & Schema.Attribute.Required
+    locale: Schema.Attribute.String & Schema.Attribute.Private
+    localizations: Schema.Attribute.Relation<
+      "oneToMany",
+      "api::vault-document.vault-document"
+    > &
+      Schema.Attribute.Private
+    name: Schema.Attribute.String & Schema.Attribute.Required
     owner: Schema.Attribute.Relation<
       "manyToOne",
       "plugin::users-permissions.user"
@@ -1679,14 +1875,19 @@ declare module "@strapi/strapi" {
       "api::consumable-product.consumable-product": ApiConsumableProductConsumableProduct
       "api::consumable.consumable": ApiConsumableConsumable
       "api::consumption.consumption": ApiConsumptionConsumption
+      "api::contact.contact": ApiContactContact
+      "api::gift-idea.gift-idea": ApiGiftIdeaGiftIdea
       "api::goal.goal": ApiGoalGoal
       "api::google-account.google-account": ApiGoogleAccountGoogleAccount
       "api::meal-template.meal-template": ApiMealTemplateMealTemplate
       "api::measurement.measurement": ApiMeasurementMeasurement
       "api::note.note": ApiNoteNote
       "api::plan.plan": ApiPlanPlan
+      "api::possession.possession": ApiPossessionPossession
       "api::profile.profile": ApiProfileProfile
+      "api::subscription.subscription": ApiSubscriptionSubscription
       "api::transaction.transaction": ApiTransactionTransaction
+      "api::vault-document.vault-document": ApiVaultDocumentVaultDocument
       "api::workout-routine.workout-routine": ApiWorkoutRoutineWorkoutRoutine
       "plugin::content-releases.release": PluginContentReleasesRelease
       "plugin::content-releases.release-action": PluginContentReleasesReleaseAction

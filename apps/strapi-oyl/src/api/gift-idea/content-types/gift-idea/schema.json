@@ -1,0 +1,32 @@
+{
+  "kind": "collectionType",
+  "collectionName": "gift_ideas",
+  "info": {
+    "singularName": "gift-idea",
+    "pluralName": "gift-ideas",
+    "displayName": "Gift Idea"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "recordId": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "text": {
+      "type": "string",
+      "required": true
+    },
+    "contactId": {
+      "type": "string",
+      "required": true
+    },
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    }
+  }
+}

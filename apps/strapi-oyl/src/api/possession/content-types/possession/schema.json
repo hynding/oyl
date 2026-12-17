@@ -1,0 +1,40 @@
+{
+  "kind": "collectionType",
+  "collectionName": "possessions",
+  "info": {
+    "singularName": "possession",
+    "pluralName": "possessions",
+    "displayName": "Possession"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "recordId": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "location": {
+      "type": "string"
+    },
+    "warrantyUntil": {
+      "type": "string"
+    },
+    "purchasePrice": {
+      "type": "json"
+    },
+    "purchasedOn": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    }
+  }
+}
