@@ -35,6 +35,13 @@ describe('Planner', () => {
     expect(planner.all()).toHaveLength(0)
   })
 
+  it('a past appointment is not overdue: it happened (or was missed), there is nothing left to do', () => {
+    const planner = new Planner()
+    planner.add(new Appointment({ title: 'Dentist', startsAt: new Date('2026-06-03T15:00:00Z'), tz: 'UTC' }))
+    planner.add(new Task({ title: 'Late', due: day('2026-06-01') }))
+    expect(planner.overdue(day('2026-06-05')).map((p) => p.title)).toEqual(['Late'])
+  })
+
   it('dueOn / overdue / upcoming consider only open plans', () => {
     const planner = new Planner()
     const today = new Task({ title: 'Today', due: day('2026-06-05') })
