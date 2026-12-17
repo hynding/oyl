@@ -75,7 +75,7 @@ test('an empty title shows the domain error inline', async ({ page, signIn }) =>
   await signIn('/planner')
   const form = page.locator('oyl-plan-composer')
   await form.locator('ui-button[type="submit"] button').click()
-  await expect(form.locator('[data-role="error"]')).toContainText('non-empty')
+  await expect(form.locator('[data-role="error"]')).toContainText('Give it a title')
   await expect(page.locator('oyl-plan-row')).toHaveCount(0)
 })
 

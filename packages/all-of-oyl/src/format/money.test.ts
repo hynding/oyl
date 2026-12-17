@@ -9,11 +9,16 @@ describe('formatMoney', () => {
     expect(formatMoney(Money.of(500, 'GBP', 2))).toBe('£5.00')
   })
   it('falls back to a trailing code for unknown currencies and respects exponent', () => {
-    expect(formatMoney(Money.of(1000, 'JPY', 0))).toBe('1000 JPY')
+    expect(formatMoney(Money.of(1000, 'JPY', 0))).toBe('1,000 JPY')
   })
-  it('renders negatives with the sign before the symbol', () => {
-    expect(formatMoney(Money.of(-20000, 'USD', 2))).toBe('-$200.00')
-    expect(formatMoney(Money.of(-1000, 'JPY', 0))).toBe('-1000 JPY')
+  it('renders negatives with a true minus sign before the symbol', () => {
+    expect(formatMoney(Money.of(-20000, 'USD', 2))).toBe('−$200.00')
+    expect(formatMoney(Money.of(-1000, 'JPY', 0))).toBe('−1,000 JPY')
+  })
+  it('groups thousands', () => {
+    expect(formatMoney(Money.of(102100, 'USD', 2))).toBe('$1,021.00')
+    expect(formatMoney(Money.of(123456789, 'USD', 2))).toBe('$1,234,567.89')
+    expect(formatMoney(Money.of(99999, 'USD', 2))).toBe('$999.99')
   })
 })
 

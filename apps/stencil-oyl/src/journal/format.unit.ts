@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { measurementText, measurementUnit, metricDimension, parseTags, TAG_RE } from './format.js'
+import { measurementText, measurementUnit, metricLabel, metricDimension, parseTags, TAG_RE } from './format.js'
 
 describe('measurementUnit', () => {
   it('maps known keys and falls back to empty', () => {
@@ -30,9 +30,17 @@ describe('journal format', () => {
   })
 
   it('shows weight in the person\'s units and other metrics as stored', () => {
-    expect(measurementText('body.weight_kg', 82.5, 'metric')).toBe('body.weight_kg = 82.5 kg')
-    expect(measurementText('body.weight_kg', 81.6466, 'imperial')).toBe('body.weight_kg = 180 lb')
-    expect(measurementText('sleep.hours', 7.5, 'imperial')).toBe('sleep.hours = 7.5 h')
-    expect(measurementText('mood.score', 4, 'metric')).toBe('mood.score = 4')
+    expect(measurementText('body.weight_kg', 82.5, 'metric')).toBe('Weight · 82.5 kg')
+    expect(measurementText('body.weight_kg', 81.6466, 'imperial')).toBe('Weight · 180 lb')
+    expect(measurementText('sleep.hours', 7.5, 'imperial')).toBe('Sleep · 7.5 h')
+    expect(measurementText('mood.score', 4, 'metric')).toBe('Mood · 4')
+  })
+})
+
+describe('metricLabel', () => {
+  it('names the known metrics and humanizes a custom key', () => {
+    expect(metricLabel('body.weight_kg')).toBe('Weight')
+    expect(metricLabel('screen.minutes')).toBe('Screen time')
+    expect(metricLabel('custom.push_ups')).toBe('Push ups')
   })
 })

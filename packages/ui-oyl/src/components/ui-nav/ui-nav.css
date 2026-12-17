@@ -42,15 +42,25 @@ a[aria-current="page"] {
   gap: 0;
 }
 :host([orientation="bottom"]) a {
-  flex: 1;
+  /* Content-based share of the width, so a long label (Nutrition) gets more room than Goals. */
+  flex: 1 1 auto;
   flex-direction: column;
   justify-content: center;
   gap: var(--space-1);
   min-block-size: calc(var(--size-control) + var(--space-2));
-  padding: var(--space-1) 0;
+  padding: var(--space-1) 2px;
   border-block-end: 0;
-  font-size: var(--step--1);
+  /* Up to nine tabs share a phone's width: let each shrink below its label, size the
+     label to the viewport (never below 10px), and keep a gap between neighbours. */
+  min-inline-size: 0;
+  font-size: clamp(0.625rem, 2.4vw, var(--step--1));
   font-weight: 400;
+}
+:host([orientation="bottom"]) a span {
+  max-inline-size: calc(100% - 2px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 :host([orientation="bottom"]) a[aria-current="page"] {
   font-weight: 500;

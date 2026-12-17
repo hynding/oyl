@@ -51,9 +51,9 @@ export class Planner {
     return this.plans.filter((p) => p.status === 'open' && p.due !== undefined && p.due.equals(day))
   }
 
-  /** Open plans whose due day has passed. */
+  /** Open plans whose due day has passed. Appointments are never overdue: once past, nothing is left to do. */
   overdue(day: DayKey): readonly Plan[] {
-    return this.plans.filter((p) => p.status === 'open' && p.due !== undefined && p.due.compare(day) < 0)
+    return this.plans.filter((p) => p.kind !== 'appointment' && p.status === 'open' && p.due !== undefined && p.due.compare(day) < 0)
   }
 
   /** Open plans due in the range, ordered by due day then insertion. */

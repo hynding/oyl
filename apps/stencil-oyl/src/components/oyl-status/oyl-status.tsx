@@ -61,7 +61,7 @@ export class OylStatus {
     const meta: Array<[string, string]> = [
       ['schema', `${d.schema.status}${d.schema.version !== undefined ? ` v${d.schema.version}` : ''}`],
       ['theme', `${d.theme.theme} / ${d.theme.mode}`],
-      ['build', d.build ?? 'dev'],
+      ['build', d.build && d.build !== 'dev' ? d.build : 'local (not deployed)'],
       ['storage', d.storage ? `${fmtBytes(d.storage.usage)} of ${fmtBytes(d.storage.quota)}` : 'n/a'],
       ['pending', String(this.pendingCount)],
     ]
@@ -122,5 +122,6 @@ function isHttpUrl(url: string): boolean {
 function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`
+  if (n < 1024 ** 3) return `${(n / (1024 * 1024)).toFixed(1)} MB`
+  return `${(n / 1024 ** 3).toFixed(1)} GB`
 }

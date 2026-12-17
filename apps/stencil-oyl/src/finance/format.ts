@@ -12,7 +12,7 @@ export function monthHeading(day: DayKey): string {
   return `${MONTHS[day.month - 1] ?? ''} ${day.year}`
 }
 
-/** "$1800.00 of $2200.00 · $400.00 left" (under) / "… · over by $100.00" (over) — vanilla's rule. */
+/** "$1,800.00 of $2,200.00 · $400.00 left" (under) / "… · over by $100.00" (over) — vanilla's rule. */
 export function budgetLabel(progress: GoalProgress, spent: Money, limit: Money): string {
   const base = `${formatMoney(spent)} of ${formatMoney(limit)}`
   return progress.met === false ? `${base} · over by ${formatMoney(spent.subtract(limit))}` : `${base} · ${formatMoney(limit.subtract(spent))} left`
@@ -29,9 +29,10 @@ export function signedMoney(m: Money): string {
   return m.minor > 0 ? `+${formatMoney(abs)}` : m.minor < 0 ? `−${formatMoney(abs)}` : formatMoney(abs)
 }
 
-/** The ledger row's value: "+$100.00" for income, "−$12.34" for an expense. */
+/** The ledger row's value: "+$100.00" for income, "−$12.34" for an expense (a negative expense is money in). */
 export function transactionValue(tx: Transaction): string {
-  return `${tx.direction === 'income' ? '+' : '−'}${formatMoney(tx.amount)}`
+  const { minor, currency, exponent } = tx.amount
+  return signedMoney(Money.of(tx.direction === 'income' ? minor : -minor, currency, exponent))
 }
 
 /** The ledger row's lines: "Oct 8 · Checking" (account name when known) and the note. */

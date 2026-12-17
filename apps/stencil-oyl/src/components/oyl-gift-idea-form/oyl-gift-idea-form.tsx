@@ -2,6 +2,7 @@ import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@s
 import { GiftIdea, Id, type Contact } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
 import { clearFields, fieldValue } from '../../vault/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface GiftIdeasWriter {
   contacts(): readonly Contact[]
@@ -57,7 +58,7 @@ export class OylGiftIdeaForm {
       clearFields(sr)
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

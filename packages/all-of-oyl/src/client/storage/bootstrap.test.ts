@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeRepositories, createFlusher, PATH_BY_COLLECTION, fallbackId, decodeBootstrap } from './bootstrap.js'
-import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey, User, Activity } from '../../index.js'
+import { Note, Consumption, Consumable, Transaction, Account, Budget, Money, Measurement, ActivitySession, Quantity, Id, Goal, entitiesByKind, manualConnectivity, Task, DayKey, User, Activity, Document } from '../../index.js'
 import type { ApiClient } from '../../index.js'
 import { OUTBOX_KEY } from './keys.js'
 import { createWriteOutbox } from '../../core/write-outbox.js'
@@ -299,6 +299,24 @@ describe('makeRepositories (online-first)', () => {
     const outbox = JSON.parse(storage.getItem(OUTBOX_KEY) as string)
     expect(PATH_BY_COLLECTION.users).toBe('profiles')
     expect(outbox[0]).toMatchObject({ entity: 'profiles', op: 'save', payload: { units: 'imperial' } })
+  })
+
+  it('vault collections are server-backed: save enqueues to their REST path, bootstrap rows decode', async () => {
+    const storage = fakeStorage()
+    const api = fakeApi()
+    const { repos } = makeRepositories(storage as any, { api, connectivity: manualConnectivity(false) })
+    const doc = new Document({ name: 'Passport', kind: 'passport' })
+    await repos.documents.save(doc)
+    const outbox = JSON.parse(storage.getItem(OUTBOX_KEY) as string)
+    // 'document' is a reserved Strapi model name, so the collection is served at /vault-documents.
+    expect(outbox[0]).toMatchObject({ entity: 'vault-documents', op: 'save' })
+    expect([PATH_BY_COLLECTION.possessions, PATH_BY_COLLECTION.subscriptions, PATH_BY_COLLECTION.contacts, PATH_BY_COLLECTION.giftIdeas])
+      .toEqual(['possessions', 'subscriptions', 'contacts', 'gift-ideas'])
+
+    const decoded = decodeBootstrap({ 'vault-documents': [{ id: 3, documentId: 'd3', recordId: doc.id, name: 'Passport', kind: 'passport', expiresOn: null }] } as any)
+    expect(decoded.documents).toHaveLength(1)
+    expect(decoded.documents[0]).toBeInstanceOf(Document)
+    expect(decoded.documents[0].id).toBe(doc.id)
   })
 
   it('flush() drains the outbox via api.update (PUT by domain id) when online, then acks', async () => {

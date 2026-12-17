@@ -44,7 +44,7 @@ export async function addTask(page: Page, title: string, due?: string): Promise<
 
 /** Add a consumable to the catalog through the stencil nutrition screen's disclosure form. */
 export async function addConsumable(page: Page, name: string, calories: string): Promise<void> {
-  const details = page.locator('oyl-nutrition .catalog-section details')
+  const details = page.locator('oyl-nutrition .catalog-section details.new')
   if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await details.locator('summary').click()
   const form = page.locator('oyl-consumable-form')
   await form.locator('ui-field[name="name"] input').fill(name)

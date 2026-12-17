@@ -15,8 +15,8 @@ const EMPTY_TOTALS = { spending: 0, activityMinutes: 0, calories: 0 }
 export class OylInsights {
   @Element() host!: HTMLElement
 
-  /** `dataState.reviewOn`. */
-  @Prop() review!: (range: DayRange) => Review
+  /** `dataState.reviewOn`: the period window, judged as of today. */
+  @Prop() review!: (range: DayRange, asOf?: DayKey) => Review
   @Prop() tz = 'UTC'
 
   @State() period: InsightsPeriod = 'month'
@@ -31,7 +31,7 @@ export class OylInsights {
       const period = this.periodSignal.get()
       const today = DayKey.from(now(), this.tz)
       this.period = period
-      this.data = this.review(periodWindowOf(period, today))
+      this.data = this.review(periodWindowOf(period, today), today)
     })
   }
 

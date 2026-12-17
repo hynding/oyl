@@ -87,5 +87,21 @@ export function remapIds(dataset: Record<string, unknown[] | undefined>, newId: 
  * re-minted with account-fresh ids (see remapIds).
  */
 export async function seedAccount(dataState: DataState, today: DayKey): Promise<{ added: number, skipped: number }> {
-  return loadDataset(dataState, remapIds(makeSeed(today) as unknown as Record<string, unknown[]>))
+  return loadDataset(dataState, privateCatalog(remapIds(makeSeed(today) as unknown as Record<string, unknown[]>)))
+}
+
+/** Catalog collections the demo dataset carries. */
+const CATALOG_COLLECTIONS = ['activities', 'consumables', 'consumableProducts'] as const
+
+/**
+ * The demo's catalog rows are this account's own copies: saved without a visibility the
+ * backend would publish them to every account (its schema default is public), so mark
+ * them private unless the shape already says otherwise.
+ */
+function privateCatalog(dataset: Record<string, unknown[]>): Record<string, unknown[]> {
+  const out = { ...dataset }
+  for (const name of CATALOG_COLLECTIONS) {
+    out[name] = (dataset[name] ?? []).map((row) => ({ visibility: 'private', ...(row as Record<string, unknown>) }))
+  }
+  return out
 }

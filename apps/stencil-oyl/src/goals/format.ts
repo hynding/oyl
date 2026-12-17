@@ -32,12 +32,17 @@ function compact(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(1)
 }
 
-/** Progress text honoring direction + state (paused/empty first): "12 / 20 h" or "1800 of 2200 kcal used". */
-export function goalProgressLabel(p: GoalProgress, direction: GoalDirection, unit: string): string {
+/**
+ * Progress text honoring direction + state (paused/empty first): "12 / 20 h", a summed
+ * cap as "1800 of 2200 kcal used", and a cap on a reading (weight: aggregation `last`/`avg`…)
+ * as "80.0 kg · at most 81 kg" — nothing is "used" of a body weight.
+ */
+export function goalProgressLabel(p: GoalProgress, direction: GoalDirection, unit: string, aggregation: string = 'sum'): string {
   if (p.paused) return 'Paused'
   if (p.empty) return 'No data this period'
   const u = unit ? ` ${unit}` : ''
-  return direction === 'atMost' ? `${compact(p.current)} of ${compact(p.target)}${u} used` : `${compact(p.current)} / ${compact(p.target)}${u}`
+  if (direction !== 'atMost') return `${compact(p.current)} / ${compact(p.target)}${u}`
+  return aggregation === 'sum' ? `${compact(p.current)} of ${compact(p.target)}${u} used` : `${compact(p.current)}${u} · at most ${compact(p.target)}${u}`
 }
 
 /** "2 of 3 met today · 1 paused" ("" without goals; the paused part only when > 0). */

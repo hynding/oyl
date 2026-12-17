@@ -105,7 +105,7 @@ export function createDataState<TTheme = unknown>(
     if (payload) {
       // One-request path: GET /bootstrap returned every backed collection — distribute
       // the decoded lists to the stores (zero per-collection reads) and derive counts
-      // from the same payload. Unbacked stores (vault) hydrate off empty repos.
+      // from the same payload.
       const lists = decodeBootstrap(payload, outbox)
       opts.onBootstrap?.(lists, payload)
       await Promise.all([
@@ -116,7 +116,8 @@ export function createDataState<TTheme = unknown>(
           'measurement': lists.measurements,
           'activity-session': lists.activitySessions,
         }),
-        planner.hydrate(lists.plans), vault.hydrate(),
+        planner.hydrate(lists.plans),
+        vault.hydrate({ documents: lists.documents, possessions: lists.possessions, subscriptions: lists.subscriptions, contacts: lists.contacts, giftIdeas: lists.giftIdeas }),
         goals.hydrate(lists.goals), budgets.hydrate(lists.budgets), accounts.hydrate(lists.accounts),
         consumables.hydrate(lists.consumables), consumableProducts.hydrate(lists.consumableProducts),
         activities.hydrate(lists.activities), workoutRoutines.hydrate(lists.workoutRoutines),
@@ -161,7 +162,8 @@ export function createDataState<TTheme = unknown>(
    * The activities/areas/projects catalogs feed the life-wheel (review().areas); they reload in
    * refresh() alongside the hydrates, so a catalog change always coincides with a tracked revision.
    */
-  function reviewOn(range: DayRange): Review {
+  /** `asOf` (today) judges a running period as of that day — see review(). */
+  function reviewOn(range: DayRange, asOf?: DayKey): Review {
     return review({
       journal: journal.peek(),
       planner: planner.peek(),
@@ -170,6 +172,7 @@ export function createDataState<TTheme = unknown>(
       areas: lifeAreas,
       projects,
       period: range,
+      ...(asOf !== undefined ? { asOf } : {}),
     })
   }
 

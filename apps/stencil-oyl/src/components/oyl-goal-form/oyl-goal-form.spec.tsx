@@ -85,6 +85,6 @@ describe('oyl-goal-form', () => {
     field(root, 'target').value = '8'
     submit(root)
     await flush(); await waitForChanges()
-    expect(q(root, '[data-role="error"]')!.textContent).toBe('offline')
+    expect(q(root, '[data-role="error"]')!.textContent).toBe('Offline')
   })
 })

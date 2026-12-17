@@ -12,6 +12,9 @@ describe('oyl-progress-row', () => {
     const bar = q(root, '.bar')!
     expect(bar).toHaveAttribute('role', 'progressbar')
     expect(bar).toHaveAttribute('aria-valuenow', '62')
+    // named by the row, and the label reads out as the value text
+    expect(bar).toHaveAttribute('aria-label', 'dining')
+    expect(bar).toHaveAttribute('aria-valuetext', '$93.00 of $150.00 · $57.00 left')
     expect(bar).toHaveClass('met')
     expect((q(root, '.fill') as HTMLElement).style.getPropertyValue('inline-size')).toBe('62%')
     expect(q(root, '.label')).toHaveTextContent('$93.00 of $150.00 · $57.00 left')

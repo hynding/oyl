@@ -20,6 +20,8 @@ input {
   color: var(--color-text);
   font: inherit;
   inline-size: 100%;
+  /* Date and time inputs carry a wide intrinsic size; let them fit a narrow column. */
+  min-inline-size: 0;
   transition: border-color var(--dur-fast) var(--ease-out);
 }
 input[type="number"], input[type="date"], input[type="datetime-local"] {

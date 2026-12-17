@@ -99,6 +99,15 @@ describe('seedAccount', () => {
     for (const e of b.g('journal')) expect(idsA.has(String(e.id))).toBe(false)
   })
 
+  it('saves the demo catalog rows private (they are this account\'s copies, not the shared library)', async () => {
+    const ds = fakeDataState()
+    await seedAccount(ds as any, DayKey.of('2026-07-18'))
+    for (const name of ['consumables', 'activities'] as const) {
+      expect(ds.g(name).length, name).toBeGreaterThan(0)
+      for (const row of ds.g(name)) expect(row.toJSON().visibility, name).toBe('private')
+    }
+  })
+
   it('keeps cross-references consistent after id remapping', async () => {
     const ds = fakeDataState()
     await seedAccount(ds as any, DayKey.of('2026-07-18'))

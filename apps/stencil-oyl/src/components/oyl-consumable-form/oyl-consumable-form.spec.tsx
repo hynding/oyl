@@ -28,6 +28,8 @@ describe('oyl-consumable-form', () => {
     expect(c.name).toBe('Steel-cut Oats')
     expect(c.slug).toBe('steel_cut_oats')
     expect(c.facts).toEqual({ calories: 150, protein: 5.5 })
+    // A food someone types is theirs, not the shared public library's.
+    expect(c.toJSON().visibility).toBe('private')
     expect(added).toHaveBeenCalledTimes(1)
     expect(field(root, 'name').value).toBe('')
     expect(field(root, 'calories').value).toBe('')
@@ -39,7 +41,7 @@ describe('oyl-consumable-form', () => {
     submit(root)
     await flush(); await waitForChanges()
     expect(s.add).not.toHaveBeenCalled()
-    expect(q(root, '[data-role="error"]')!.textContent).toMatch(/non-empty/)
-    expect(field(root, 'name').error).toMatch(/non-empty/)
+    expect(q(root, '[data-role="error"]')!.textContent).toBe('Give it a name')
+    expect(field(root, 'name').error).toBe('Give it a name')
   })
 })

@@ -1,6 +1,7 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
 import { Consumable, toSlug, type Units } from '@oyl/all-of-oyl'
 import { nutrientFields, readNutrients } from '../../nutrition/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface ConsumablesWriter {
   add(c: Consumable): Promise<unknown>
@@ -33,12 +34,13 @@ export class OylConsumableForm {
     this.error = ''
     try {
       const name = (this.field('name')?.value ?? '').trim()
-      const consumable = new Consumable({ name, slug: toSlug(name), facts: readNutrients(this.host.shadowRoot, this.units) })
+      // Private: a food someone types is theirs, not the shared public library's.
+      const consumable = new Consumable({ name, slug: toSlug(name), facts: readNutrients(this.host.shadowRoot, this.units) }, { visibility: 'private' })
       await this.store.add(consumable)
       for (const el of this.host.shadowRoot!.querySelectorAll<HTMLElement & { value: string }>('ui-field')) el.value = ''
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

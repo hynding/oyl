@@ -2,6 +2,7 @@ import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@s
 import { Transaction, Money, type Account, type Entry, type Id } from '@oyl/all-of-oyl'
 import { effect, now } from '@oyl/all-of-oyl/client'
 import { CURRENCIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../../finance/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface TransactionWriter {
   add(entry: Entry): Promise<unknown>
@@ -101,7 +102,7 @@ export class OylTransactionForm {
       for (const name of ['amount', 'note']) { const f = this.field(name); if (f) f.value = '' }
       this.added.emit(this.direction)
     } catch (err) {
-      this.fail(err instanceof Error ? err.message : String(err), 'amount')
+      this.fail(errorText(err), 'amount')
     }
   }
 
@@ -149,7 +150,7 @@ export class OylTransactionForm {
             <ui-field name="date" label="Date" type="date" value={now().toISOString().slice(0, 10)} error={this.fieldError === 'date' ? this.error : undefined} />
             <ui-field name="note" label="Note (optional)" />
           </div>
-          <p data-role="error" aria-live="polite">{this.error}</p>
+          <p data-role="error" aria-live="polite" class={{ 'visually-hidden': !!this.fieldError }}>{this.error}</p>
           <div class="actions">
             <ui-button type="submit" variant="primary">{this.direction === 'income' ? 'Add income' : 'Add expense'}</ui-button>
           </div>

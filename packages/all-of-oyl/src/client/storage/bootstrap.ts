@@ -48,7 +48,8 @@ export const PATH_BY_COLLECTION: Record<CollectionName, string> = {
   plans: 'plans',
   projects: 'projects',
   dayPlans: 'day-plans',
-  documents: 'documents',
+  // 'document' is a reserved Strapi model name, so the content type is vault-document.
+  documents: 'vault-documents',
   possessions: 'possessions',
   subscriptions: 'subscriptions',
   contacts: 'contacts',
@@ -76,7 +77,8 @@ export const ROW_KIND_BY_COLLECTION: Partial<Record<CollectionName, string>> = {
  * Collections that have a live Strapi backend in this phase.
  * Others get `emptyRepo()` so their stores boot without hitting nonexistent endpoints.
  */
-const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'transactions', 'budgets', 'measurements', 'activitySessions', 'goals', 'plans', 'users'])
+const BACKED = new Set<CollectionName>(['notes', 'consumptions', 'accounts', 'transactions', 'budgets', 'measurements', 'activitySessions', 'goals', 'plans', 'users',
+  'documents', 'possessions', 'subscriptions', 'contacts', 'giftIdeas'])
 
 /**
  * Catalog collections with a live Strapi backend. `lifeAreas` has no content-type yet,

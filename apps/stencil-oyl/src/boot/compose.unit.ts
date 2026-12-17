@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AUTH_KEY, API_BASE_URL_KEY, OUTBOX_KEY, OUTBOX_OWNER_KEY, PROFILE_KEY, STORAGE_MODE_KEY } from '@oyl/all-of-oyl/client'
-import { accountIsEmpty, createApp } from './compose.js'
+import { accountIsEmpty, createApp, deployedBuild } from './compose.js'
 import type { BootWindow } from './types.js'
 
 /** A Storage over a Map (happy-dom is not loaded in the unit project). */
@@ -271,5 +271,14 @@ describe('createApp boot order', () => {
     expect(calls).toContain('reload')
     app.onAuthenticated()
     expect(calls).toContain('assign:/status')
+  })
+})
+
+describe('deployedBuild', () => {
+  const doc = (content: string | null) => ({ querySelector: () => (content === null ? null : { content }) }) as unknown as Pick<Document, 'querySelector'>
+  it('reads the deploy-injected commit, and is undefined when the seam is empty or missing', () => {
+    expect(deployedBuild(doc('a1b2c3d'))).toBe('a1b2c3d')
+    expect(deployedBuild(doc(''))).toBeUndefined()
+    expect(deployedBuild(doc(null))).toBeUndefined()
   })
 })

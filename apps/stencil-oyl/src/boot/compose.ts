@@ -86,7 +86,7 @@ export async function createApp(win: BootWindow, deps: BootDeps = {}): Promise<A
       if (!(PATH_BY_COLLECTION.users in payload)) return
       if (!profileSavePending()) profileStore.adopt(lists.users)
       profileAdopted = true
-    }, estimateStorage: ports.estimateStorage, build: ports.build,
+    }, estimateStorage: ports.estimateStorage, build: deployedBuild(doc) ?? ports.build,
   })
 
   // Theme applied reactively (the inline head script already set the first paint).
@@ -260,4 +260,10 @@ export function accountIsEmpty(dataState: { counts: { get(): Record<string, numb
 function debounce(fn: () => void, ms: number): () => void {
   let t: ReturnType<typeof setTimeout> | undefined
   return () => { clearTimeout(t); t = setTimeout(fn, ms) }
+}
+
+/** The deploy-injected commit (index.html <meta name="oyl-build">, filled by publish-www.sh); undefined when unset. */
+export function deployedBuild(doc: Pick<Document, 'querySelector'>): string | undefined {
+  const content = (doc.querySelector('meta[name="oyl-build"]') as { content?: string } | null)?.content ?? ''
+  return content.trim() || undefined
 }

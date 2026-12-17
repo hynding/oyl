@@ -43,6 +43,9 @@ describe('oyl-nutrition', () => {
     expect(q(root, '[data-role="empty"]')).toHaveTextContent(`No meals logged for ${formatDayHeading(today())}`)
     expect(q(root, 'details oyl-consumable-form')).not.toBeNull()
     expect(qa(root, 'ol.catalog li').map((li) => li.textContent)).toEqual(['Oatmeal150 kcal · 5g P'])
+    // the catalog sits collapsed under its count
+    expect(q(root, 'details.all summary')!.textContent).toBe('All foods (1)')
+    expect((q(root, 'details.all') as HTMLDetailsElement).open).toBe(false)
   })
 
   it('totals the day and lists meals newest first with catalog labels', async () => {

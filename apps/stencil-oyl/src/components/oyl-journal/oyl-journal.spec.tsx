@@ -1,5 +1,5 @@
 import { render, h, describe, it, expect, vi } from '@stencil/vitest'
-import { DayKey, Note, Measurement, Transaction, Money } from '@oyl/all-of-oyl'
+import { DayKey, Note, Measurement, Transaction, Money, ActivitySession, Activity, Quantity } from '@oyl/all-of-oyl'
 import { formatDayHeading } from '@oyl/all-of-oyl/format'
 import { core } from '../../../vitest-setup.js'
 
@@ -78,7 +78,9 @@ describe('oyl-journal', () => {
     const note = new Note({ occurredAt: at(7), text: 'Run' })
     const meas = new Measurement({ occurredAt: at(8), metric: 'body.weight_kg', value: 78 })
     const tx = new Transaction({ occurredAt: at(9), amount: Money.of(5, 'USD'), category: 'food', direction: 'expense' })
-    const store = await fakeStore({ [t.value]: [note, meas, tx] })
+    // Training owns sessions: on Journal they would be a blank "Entry" row.
+    const session = new ActivitySession({ occurredAt: at(10), activity: new Activity({ name: 'Run', slug: 'run' }), quantities: [Quantity.of(30, 'minutes')] })
+    const store = await fakeStore({ [t.value]: [note, meas, tx, session] })
     const { root, waitForChanges } = await render(<oyl-journal store={store} tz="UTC" />)
     const rows = qa(root, 'oyl-entry-row') as (HTMLElement & { entry: any })[]
     expect(rows.map((r) => r.entry.kind)).toEqual(['measurement', 'note'])

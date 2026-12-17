@@ -126,7 +126,7 @@ describe('oyl-finance', () => {
     expect(qa(root, 'oyl-progress-row')).toHaveLength(0)
     const acctRow = q(root, 'ol.accounts oyl-item-row') as any
     expect(acctRow.label).toBe('Checking')
-    expect(acctRow.value).toBe('$2415.80')
+    expect(acctRow.value).toBe('$2,415.80')
     expect(acctRow.lines[0]).toBe('USD · $65.00 this month')
     acctRow.dispatchEvent(new CustomEvent('remove', { detail: checking.id, bubbles: true }))
     await flush(); await waitForChanges()
