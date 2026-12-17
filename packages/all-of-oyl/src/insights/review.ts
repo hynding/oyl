@@ -5,6 +5,7 @@ import type { Id } from '../core/id.js'
 import type { Journal } from '../core/journal.js'
 import type { LifeArea } from '../core/life-area.js'
 import { MetricKey } from '../core/metric-key.js'
+import type { DayKey } from '../core/day-key.js'
 import type { Goal, GoalProgress } from '../goal/goal.js'
 import type { Planner } from '../plan/planner.js'
 import type { Project } from '../plan/project.js'
@@ -51,7 +52,7 @@ function previousRangeOf(range: DayRange): DayRange {
 }
 
 /**
- * The read-side review: per-goal progress (judged at the range end) and
+ * The read-side review: per-goal progress (judged at `asOf`, else the range end) and
  * streaks, top spending, activity totals, planner completion rate,
  * period-over-period deltas, and the per-area life-wheel rollup. Takes the
  * catalogs it needs explicitly; `projects` rides along for the
@@ -65,14 +66,24 @@ export function review(input: {
   areas: readonly LifeArea[]
   projects?: readonly Project[]
   period: DayRange
+  /**
+   * Today, when the period is still running. Goals are then judged (and streaks counted)
+   * as of this day instead of the unfinished period end, which has no data yet, and the
+   * totals compare the elapsed days with the same span of the previous period.
+   */
+  asOf?: DayKey
 }): Review {
   const { journal, planner, goals, activities, areas, projects = [], period } = input
+  const asOf = input.asOf !== undefined && period.contains(input.asOf) ? input.asOf : period.end
+  const elapsed = DayRange.of(period.start, asOf)
+  const previous = previousRangeOf(period)
+  const previousElapsed = DayRange.of(previous.start, previous.start.addDays(elapsed.lengthInDays() - 1))
 
   const goalReviews: GoalReview[] = goals.map((goal) => ({
     goalId: goal.id,
     ...(goal.name !== undefined ? { name: goal.name } : {}),
-    progress: goal.progressOn(journal, period.end),
-    streak: streak(journal, goal, period.end),
+    progress: goal.progressOn(journal, asOf),
+    streak: streak(journal, goal, asOf),
   }))
 
   const topSpending = [...journal.totalsByPrefix('finance.spend', period)]
@@ -91,8 +102,8 @@ export function review(input: {
 
   const completionRate = planner.completionRate(period)
 
-  const totals = totalsFor(journal, period)
-  const previousTotals = totalsFor(journal, previousRangeOf(period))
+  const totals = totalsFor(journal, elapsed)
+  const previousTotals = totalsFor(journal, previousElapsed)
   const deltas: ReviewTotals = {
     spending: totals.spending - previousTotals.spending,
     activityMinutes: totals.activityMinutes - previousTotals.activityMinutes,
@@ -120,8 +131,11 @@ export function review(input: {
       ),
   )
 
+  const knownAreas = new Set<Id>(areas.map((a) => a.id))
   const rollupFor = (areaId: Id | undefined, name: string): AreaRollup => {
-    const areaGoals = goalReviews.filter((_review, i) => goals[i]?.areaId === areaId)
+    // A goal whose area isn't known (deleted, or never synced) counts as unassigned rather than vanishing.
+    const areaOf = (goal: Goal | undefined) => (goal?.areaId !== undefined && knownAreas.has(goal.areaId) ? goal.areaId : undefined)
+    const areaGoals = goalReviews.filter((_review, i) => areaOf(goals[i]) === areaId)
     return {
       ...(areaId !== undefined ? { areaId } : {}),
       name,

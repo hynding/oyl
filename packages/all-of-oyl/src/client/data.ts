@@ -162,7 +162,8 @@ export function createDataState<TTheme = unknown>(
    * The activities/areas/projects catalogs feed the life-wheel (review().areas); they reload in
    * refresh() alongside the hydrates, so a catalog change always coincides with a tracked revision.
    */
-  function reviewOn(range: DayRange): Review {
+  /** `asOf` (today) judges a running period as of that day — see review(). */
+  function reviewOn(range: DayRange, asOf?: DayKey): Review {
     return review({
       journal: journal.peek(),
       planner: planner.peek(),
@@ -171,6 +172,7 @@ export function createDataState<TTheme = unknown>(
       areas: lifeAreas,
       projects,
       period: range,
+      ...(asOf !== undefined ? { asOf } : {}),
     })
   }
 
