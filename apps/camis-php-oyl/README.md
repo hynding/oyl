@@ -24,7 +24,7 @@ pnpm php-app dev           # serve on :1340 against apps/strapi-oyl/.tmp/data.db
                            # `pnpm strapi-app develop` once first; never both at once)
 pnpm php-app test          # generator drift + overlay lint tests
 E2E_BACKEND=php pnpm e2e   # boots strapi-oyl to create the e2e database, then the PHP backend on it
-pnpm deploy:prod      # manual deploy (both targets; --only api for this package); CI does it on push to master
+pnpm deploy:prod      # manual deploy of the www app; CI does it on push to master (the api ships from a separate deploy repository)
 ```
 
 `pnpm php-app import` is shadowed by pnpm's own `import` subcommand — use
@@ -131,7 +131,7 @@ and in the GitHub repository's secrets/variables — never in tracked files.
 5. **Deploy key:** a CI-only keypair; public half in the SSH user's `~/.ssh/authorized_keys`.
    `ssh-keyscan <host>` for the pinned host key.
 6. **GitHub:** secrets `PROD_SSH_KEY`, `PROD_KNOWN_HOSTS`, `PROD_SSH`; variables `PROD_WWW_ROOT`,
-   `PROD_API_ROOT`, `PROD_API_BASE`, `PROD_SITE_URL`, `PROD_API_URL`, and `PROD_CSP_HEADER=Content-Security-Policy-Report-Only`
+   `PROD_API_ROOT` (the www publish's overlap guard), `PROD_API_BASE`, `PROD_SITE_URL`, and `PROD_CSP_HEADER=Content-Security-Policy-Report-Only`
    for the first deploy (unset it afterwards and re-run via *Run workflow*). The www publish
    refuses (before `rsync --delete`) a web directory that has files but no `DEPLOYED` marker
    from a previous deploy — the host may seed a brand-new domain's directory with a
@@ -139,7 +139,7 @@ and in the GitHub repository's secrets/variables — never in tracked files.
    variable `PROD_FIRST_DEPLOY=1`, then delete it; or do that first www publish from the Mac
    with `PROD_FIRST_DEPLOY=1 pnpm deploy:prod --only www`.
 7. **Local mirror:** `OYL_PROD_SSH`, `OYL_PROD_WWW_ROOT`, `OYL_PROD_API_ROOT`, `OYL_PROD_API_BASE`,
-   `OYL_PROD_SITE_URL`, `OYL_PROD_API_URL`, and optionally `OYL_PROD_CSP_HEADER`, in the root `.env`;
+   `OYL_PROD_SITE_URL`, and optionally `OYL_PROD_CSP_HEADER`, in the root `.env`;
    `pnpm deploy:prod --dry-run` shows the rsync delta and proves SSH.
 8. Changing `CAMIS_AUTH_THROTTLE_PER_MINUTE` on the host requires `php artisan config:cache`
    (the publish script runs it).
@@ -147,8 +147,8 @@ and in the GitHub repository's secrets/variables — never in tracked files.
 9. **Food database** (food search, `/api/food-db/*`): add
    `OYL_DATA_SQLITE=/home/<user>/<api-root>/oyl-data/current/oyl-data.sqlite` to `laravel/.env`
    (an absolute path; `$HOME`-style expansion does not happen there). **Do this before the first
-   deploy that ships food search**: the publish fails when `PROD_API_URL/api/food-db/status`
-   does not report `"available":true`, which stops the www publish. The data itself needs no
+   deploy that ships food search**: the api deploy fails when `/api/food-db/status` does not
+   report `"available":true`. The data itself needs no
    manual step — see "Food database" below.
 
 Notes:
@@ -171,7 +171,7 @@ Food search reads a pinned [oyl-data](https://github.com/hynding/oyl-data) relea
 SQLite file (about 84 MB unpacked), through `OYL_DATA_SQLITE`. The pin (tag + SHA-256s) lives in
 `scripts/oyl-data/release.env`; bump it with `scripts/oyl-data/pin.sh <tag>` in a reviewed PR.
 
-Every api publish (`scripts/deploy/publish-api.sh`):
+Every api deploy (from the separate deploy repository, which builds this package at a pinned commit):
 
 1. pipes `release.env` + `scripts/oyl-data/fetch.sh` to the host, which downloads and verifies
    the pinned release into `~/<api-root>/oyl-data/<tag>/` (outside `laravel/`, so rsync
@@ -179,7 +179,7 @@ Every api publish (`scripts/deploy/publish-api.sh`):
 2. rsyncs the code and runs composer + `camis:strapi-schema-check` + `config:cache`;
 3. only then points `oyl-data/current` at the new tag (`--switch-only`) and prunes old tags (it
    keeps 2);
-4. with `PROD_API_URL` set, requires `GET /api/food-db/status` to report `"available":true`.
+4. requires `GET /api/_health` to answer 204 and `GET /api/food-db/status` to report `"available":true`, and rolls the code back if either fails.
 
 `fetch.sh` reads the database's `meta` with the `sqlite3` CLI, or with PHP's pdo_sqlite where
 there is no CLI. The host must reach `github.com` over HTTPS. To check by hand:
@@ -195,12 +195,10 @@ newest two).
 
 `.github/workflows/deploy.yml` runs on every push to `master`: clones `hynding/camis` at
 `CAMIS_REF` beside the checkout (the `@camis/cli` link target), installs, `strapi build`,
-`pnpm test`, `pnpm typecheck`, then publishes **both** targets, api first, then www (deploys
-are idempotent, so every push to `master` and every manual *Run workflow* ships both; a failed
-api publish stops the www publish). To take a newer camis: `git -C ../camis rev-parse HEAD`,
+`pnpm test`, `pnpm typecheck`, then publishes www (deploys are idempotent, so every push to
+`master` and every manual *Run workflow* ships it). The api is built and tested here (`ci.yml`)
+but deployed from a separate deploy repository at a pinned commit of this repo; ship the api
+first when a frontend change needs it. To take a newer camis: `git -C ../camis rev-parse HEAD`,
 confirm it is pushed, set `CAMIS_REF`, and say why in the commit. A Strapi schema change needs
-the "Schema sync" above **before** the push. Without it the api publish fails at
-`camis:strapi-schema-check` — but only after it has uploaded the new code and run
-`composer install`, so the new api code is already live against the old schema; www is not
-published. Fix it with the Mac-side schema sync and then a re-run (*Run workflow*), or revert
-the commit.
+the "Schema sync" above **before** the api deploy. Without it the api deploy stops at
+`camis:strapi-schema-check`, before the new code goes live; run the schema sync, then deploy again.

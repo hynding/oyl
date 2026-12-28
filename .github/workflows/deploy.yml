@@ -67,13 +67,14 @@ jobs:
       - run: pnpm test
       - run: pnpm typecheck
 
-      # Both builds run BEFORE the deploy key is loaded: no third-party build code (pnpm/composer
-      # dependencies, camis) ever runs while the key sits in the ssh-agent.
-      - run: pnpm php-app build
+      # The build runs BEFORE the deploy key is loaded: no third-party build code (pnpm
+      # dependencies, camis) ever runs while the key sits in the ssh-agent. The PHP API
+      # (apps/camis-php-oyl) is not deployed from here: a separate deploy repository builds it at a
+      # pinned commit of this repo and ships it. CI still builds and tests it on every push.
       - run: pnpm stencil build
 
       # Always run: deploys are idempotent and cancel-in-progress:false means a superseded
-      # or failed run's per-push diff is unreliable — every run deploys both targets.
+      # or failed run's per-push diff is unreliable — every run deploys the whole app.
       - uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.PROD_SSH_KEY }}
@@ -86,15 +87,8 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      # api first: an additive api change is safe to serve to the old frontend, and a failed
-      # api deploy (e.g. the remote schema check) must stop the frontend from shipping.
-      - name: Publish api (camis-php-oyl)
-        env:
-          PROD_SSH: ${{ secrets.PROD_SSH }}
-          PROD_API_ROOT: ${{ vars.PROD_API_ROOT }}
-          PROD_API_URL: ${{ vars.PROD_API_URL }}
-        run: bash scripts/deploy/publish-api.sh
-
+      # A frontend change that needs a new api ships after that api is live: the deploy
+      # repository ships the api first.
       - name: Publish www (static app)
         env:
           PROD_SSH: ${{ secrets.PROD_SSH }}
