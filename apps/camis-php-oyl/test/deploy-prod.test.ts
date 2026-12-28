@@ -15,7 +15,7 @@ describe("scripts/deploy-prod.sh (local wrapper)", () => {
   it("refuses to run without OYL_PROD_SSH and lists every OYL_PROD_* key to add to .env", () => {
     const res = run(["--dry-run"], { OYL_PROD_SSH: "" })
     expect(res.status).toBe(1)
-    for (const k of ["OYL_PROD_SSH", "OYL_PROD_WWW_ROOT", "OYL_PROD_API_ROOT", "OYL_PROD_API_BASE", "OYL_PROD_SITE_URL", "OYL_PROD_API_URL", "OYL_PROD_CSP_HEADER"]) {
+    for (const k of ["OYL_PROD_SSH", "OYL_PROD_WWW_ROOT", "OYL_PROD_API_ROOT", "OYL_PROD_API_BASE", "OYL_PROD_SITE_URL", "OYL_PROD_CSP_HEADER"]) {
       expect(res.stderr, k).toContain(k)
     }
     expect(res.stderr).not.toContain("OYL_PROD_APP_ROOT")
@@ -34,23 +34,25 @@ describe("scripts/deploy-prod.sh (local wrapper)", () => {
     const s = src()
     const dirty = s.indexOf("git status --porcelain")
     expect(dirty).toBeGreaterThan(-1)
-    for (const later of ["pnpm stencil build", "pnpm php-app build", "deploy/publish-www.sh", "deploy/publish-api.sh"]) {
+    for (const later of ["pnpm stencil build", "deploy/publish-www.sh"]) {
       expect(s.indexOf(later), later).toBeGreaterThan(dirty)
     }
     expect(s).not.toContain("rsync ")
     expect(s).not.toContain("composer install")
   })
-  it("builds both targets before publishing either, then publishes api before www", () => {
+  it("builds www before publishing it, and never builds or publishes the api", () => {
     const s = src()
-    const api = s.indexOf('bash "$REPO_ROOT/scripts/deploy/publish-api.sh"')
     const www = s.indexOf('bash "$REPO_ROOT/scripts/deploy/publish-www.sh"')
-    expect(api).toBeGreaterThan(-1)
-    expect(www).toBeGreaterThan(api)
-    const apiBuild = s.indexOf("pnpm php-app build")
     const wwwBuild = s.indexOf("pnpm stencil build")
-    expect(apiBuild).toBeGreaterThan(-1)
-    expect(wwwBuild).toBeGreaterThan(apiBuild)
-    expect(wwwBuild).toBeLessThan(Math.min(api, www))
+    expect(wwwBuild).toBeGreaterThan(-1)
+    expect(www).toBeGreaterThan(wwwBuild)
+    expect(s).not.toContain("pnpm php-app build")
+    expect(s).not.toContain("publish-api.sh")
+  })
+  it("refuses --only api: the api ships from a separate deploy repository", () => {
+    const res = run(["--only", "api"], { OYL_PROD_SSH: "x@y" })
+    expect(res.status).toBe(1)
+    expect(res.stderr).toContain("separate deploy repository")
   })
   it("never sources .env wholesale", () => {
     expect(src()).not.toMatch(/^\s*(source|\.)\s+.*\.env/m)
@@ -154,16 +156,13 @@ exit 0
     return { res, out: res.stdout + res.stderr, pnpm }
   }
 
-  it("on a clean tree builds api then www, then publishes api first (its failure stops www)", () => {
+  it("on a clean tree builds and publishes www alone", () => {
     const { res, out, pnpm } = cleanRun(["--dry-run"])
-    expect(pnpm).toContain("php-app build")
     expect(pnpm).toContain("stencil build")
-    expect(pnpm.indexOf("php-app build")).toBeLessThan(pnpm.indexOf("stencil build"))
+    expect(pnpm).not.toContain("php-app build")
     expect(res.status).not.toBe(0)
-    const api = out.indexOf("publish-api")
-    expect(api).toBeGreaterThan(-1)
-    const www = out.indexOf("publish-www")
-    if (www !== -1) expect(www).toBeGreaterThan(api)
+    expect(out).toContain("publish-www")
+    expect(out).not.toContain("publish-api")
   })
 
   it("--only www builds and publishes www alone", () => {
