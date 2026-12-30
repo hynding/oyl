@@ -1,6 +1,7 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
 import { Budget, Money } from '@oyl/all-of-oyl'
 import { CURRENCIES, EXPENSE_CATEGORIES } from '../../finance/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface BudgetsWriter {
   add(b: Budget): Promise<unknown>
@@ -39,7 +40,7 @@ export class OylBudgetForm {
       if (f) f.value = ''
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

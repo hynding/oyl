@@ -2,6 +2,7 @@ import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@s
 import { DayKey, Money, Possession } from '@oyl/all-of-oyl'
 import { CURRENCIES } from '../../finance/format.js'
 import { clearFields, fieldValue } from '../../vault/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface PossessionsWriter {
   addPossession(p: Possession): Promise<unknown>
@@ -43,7 +44,7 @@ export class OylPossessionForm {
       clearFields(sr)
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

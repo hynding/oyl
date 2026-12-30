@@ -1,7 +1,8 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
 import { Note, Measurement, type DayKey, type Entry, type Units } from '@oyl/all-of-oyl'
 import { fromEntry, unitLabel } from '@oyl/all-of-oyl/format'
-import { METRICS, TAG_RE, metricDimension, parseTags } from '../../journal/format.js'
+import { METRICS, TAG_RE, metricDimension, metricLabel, parseTags } from '../../journal/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface JournalWriter {
   add(entry: Entry): Promise<unknown>
@@ -80,7 +81,7 @@ export class OylLogForm {
       this.reset()
       this.logged.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
       this.fieldError = this.type === 'note' ? 'text' : 'value'
     }
   }
@@ -137,7 +138,7 @@ export class OylLogForm {
                 <label class="select">
                   <span>Metric</span>
                   <select name="metric" onChange={(e: Event) => (this.metric = (e.target as HTMLSelectElement).value)}>
-                    {METRICS.map((m) => <option value={m} selected={m === this.metric}>{m === 'custom' ? 'custom.…' : m}</option>)}
+                    {METRICS.map((m) => <option value={m} selected={m === this.metric}>{metricLabel(m)}</option>)}
                   </select>
                 </label>
                 <ui-field name="value" label={this.valueLabel()} type="number" error={this.fieldError === 'value' ? this.error : undefined} />
@@ -146,7 +147,7 @@ export class OylLogForm {
             </div>
           )}
           <ui-field name="when" label="When" type="datetime-local" value={this.when} />
-          <p data-role="error" aria-live="polite" id="log-error">{this.error}</p>
+          <p data-role="error" aria-live="polite" class={{ 'visually-hidden': !!this.fieldError }} id="log-error">{this.error}</p>
           <div class="actions">
             <ui-button type="submit" variant="primary">Log it</ui-button>
           </div>

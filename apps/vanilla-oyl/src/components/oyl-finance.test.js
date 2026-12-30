@@ -170,7 +170,7 @@ describe('<oyl-finance> accounts', () => {
     const el = screen(store, undefined, accounts)
     await Promise.resolve()
     const item = /** @type {any} */ ([...root(el).querySelectorAll('oyl-vault-item')].find((i) => /** @type {any} */ (i).label === 'Checking'))
-    expect(item.lines[0]).toContain('$1500.00')
+    expect(item.lines[0]).toContain('$1,500.00')
     expect(item.lines.join(' ')).toContain('this month')
     el.remove()
   })

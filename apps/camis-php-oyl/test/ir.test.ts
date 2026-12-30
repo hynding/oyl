@@ -36,6 +36,11 @@ const BACKED = [
   "Goal",
   "Plan",
   "Profile",
+  "VaultDocument",
+  "Possession",
+  "Subscription",
+  "Contact",
+  "GiftIdea",
 ]
 const CATALOG = ["Activity", "Consumable", "ConsumableProduct"]
 

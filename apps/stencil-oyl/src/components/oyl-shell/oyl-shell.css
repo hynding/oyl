@@ -5,6 +5,9 @@
 .frame {
   display: grid;
   grid-template-rows: auto auto 1fr;
+  /* One column no wider than the viewport: an auto column grows to the widest child's
+     min-content, which put the whole frame (and every page) sideways on 320px phones. */
+  grid-template-columns: minmax(0, 1fr);
   min-block-size: 100dvh;
 }
 .bar {

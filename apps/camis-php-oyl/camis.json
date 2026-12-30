@@ -72,6 +72,49 @@
       }
     },
     {
+      "name": "VaultDocument",
+      "kind": "collection",
+      "names": {
+        "display": "Vault Document",
+        "plural": "VaultDocuments",
+        "collection": "vault_documents"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "expiresOn"
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
       "name": "Transaction",
       "kind": "collection",
       "names": {
@@ -112,6 +155,68 @@
             "expense",
             "income"
           ]
+        },
+        {
+          "type": "string",
+          "name": "accountId"
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
+      "name": "Subscription",
+      "kind": "collection",
+      "names": {
+        "display": "Subscription",
+        "plural": "Subscriptions",
+        "collection": "subscriptions"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "type": "json",
+          "name": "amount",
+          "required": true
+        },
+        {
+          "type": "json",
+          "name": "cadence",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "anchor",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "renewedThrough"
+        },
+        {
+          "type": "string",
+          "name": "category",
+          "required": true
         },
         {
           "type": "string",
@@ -188,6 +293,56 @@
         {
           "type": "string",
           "name": "location"
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
+      "name": "Possession",
+      "kind": "collection",
+      "names": {
+        "display": "Possession",
+        "plural": "Possessions",
+        "collection": "possessions"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "location"
+        },
+        {
+          "type": "string",
+          "name": "warrantyUntil"
+        },
+        {
+          "type": "json",
+          "name": "purchasePrice"
+        },
+        {
+          "type": "string",
+          "name": "purchasedOn"
         },
         {
           "type": "relation",
@@ -577,6 +732,87 @@
         {
           "type": "json",
           "name": "pauses"
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
+      "name": "GiftIdea",
+      "kind": "collection",
+      "names": {
+        "display": "Gift Idea",
+        "plural": "GiftIdeas",
+        "collection": "gift_ideas"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "text",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "contactId",
+          "required": true
+        },
+        {
+          "type": "relation",
+          "name": "owner",
+          "relationKind": "manyToOne",
+          "target": "User"
+        }
+      ],
+      "options": {
+        "draftPublish": false,
+        "timestamps": true,
+        "softDelete": false,
+        "upsertBy": "recordId"
+      }
+    },
+    {
+      "name": "Contact",
+      "kind": "collection",
+      "names": {
+        "display": "Contact",
+        "plural": "Contacts",
+        "collection": "contacts"
+      },
+      "fields": [
+        {
+          "type": "string",
+          "name": "recordId",
+          "required": true,
+          "unique": true
+        },
+        {
+          "type": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "type": "string",
+          "name": "lastContactedOn"
+        },
+        {
+          "type": "json",
+          "name": "occasions"
         },
         {
           "type": "relation",

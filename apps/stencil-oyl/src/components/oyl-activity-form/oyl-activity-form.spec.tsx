@@ -81,6 +81,7 @@ describe('oyl-activity-form', () => {
     pick(root, 'activity', '__new')
     await waitForChanges()
     field(root, 'newActivity').value = 'run'
+    field(root, 'minutes').value = '20'
     submit(root)
     await flush(); await waitForChanges()
     expect(s.activities.add).not.toHaveBeenCalled()
@@ -119,5 +120,14 @@ describe('oyl-activity-form', () => {
     await flush(); await waitForChanges()
     expect(s.journal.add).not.toHaveBeenCalled()
     expect(q(root, '[data-role="error"]')!.textContent).toBe('Minutes must be a positive number')
+  })
+
+  it('an empty form logs nothing: a session needs minutes or a distance', async () => {
+    const s = await stores()
+    const { root, waitForChanges } = await render(<oyl-activity-form store={s.journal} activities={s.activities} day={day} />)
+    submit(root)
+    await flush(); await waitForChanges()
+    expect(s.journal.add).not.toHaveBeenCalled()
+    expect(q(root, '[data-role="error"]')!.textContent).toBe('Enter minutes or a distance')
   })
 })

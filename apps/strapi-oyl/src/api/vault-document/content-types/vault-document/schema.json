@@ -1,0 +1,35 @@
+{
+  "kind": "collectionType",
+  "collectionName": "vault_documents",
+  "info": {
+    "singularName": "vault-document",
+    "pluralName": "vault-documents",
+    "displayName": "Vault Document"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "recordId": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "kind": {
+      "type": "string",
+      "required": true
+    },
+    "expiresOn": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    }
+  }
+}

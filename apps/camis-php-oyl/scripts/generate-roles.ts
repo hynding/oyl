@@ -53,10 +53,11 @@ const camel = (s: string): string =>
   s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
 /**
  * REST paths whose client collection is named differently. The client's `users` (the
- * profile) lives at /profiles, because Strapi's own /users belongs to users-permissions.
+ * profile) lives at /profiles, because Strapi's own /users belongs to users-permissions;
+ * vault `documents` live at /vault-documents, because `document` is a reserved Strapi model name.
  * Mirrors PATH_BY_COLLECTION in all-of-oyl's client/storage/bootstrap.ts.
  */
-const KINDS_KEY_BY_PATH: Readonly<Record<string, string>> = { profiles: "users" }
+const KINDS_KEY_BY_PATH: Readonly<Record<string, string>> = { profiles: "users", "vault-documents": "documents" }
 /** IR type → KINDS key: `ActivitySessions` → `activity-sessions` → `activitySessions`. */
 export const kindsKey = (ct: ContentType): string => {
   const path = kebab(ct.names?.plural ?? `${ct.name}s`)

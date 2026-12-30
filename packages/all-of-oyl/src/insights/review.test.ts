@@ -110,4 +110,34 @@ describe('review', () => {
     const unassigned = result.areas[2]!
     expect(unassigned.goalsTotal).toBe(1) // the screen goal has no area
   })
+
+  it('asOf inside the period judges goals that day, not on the unfinished period end', () => {
+    const { input, journal } = build()
+    // 06-11 has pages logged; the range end (06-14) is in the future as of 06-11.
+    journal.add(new Measurement({ occurredAt: at('2026-06-11', 12), metric: 'custom.pages_read', value: 30 }))
+    const withoutEndDay = new Journal(NY)
+    for (const e of journal.entriesIn(DayRange.of(day('2026-06-01'), day('2026-06-13')))) withoutEndDay.add(e)
+    const result = review({ ...input, journal: withoutEndDay, asOf: day('2026-06-11') })
+    const pages = result.goals.find((g) => g.name === 'Read')!
+    expect(pages.progress.empty).toBe(false)
+    expect(pages.progress.met).toBe(true)
+    // judged at the period end instead, the day has no data yet
+    expect(review({ ...input, journal: withoutEndDay }).goals.find((g) => g.name === 'Read')!.progress.empty).toBe(true)
+  })
+
+  it('asOf compares the elapsed part of the period with the same span of the previous one', () => {
+    const { input, journal } = build()
+    // previous range is 06-01..06-07; as of 06-09 (two days in) only 06-01..06-02 compares
+    journal.add(new Transaction({ occurredAt: at('2026-06-01', 18), amount: Money.usd(1000), category: 'groceries', direction: 'expense' }))
+    const result = review({ ...input, asOf: day('2026-06-09') })
+    expect(result.totals.spending).toBeCloseTo(50) // 06-08..06-09
+    expect(result.previousTotals.spending).toBeCloseTo(10) // 06-01..06-02, not the 06-03 groceries
+  })
+
+  it('a goal pointing at an unknown area counts as unassigned instead of vanishing', () => {
+    const { input } = build()
+    const result = review({ ...input, areas: [career] }) // the Read goal's Health area is gone
+    const unassigned = result.areas.find((a) => a.areaId === undefined)!
+    expect(unassigned.goalsTotal).toBe(2)
+  })
 })

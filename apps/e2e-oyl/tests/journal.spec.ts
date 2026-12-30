@@ -46,7 +46,7 @@ test('a custom metric requires its name field', async ({ page, signIn }) => {
   await form.locator('ui-field[name="custom"] input').fill('custom.pushups')
   await form.locator('ui-field[name="value"] input').fill('30')
   await form.locator('ui-button[type="submit"] button').click()
-  expect(await deepText(page.locator('oyl-entry-row'))).toContain('custom.pushups = 30')
+  expect(await deepText(page.locator('oyl-entry-row'))).toContain('Pushups · 30')
 })
 
 test('day navigation scopes entries to their day', async ({ page, signIn }) => {

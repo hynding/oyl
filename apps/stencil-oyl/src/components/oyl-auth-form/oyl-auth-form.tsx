@@ -1,6 +1,7 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
 import type { Signal } from '@oyl/all-of-oyl/client'
 import { bindSignal } from '../../bridge/signal-state.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface AuthApi {
   login(identifier: string, password: string): Promise<unknown>
@@ -50,7 +51,7 @@ export class OylAuthForm {
       else await this.auth.register(this.value('username'), this.value('email'), this.value('password'))
       this.success.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     } finally {
       this.busy = false
     }

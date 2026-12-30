@@ -117,6 +117,16 @@ node -e '
   fs.writeFileSync(file, html.replace(re, () => `<meta name="oyl-api-base" content="${base}" />`))
 ' "$STAGE/index.html" "$PROD_API_BASE"
 
+BUILD_SHA="$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
+echo "==> Injecting build: $BUILD_SHA"
+node -e '
+  const fs = require("fs")
+  const [file, sha] = process.argv.slice(1)
+  const html = fs.readFileSync(file, "utf8")
+  // Optional seam (Status → Diagnostics → build): an index.html without it still ships.
+  fs.writeFileSync(file, html.replace(/<meta name="oyl-build" content="[^"]*"\s*\/?>/, () => `<meta name="oyl-build" content="${sha}" />`))
+' "$STAGE/index.html" "$BUILD_SHA"
+
 API_ORIGIN="$(node -e 'console.log(new URL(process.argv[1]).origin)' "$PROD_API_BASE")"
 echo "==> Rendering .htaccess ($CSP_HEADER; connect-src $API_ORIGIN)"
 node "$REPO_ROOT/scripts/deploy/render-htaccess.mjs" --template "$TEMPLATE" \

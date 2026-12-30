@@ -162,4 +162,25 @@ describe('createVaultStore', () => {
     await store.removeGiftIdea(g.id)
     expect(store.giftIdeas()).toHaveLength(0)
   })
+
+  it('hydrate(preloaded) adopts the bootstrap lists without reading the repos', async () => {
+    const refuse = { list: async () => { throw new Error('must not read') } } as any
+    const store = createVaultStore({ documents: refuse, possessions: refuse, subscriptions: refuse, contacts: refuse, giftIdeas: refuse })
+    const sam = contact()
+    await store.hydrate({
+      documents: [new Document({ name: 'Passport', kind: 'passport' })],
+      possessions: [new Possession({ name: 'Laptop' })],
+      subscriptions: [sub()],
+      contacts: [sam],
+      giftIdeas: [new GiftIdea({ text: 'Book', contactId: sam.id })],
+    })
+    expect([store.documents(), store.possessions(), store.subscriptions(), store.contacts(), store.giftIdeas()].map((l) => l.length)).toEqual([1, 1, 1, 1, 1])
+  })
+
+  it('hydrate tolerates a repeated server row (first wins) instead of failing the boot', async () => {
+    const store = createVaultStore(repos())
+    const doc = new Document({ name: 'Passport', kind: 'passport' })
+    await store.hydrate({ documents: [doc, Document.fromJSON({ ...doc.toJSON(), name: 'Dup' })], possessions: [], subscriptions: [], contacts: [], giftIdeas: [] })
+    expect(store.documents().map((d) => d.name)).toEqual(['Passport'])
+  })
 })

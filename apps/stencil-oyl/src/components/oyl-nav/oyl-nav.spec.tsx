@@ -39,4 +39,15 @@ describe('oyl-nav', () => {
     const { root } = await render(<oyl-nav routeSignal={signal('status')} orientation="bottom" />)
     expect(root.shadowRoot!.querySelector('ui-nav')).toHaveAttribute('orientation', 'bottom')
   })
+
+  it('renders no screen links on the sign-in pages, and returns once signed in', async () => {
+    const { signal } = await core()
+    const route = signal('login')
+    const { root, waitForChanges } = await render(<oyl-nav routeSignal={route} />)
+    expect(root.shadowRoot!.querySelector('ui-nav')).toBeNull()
+    route.set('journal')
+    await new Promise((r) => setTimeout(r, 0))
+    await waitForChanges()
+    expect(root.shadowRoot!.querySelector('ui-nav')).not.toBeNull()
+  })
 })

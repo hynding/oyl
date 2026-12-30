@@ -5,7 +5,7 @@ describe('usd', () => {
   it('formats a major-unit number as USD via the shared formatter', () => {
     expect(usd(42.5)).toBe('$42.50')
     expect(usd(0)).toBe('$0.00')
-    expect(usd(1234)).toBe('$1234.00')
+    expect(usd(1234)).toBe('$1,234.00')
   })
 })
 

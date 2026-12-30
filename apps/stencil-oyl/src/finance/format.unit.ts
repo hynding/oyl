@@ -23,10 +23,10 @@ describe('lists', () => {
 
 describe('budgetLabel', () => {
   it('shows spent/limit and remaining when under budget', () => {
-    expect(budgetLabel(prog(true), usd(1800), usd(2200))).toBe('$1800.00 of $2200.00 · $400.00 left')
+    expect(budgetLabel(prog(true), usd(1800), usd(2200))).toBe('$1,800.00 of $2,200.00 · $400.00 left')
   })
   it('shows over-by when over budget', () => {
-    expect(budgetLabel(prog(false), usd(2300), usd(2200))).toBe('$2300.00 of $2200.00 · over by $100.00')
+    expect(budgetLabel(prog(false), usd(2300), usd(2200))).toBe('$2,300.00 of $2,200.00 · over by $100.00')
   })
 })
 
@@ -56,6 +56,10 @@ describe('transactionValue', () => {
   it('signs by direction', () => {
     expect(transactionValue(tx(100, 'income'))).toBe('+$100.00')
     expect(transactionValue(tx(12.34, 'expense'))).toBe('−$12.34')
+  })
+  it('a negative expense (a refund, e.g. from a backup) reads as money in, never "−-$15.00"', () => {
+    expect(transactionValue(tx(-15, 'expense'))).toBe('+$15.00')
+    expect(transactionValue(tx(-15, 'income'))).toBe('−$15.00')
   })
 })
 

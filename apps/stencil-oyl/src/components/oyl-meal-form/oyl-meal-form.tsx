@@ -3,6 +3,7 @@ import { Consumption, effectiveFacts, type Consumable, type ConsumableProduct, t
 import { effect } from '@oyl/all-of-oyl/client'
 import { NUTRIENT_FIELDS, nutrientFields, readNutrients } from '../../nutrition/format.js'
 import type { CatalogWriters, FoodPick, FoodSearchPort } from '../oyl-food-search/oyl-food-search.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface MealWriter {
   add(entry: Entry): Promise<unknown>
@@ -166,7 +167,7 @@ export class OylMealForm {
       this.reset()
       this.logged.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

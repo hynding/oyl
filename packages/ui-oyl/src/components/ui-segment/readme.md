@@ -13,12 +13,13 @@ roving tabindex and arrow-key selection. Options render as native buttons carryi
 
 ## Properties
 
-| Property             | Attribute | Description                   | Type                  | Default     |
-| -------------------- | --------- | ----------------------------- | --------------------- | ----------- |
-| `label` _(required)_ | `label`   | Accessible name of the group. | `string`              | `undefined` |
-| `name`               | `name`    |                               | `string \| undefined` | `undefined` |
-| `options`            | --        |                               | `SegmentOption[]`     | `[]`        |
-| `value`              | `value`   |                               | `string`              | `''`        |
+| Property             | Attribute | Description                                                                                       | Type                  | Default     |
+| -------------------- | --------- | ------------------------------------------------------------------------------------------------- | --------------------- | ----------- |
+| `label` _(required)_ | `label`   | Accessible name of the group.                                                                     | `string`              | `undefined` |
+| `name`               | `name`    |                                                                                                   | `string \| undefined` | `undefined` |
+| `options`            | --        |                                                                                                   | `SegmentOption[]`     | `[]`        |
+| `value`              | `value`   |                                                                                                   | `string`              | `''`        |
+| `wrap`               | `wrap`    | Let the options wrap onto more rows when one row does not fit (e.g. four long labels on a phone). | `boolean`             | `false`     |
 
 
 ## Events

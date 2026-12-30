@@ -38,6 +38,7 @@ describe('goalProgressLabel', () => {
     expect(goalProgressLabel(progress({ current: 7.5, target: 8 }), 'atLeast', 'h')).toBe('7.5 / 8 h')
     expect(goalProgressLabel(progress({ current: 6.25, target: 8 }), 'atLeast', 'h')).toBe('6.3 / 8 h')
     expect(goalProgressLabel(progress({ current: 1800, target: 2200 }), 'atMost', 'kcal')).toBe('1800 of 2200 kcal used')
+    expect(goalProgressLabel(progress({ current: 80, target: 81 }), 'atMost', 'kg', 'last')).toBe('80 kg · at most 81 kg')
     expect(goalProgressLabel(progress({ current: 3, target: 5 }), 'atLeast', '')).toBe('3 / 5')
   })
 })

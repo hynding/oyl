@@ -2,6 +2,7 @@ import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } f
 import { Activity, ActivitySession, Quantity, toSlug, type DayKey, type Entry, type Units } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
 import { fromEntry, unitLabel } from '@oyl/all-of-oyl/format'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface SessionWriter {
   add(entry: Entry): Promise<unknown>
@@ -111,6 +112,7 @@ export class OylActivityForm {
       const km = typedDistance !== undefined ? fromEntry(typedDistance, 'distance', this.units) : undefined
       const occurredAt = new Date(this.value('when'))
       if (Number.isNaN(occurredAt.getTime())) throw new Error('Pick when it happened')
+      if (minutes === undefined && km === undefined) throw new Error('Enter minutes or a distance')
       let activity: Activity | undefined
       if (this.activityId === NEW_ACTIVITY) {
         const name = this.value('newActivity')
@@ -137,7 +139,7 @@ export class OylActivityForm {
       this.reset()
       this.logged.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

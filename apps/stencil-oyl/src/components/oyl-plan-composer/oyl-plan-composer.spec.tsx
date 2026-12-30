@@ -110,8 +110,8 @@ describe('oyl-plan-composer', () => {
     expect(s.add).not.toHaveBeenCalled()
     const err = q(root, '[data-role="error"]')!
     expect(err).toHaveAttribute('aria-live', 'polite')
-    expect(err.textContent).toMatch(/non-empty/)
-    expect(field(root, 'title').error).toMatch(/non-empty/)
+    expect(err.textContent).toBe('Give it a title')
+    expect(field(root, 'title').error).toBe('Give it a title')
   })
 
   it('⌘/Ctrl+Enter submits the form', async () => {

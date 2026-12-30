@@ -3,6 +3,7 @@ import { Cadence, DayKey, Money, Subscription, type CadenceUnit } from '@oyl/all
 import { now } from '@oyl/all-of-oyl/client'
 import { CURRENCIES } from '../../finance/format.js'
 import { CADENCE_UNITS, SUBSCRIPTION_CATEGORIES, clearFields, fieldValue } from '../../vault/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface SubscriptionsWriter {
   addSubscription(s: Subscription): Promise<unknown>
@@ -55,7 +56,7 @@ export class OylSubscriptionForm {
       this.category = SUBSCRIPTION_CATEGORIES[0]!
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

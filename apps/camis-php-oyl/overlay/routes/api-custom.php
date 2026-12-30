@@ -21,6 +21,11 @@ use App\Http\Serializers\GoalSerializer;
 use App\Http\Serializers\MeasurementSerializer;
 use App\Http\Serializers\NoteSerializer;
 use App\Http\Serializers\PlanSerializer;
+use App\Http\Serializers\VaultDocumentSerializer;
+use App\Http\Serializers\PossessionSerializer;
+use App\Http\Serializers\SubscriptionSerializer;
+use App\Http\Serializers\ContactSerializer;
+use App\Http\Serializers\GiftIdeaSerializer;
 use App\Http\Serializers\ProfileSerializer;
 use App\Http\Serializers\TransactionSerializer;
 use App\Models\Account;
@@ -36,6 +41,11 @@ use App\Models\Goal;
 use App\Models\Measurement;
 use App\Models\Note;
 use App\Models\Plan;
+use App\Models\VaultDocument;
+use App\Models\Possession;
+use App\Models\Subscription;
+use App\Models\Contact;
+use App\Models\GiftIdea;
 use App\Models\Profile;
 use App\Models\Transaction;
 use App\Support\OylAdmins;
@@ -73,6 +83,11 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         'budgets' => Budget::class,
         'goals' => Goal::class,
         'plans' => Plan::class,
+        'vault-documents' => VaultDocument::class,
+        'possessions' => Possession::class,
+        'subscriptions' => Subscription::class,
+        'contacts' => Contact::class,
+        'gift-ideas' => GiftIdea::class,
         'profiles' => Profile::class,
         'activities' => Activity::class,
         'workout-routines' => WorkoutRoutine::class,
@@ -90,6 +105,11 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         Budget::class => BudgetSerializer::class,
         Goal::class => GoalSerializer::class,
         Plan::class => PlanSerializer::class,
+        VaultDocument::class => VaultDocumentSerializer::class,
+        Possession::class => PossessionSerializer::class,
+        Subscription::class => SubscriptionSerializer::class,
+        Contact::class => ContactSerializer::class,
+        GiftIdea::class => GiftIdeaSerializer::class,
         Profile::class => ProfileSerializer::class,
         Activity::class => ActivitySerializer::class,
         WorkoutRoutine::class => WorkoutRoutineSerializer::class,
@@ -112,6 +132,11 @@ Route::middleware(StrapiJwtGuard::class)->get('/bootstrap', function (Request $r
         Budget::class => 'owner',
         Goal::class => 'owner',
         Plan::class => 'owner',
+        VaultDocument::class => 'owner',
+        Possession::class => 'owner',
+        Subscription::class => 'owner',
+        Contact::class => 'owner',
+        GiftIdea::class => 'owner',
         Profile::class => 'owner',
         Activity::class => 'creator',
         WorkoutRoutine::class => 'creator',

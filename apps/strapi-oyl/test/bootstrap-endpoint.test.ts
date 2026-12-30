@@ -20,6 +20,7 @@ const h = (jwt?: string) => ({ 'Content-Type': 'application/json', ...(jwt ? { A
 const EXPECTED_KEYS = [
   'notes', 'consumptions', 'transactions', 'measurements', 'activity-sessions',
   'accounts', 'budgets', 'goals', 'plans', 'profiles',
+  'vault-documents', 'possessions', 'subscriptions', 'contacts', 'gift-ideas',
   'activities', 'consumables', 'consumable-products',
 ]
 

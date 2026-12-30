@@ -87,6 +87,7 @@ test('attribution: the search footer credits both sources; a copied OFF item say
   await expect(footer.locator('a')).toHaveAttribute('href', 'https://github.com/hynding/oyl-data/releases/tag/fixture')
 
   await pickFood(page, 'Pretzel sticks')
+  await page.locator('oyl-nutrition details.all summary').click()
   const row = page.locator('oyl-nutrition ol.catalog li').filter({ hasText: 'Pretzel sticks — Winco Foods' })
   await expect(row.first()).toBeVisible()
   await expect(row.first().locator('.meta')).toContainText('Open Food Facts')

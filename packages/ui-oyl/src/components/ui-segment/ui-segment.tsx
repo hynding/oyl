@@ -16,6 +16,8 @@ export class UiSegment {
   /** Accessible name of the group. */
   @Prop() label!: string
   @Prop() options: SegmentOption[] = []
+  /** Let the options wrap onto more rows when one row does not fit (e.g. four long labels on a phone). */
+  @Prop({ reflect: true }) wrap = false
   @Prop({ mutable: true, reflect: true }) value = ''
 
   @Event({ bubbles: true, composed: true }) uiChange!: EventEmitter<{ value: string }>

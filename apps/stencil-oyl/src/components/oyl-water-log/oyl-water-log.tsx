@@ -3,6 +3,7 @@ import { Consumption, type DayKey, type Units } from '@oyl/all-of-oyl'
 import { fromEntry, unitLabel } from '@oyl/all-of-oyl/format'
 import { waterPresets } from '../../nutrition/format.js'
 import type { MealWriter } from '../oyl-meal-form/oyl-meal-form.js'
+import { errorText } from '../../lib/form-errors.js'
 
 /**
  * One-tap hydration: preset buttons (+250 / +500 ml, or +8 / +16 fl oz) and a custom
@@ -36,7 +37,7 @@ export class OylWaterLog {
       await this.store.add(new Consumption({ occurredAt: this.at(), nutrients: { waterMl: ml }, note: 'Water' }))
       this.logged.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

@@ -8,7 +8,7 @@
  */
 import { test, expect } from '../lib/fixtures'
 import { inlineConfirm } from '../lib/actions'
-import { addContact, addDocument, addSubscription, deepText, navTo, vaultKind } from './lib'
+import { addContact, addDocument, addSubscription, awaitOutboxDrained, deepText, navTo, vaultKind } from './lib'
 
 function isoDaysFromToday(days: number): string {
   const d = new Date()
@@ -38,6 +38,23 @@ test('a document with an expiry lands in Documents and Upcoming', async ({ page,
   await expect.poll(() => deepText(row)).toContain('Passport')
   await expect(page.locator('oyl-vault ol.upcoming li')).toHaveCount(1)
   await expect.poll(() => deepText(page.locator('oyl-vault ol.upcoming li'))).toContain('Passport')
+})
+
+test('every vault kind survives a reload (saved on the server)', async ({ page, signIn }) => {
+  await signIn('/vault')
+  await addDocument(page, 'Passport', 'id', isoDaysFromToday(30))
+  await vaultKind(page, 'possessions')
+  const form = page.locator('oyl-possession-form')
+  await form.locator('ui-field[name="name"] input').fill('Laptop')
+  await form.locator('ui-button[type="submit"] button').click()
+  await addSubscription(page, 'Gym', '40', isoDaysFromToday(-10))
+  await addContact(page, 'Sam')
+  await awaitOutboxDrained(page, 30_000)
+  await page.reload()
+  for (const [kind, name] of [['documents', 'Passport'], ['possessions', 'Laptop'], ['subscriptions', 'Gym'], ['contacts', 'Sam']] as const) {
+    await page.locator(`oyl-vault ui-segment [data-value="${kind}"]`).click()
+    await expect.poll(() => deepText(page.locator(`oyl-vault ol.${kind}`)), kind).toContain(name)
+  }
 })
 
 test('a possession stores price and location', async ({ page, signIn }) => {

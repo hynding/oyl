@@ -13,3 +13,13 @@ select {
 [data-role="error"] { margin: 0; min-block-size: 1.2em; color: var(--color-danger); font-size: var(--step--1); }
 .actions { display: flex; justify-content: flex-end; }
 @container (max-width: 26rem) { .row2 { grid-template-columns: 1fr; } }
+
+/* The error already shows on the field it names: keep the live region for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -18,7 +18,7 @@ const progress = (over: Record<string, unknown>) => ({ current: 0, target: 1, ra
 async function fake(over: () => Partial<Review> = () => ({})) {
   const { signal } = await core()
   const rev = signal(0)
-  const review = vi.fn((range: DayRange) => { rev.get(); return makeReview(range, over()) })
+  const review = vi.fn((range: DayRange, _asOf?: DayKey) => { rev.get(); return makeReview(range, over()) })
   return { review, bump: () => rev.set(rev.get() + 1) }
 }
 const lastRange = (review: ReturnType<typeof vi.fn>) => review.mock.calls.at(-1)![0] as DayRange
@@ -45,6 +45,8 @@ describe('oyl-insights', () => {
     expect(text(q(root, 'section.areas .empty'))).toBe('No areas tracked')
     expect(qa(root, 'ol')).toHaveLength(0)
     expect(sameRange(lastRange(f.review), periodWindowOf('month', today()))).toBe(true)
+    // the running period is judged as of today, not its unfinished end
+    expect((f.review.mock.calls.at(-1)![1] as DayKey).value).toBe(today().value)
   })
 
   it('the segment switches the review window', async () => {

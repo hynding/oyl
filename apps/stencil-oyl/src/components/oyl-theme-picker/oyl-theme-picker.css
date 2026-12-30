@@ -51,3 +51,9 @@
   font: inherit; font-size: var(--step--1); padding: 0 var(--space-3); border-radius: var(--radius-pill); cursor: pointer;
 }
 .mode[aria-checked="true"] { background: var(--color-accent); color: var(--color-on-accent); font-weight: 500; }
+/* Smallest phones: the swatches alone, so the header (logo, picker, Profile, Log out) fits in
+   320px. The trigger keeps its accessible name from aria-label. */
+@media (max-width: 380px) {
+  .trigger .name { display: none; }
+  .trigger { padding-inline-end: var(--space-2); }
+}

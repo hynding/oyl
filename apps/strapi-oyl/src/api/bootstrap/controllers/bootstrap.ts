@@ -31,6 +31,11 @@ const PERSONAL: Spec[] = [
   { key: 'budgets', uid: 'api::budget.budget', populate: LIMIT_POPULATE, sanitize: (r) => sanitizeMoneyRow(r, 'limit') },
   { key: 'goals', uid: 'api::goal.goal', sanitize: stripNulls },
   { key: 'plans', uid: 'api::plan.plan', sanitize: stripNulls },
+  { key: 'vault-documents', uid: 'api::vault-document.vault-document', sanitize: stripNulls },
+  { key: 'possessions', uid: 'api::possession.possession', sanitize: stripNulls },
+  { key: 'subscriptions', uid: 'api::subscription.subscription', sanitize: stripNulls },
+  { key: 'contacts', uid: 'api::contact.contact', sanitize: stripNulls },
+  { key: 'gift-ideas', uid: 'api::gift-idea.gift-idea', sanitize: stripNulls },
   // One profile per owner: only the oldest row, exactly as the profile controller's find().
   { key: 'profiles', uid: 'api::profile.profile', sanitize: stripNulls, oldestOnly: true },
 ]

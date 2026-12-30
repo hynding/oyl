@@ -1,6 +1,7 @@
 import { Component, Element, Event, Prop, State, h, type EventEmitter } from '@stencil/core'
 import { DayKey, Document } from '@oyl/all-of-oyl'
 import { clearFields, fieldValue } from '../../vault/format.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface DocumentsWriter {
   addDocument(d: Document): Promise<unknown>
@@ -32,7 +33,7 @@ export class OylDocumentForm {
       clearFields(sr)
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

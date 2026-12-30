@@ -18,14 +18,14 @@ describe('oyl-entry-row', () => {
   it('imperial shows a weight measurement in lb', async () => {
     const entry = new Measurement({ occurredAt: at, metric: 'body.weight_kg', value: 81.6466 })
     const { root } = await render(<oyl-entry-row entry={entry} units="imperial" />)
-    expect(q(root, '.measure')).toHaveTextContent('body.weight_kg = 180 lb')
+    expect(q(root, '.measure')).toHaveTextContent('Weight · 180 lb')
   })
 
   it('renders a measurement as metric = value unit, plus an annotation', async () => {
     const entry = new Measurement({ occurredAt: at, metric: 'body.weight_kg', value: 78.4, note: 'after coffee' })
     const { root } = await render(<oyl-entry-row entry={entry} />)
     expect(q(root, '.kind')).toHaveTextContent('Measurement')
-    expect(q(root, '.measure')).toHaveTextContent('body.weight_kg = 78.4 kg')
+    expect(q(root, '.measure')).toHaveTextContent('Weight · 78.4 kg')
     expect(q(root, '.annot')).toHaveTextContent('after coffee')
   })
 

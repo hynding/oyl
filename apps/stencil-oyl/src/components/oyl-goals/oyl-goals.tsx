@@ -4,6 +4,7 @@ import { effect, now } from '@oyl/all-of-oyl/client'
 import { goalProgressLabel, metricUnit, summaryLine } from '../../goals/format.js'
 import type { GoalsWriter } from '../oyl-goal-form/oyl-goal-form.js'
 import type { ProgressTone } from '../oyl-progress-row/oyl-progress-row.js'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface GoalsStore extends GoalsWriter {
   all(): readonly Goal[]
@@ -73,7 +74,7 @@ export class OylGoals {
         this.announce('Paused')
       }
     } catch (err) {
-      this.announce(err instanceof Error ? err.message : String(err))
+      this.announce(errorText(err))
     }
   }
 
@@ -114,7 +115,7 @@ export class OylGoals {
                     met={met}
                     ratio={p.ratio}
                     tone={tone}
-                    label={goalProgressLabel(p, g.direction, metricUnit(String(g.metric)))}
+                    label={goalProgressLabel(p, g.direction, metricUnit(String(g.metric)), g.aggregation)}
                     action={open ? { act: 'resume', label: 'Resume' } : { act: 'pause', label: 'Pause' }}
                     onAct={this.onAct}
                     onRemove={this.onRemove}

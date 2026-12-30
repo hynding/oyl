@@ -5,6 +5,7 @@
 }
 .track {
   display: inline-grid;
+  inline-size: 100%;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: 2px;
@@ -25,6 +26,13 @@ button {
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
+/* wrap: options flow onto more rows when one row would be wider than the host allows. */
+:host([wrap]) .track {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  border-radius: var(--radius-2);
+}
+:host([wrap]) button { border-radius: var(--radius-1); }
 button:hover { color: var(--color-text); }
 button[aria-checked="true"] {
   background: var(--color-accent);

@@ -2,6 +2,7 @@ import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } f
 import { PlannedWorkout, WorkoutRoutine, WORKOUT_SLOTS, progressExercise, toSlug, NAME_MAX, type DayKey, type Exercise, type Id, type Plan, type Units, type WorkoutSlot } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
 import { formatDayHeading, slotLabel } from '@oyl/all-of-oyl/format'
+import { errorText } from '../../lib/form-errors.js'
 
 const SLOT_OPTIONS = [{ value: '', label: slotLabel(undefined) }, ...WORKOUT_SLOTS.map((s) => ({ value: s, label: slotLabel(s) }))]
 
@@ -125,7 +126,7 @@ export class OylWorkoutPlanner {
       this.status = `Planned for ${formatDayHeading(this.day)}`
       this.planned.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 
@@ -146,7 +147,7 @@ export class OylWorkoutPlanner {
       this.choose(saved.id)
       this.status = `Saved "${saved.name}" to your routines`
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
     }
   }
 

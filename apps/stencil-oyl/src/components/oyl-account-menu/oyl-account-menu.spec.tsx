@@ -23,4 +23,11 @@ describe('oyl-account-menu', () => {
     expect(sr.querySelector('ui-button[data-act="logout"]')).toBeNull()
     expect(sr.querySelector('a[href="/login"]')).toHaveTextContent('Sign in')
   })
+
+  it('hides Profile on the sign-in pages while signed out', async () => {
+    const { signal } = await core()
+    const { root } = await render(<oyl-account-menu session={signal(null)} routeSignal={signal('login')} />)
+    expect(root.shadowRoot!.querySelector('a[href="/profile"]')).toBeNull()
+    expect(root.shadowRoot!.querySelector('a[href="/login"]')).not.toBeNull()
+  })
 })

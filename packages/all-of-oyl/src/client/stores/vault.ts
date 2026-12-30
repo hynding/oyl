@@ -9,6 +9,12 @@ type VaultRepos = {
   giftIdeas: Repository<GiftIdea>,
 }
 
+/** Decoded rows per vault collection (the /bootstrap payload's share). */
+export type VaultLists = {
+  documents: readonly Document[], possessions: readonly Possession[], subscriptions: readonly Subscription[],
+  contacts: readonly Contact[], giftIdeas: readonly GiftIdea[],
+}
+
 /**
  * App-level reactive wrapper over the vault repositories + the domain Vault. Writes are
  * persist-first surgical (vault items are immutable — no in-place mutations in Slice 1).
@@ -21,13 +27,29 @@ export function createVaultStore(repos: VaultRepos) {
   let n = 0
   const revision = signal(0)
 
-  async function hydrate() {
+  /**
+   * Bootstrap-payload lists skip the repo reads. Server rows can repeat a recordId (a
+   * double-insert race): first row wins, since Vault.add* throws on a duplicate id and one
+   * bad row must not fail the whole boot refresh.
+   */
+  async function hydrate(preloaded?: VaultLists) {
     const fresh = new Vault()
-    for (const d of await repos.documents.list()) fresh.addDocument(d)
-    for (const p of await repos.possessions.list()) fresh.addPossession(p)
-    for (const s of await repos.subscriptions.list()) fresh.addSubscription(s)
-    for (const c of await repos.contacts.list()) fresh.addContact(c)
-    for (const g of await repos.giftIdeas.list()) fresh.addGiftIdea(g)
+    const lists = preloaded ?? {
+      documents: await repos.documents.list(),
+      possessions: await repos.possessions.list(),
+      subscriptions: await repos.subscriptions.list(),
+      contacts: await repos.contacts.list(),
+      giftIdeas: await repos.giftIdeas.list(),
+    }
+    const seen = new Set<string>()
+    const once = <T extends { id: Id }>(items: readonly T[], add: (item: T) => void) => {
+      for (const item of items) if (!seen.has(item.id)) { seen.add(item.id); add(item) }
+    }
+    once(lists.documents, (d) => fresh.addDocument(d))
+    once(lists.possessions, (p) => fresh.addPossession(p))
+    once(lists.subscriptions, (s) => fresh.addSubscription(s))
+    once(lists.contacts, (c) => fresh.addContact(c))
+    once(lists.giftIdeas, (g) => fresh.addGiftIdea(g))
     vault = fresh
     revision.set((n += 1))
   }
@@ -86,7 +108,7 @@ export function createVaultStore(repos: VaultRepos) {
         throw err
       }
       // Online-first: the aggregate already reflects the renew; a repo re-read would
-      // race the outbox flush (and wipe the unbacked vault repos). Notify only.
+      // race the outbox flush. Notify only.
       revision.set((n += 1))
       return charge
     },

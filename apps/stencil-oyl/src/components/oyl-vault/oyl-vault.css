@@ -14,7 +14,8 @@ ol { list-style: none; margin: 0; padding: 0; }
 .due .when { color: var(--color-muted); font-size: var(--step--1); }
 .due .date { color: var(--color-muted); font-family: var(--font-mono); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
 .empty { color: var(--color-muted); padding: var(--space-4) 0; text-align: center; }
-ui-segment { justify-self: center; }
+/* Wrapping segment: one row of four where it fits, two by two on a phone. */
+ui-segment { justify-self: center; inline-size: min(100%, 34rem); }
 section { display: grid; gap: var(--space-2); }
 details { border: var(--line-1) solid var(--color-border); border-radius: var(--radius-2); background: var(--color-surface); }
 summary { cursor: pointer; padding: var(--space-3) var(--space-4); color: var(--color-muted); font-size: var(--step--1); }

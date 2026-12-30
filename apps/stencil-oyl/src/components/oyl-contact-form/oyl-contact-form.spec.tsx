@@ -45,6 +45,6 @@ describe('oyl-contact-form', () => {
     submit(root)
     await flush(); await waitForChanges()
     expect(s.addContact).not.toHaveBeenCalled()
-    expect(field(root, 'name').error).toMatch(/non-empty/)
+    expect(field(root, 'name').error).toBe('Give it a name')
   })
 })

@@ -39,4 +39,9 @@ describe('ui-segment', () => {
     await waitForChanges()
     expect((root as any).value).toBe('photo')
   })
+
+  it('reflects wrap so the track can flow onto more rows', async () => {
+    const { root } = await render(<ui-segment label="Kind" options={options} wrap />)
+    expect(root).toHaveAttribute('wrap')
+  })
 })

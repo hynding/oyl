@@ -1,5 +1,6 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
 import { Task, Appointment, Cadence, DayKey, type Plan, type CadenceUnit } from '@oyl/all-of-oyl'
+import { errorText } from '../../lib/form-errors.js'
 
 export interface PlannerWriter {
   add(plan: Plan): Promise<unknown>
@@ -29,6 +30,8 @@ export class OylPlanComposer {
   @State() type: PlanType = 'task'
   @State() repeat = false
   @State() error = ''
+  /** The error belongs to the title field (shown there, not repeated below the form). */
+  @State() titleError = false
 
   @Watch('day')
   onDayChange() {
@@ -68,9 +71,10 @@ export class OylPlanComposer {
 
   private async submit() {
     this.error = ''
+    this.titleError = false
+    const title = this.value('title')
     try {
       let plan: Plan
-      const title = this.value('title')
       if (this.type === 'task') {
         const props: { title: string; due?: DayKey; cadence?: Cadence } = { title }
         const due = this.value('due')
@@ -90,7 +94,8 @@ export class OylPlanComposer {
       this.reset()
       this.added.emit()
     } catch (err) {
-      this.error = err instanceof Error ? err.message : String(err)
+      this.error = errorText(err)
+      this.titleError = title.trim() === ''
     }
   }
 
@@ -116,7 +121,7 @@ export class OylPlanComposer {
             value={this.type}
             onUiChange={(e: CustomEvent<{ value: string }>) => { e.stopPropagation(); this.type = e.detail.value as PlanType; this.error = '' }}
           />
-          <ui-field name="title" label="Title" error={this.error || undefined} />
+          <ui-field name="title" label="Title" error={this.titleError ? this.error : undefined} />
           {task ? (
             <div class="row2">
               <ui-field name="due" label="Due" type="date" value={this.dueDefault} />
@@ -145,7 +150,7 @@ export class OylPlanComposer {
               <ui-field name="duration" label="Minutes (optional)" type="number" />
             </div>
           )}
-          <p data-role="error" aria-live="polite">{this.error}</p>
+          <p data-role="error" aria-live="polite" class={{ 'visually-hidden': this.titleError }}>{this.error}</p>
           <div class="actions">
             <ui-button type="submit" variant="primary">Add to plan</ui-button>
           </div>

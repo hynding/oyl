@@ -259,18 +259,22 @@ export class OylNutrition {
         )}
         <section class="catalog-section">
           <div class="section-label">Consumables</div>
-          <details>
+          <details class="new">
             <summary>New consumable</summary>
             <oyl-consumable-form store={this.consumables} units={this.units} onAdded={this.onAdded} />
           </details>
-          <ol class="catalog">
-            {this.catalog.map((c) => (
-              <li key={c.id}>
-                <span class="name">{c.name}</span>
-                <span class="meta">{catalogMeta(c, this.units)}</span>
-              </li>
-            ))}
-          </ol>
+          {/* Collapsed: the whole catalog under the day made the screen many screens long. */}
+          <details class="all">
+            <summary>All foods ({this.catalog.length})</summary>
+            <ol class="catalog">
+              {this.catalog.map((c) => (
+                <li key={c.id}>
+                  <span class="name">{c.name}</span>
+                  <span class="meta">{catalogMeta(c, this.units)}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
         </section>
       </div>
     )
