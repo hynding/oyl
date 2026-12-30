@@ -15,4 +15,4 @@ Laravel 12 app serving the same Strapi-shaped API as strapi-oyl **on the same da
 
 ## Deploy
 
-`.github/workflows/deploy.yml` deploys `master` on every push (gate: `pnpm test` + `pnpm typecheck`), api then www, via `scripts/deploy/publish-{www,api}.sh`. **Schema change ⇒ Strapi sync before pushing to master** (boot strapi-oyl against the target DB — see README "Schema sync"); otherwise `camis:strapi-schema-check` fails *after* the api upload and the new api runs against the old schema until synced and re-run.
+`.github/workflows/deploy.yml` deploys www from `master` on every push (gate: `pnpm test` + `pnpm typecheck`) via `scripts/deploy/publish-www.sh`. The api is not deployed from this repo: a separate deploy repository builds this package at a pinned commit and ships it. **Schema change ⇒ Strapi sync before the api deploy** (boot strapi-oyl against the target DB — see README "Schema sync"); otherwise `camis:strapi-schema-check` stops the api deploy before the new code goes live.
