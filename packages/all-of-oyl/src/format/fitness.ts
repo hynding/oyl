@@ -1,4 +1,5 @@
 import type { Units } from '../user/user.js'
+import type { WorkoutSlot } from '../plan/planned-workout.js'
 import { adjustExercise, type Exercise, type ExerciseField } from '../fitness/exercise.js'
 import { formatAmount, fromEntry, toDisplay, unitLabel } from './units.js'
 
@@ -13,9 +14,22 @@ export function formatSeconds(s: number): string {
 /** One set's target: "10 reps", "30 s", "5 km" / "3.11 mi". */
 export function exerciseTarget(e: Exercise, units?: Units): string {
   const { kind, amount } = e.target
-  if (kind === 'reps') return `${amount} rep${amount === 1 ? '' : 's'}`
-  if (kind === 'seconds') return formatSeconds(amount)
-  return formatAmount(amount, 'distance', units)
+  const side = e.perSide ? ' per side' : ''
+  if (kind === 'reps') return `${amount} rep${amount === 1 ? '' : 's'}${side}`
+  if (kind === 'seconds') return `${formatSeconds(amount)}${side}`
+  return `${formatAmount(amount, 'distance', units)}${side}`
+}
+
+const SLOT_LABELS: Record<WorkoutSlot, string> = { morning: 'Morning', midday: 'Midday', evening: 'Evening' }
+
+/** "Morning", "Midday", "Evening", or "Any time" for an unslotted workout. */
+export function slotLabel(slot: WorkoutSlot | undefined): string {
+  return slot === undefined ? 'Any time' : SLOT_LABELS[slot]
+}
+
+/** A planned workout's row label: "Morning · Y-T-W raises" (just the title when unslotted). */
+export function workoutLabel(w: { readonly title: string; readonly slot?: WorkoutSlot }): string {
+  return w.slot === undefined ? w.title : `${SLOT_LABELS[w.slot]} · ${w.title}`
 }
 
 /** "3 × 8 reps @ 40 kg · rest 90 s" (load and rest only when set). */

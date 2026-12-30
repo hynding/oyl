@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan, Repository } from '../../index.js'
-import { InMemoryRepository, LocalStorageRepository, COLLECTIONS, Task, Cadence, DayKey, Id } from '../../index.js'
+import { InMemoryRepository, LocalStorageRepository, COLLECTIONS, Task, Cadence, DayKey, Id, PlannedWorkout } from '../../index.js'
 import { createPlannerStore } from './planner.js'
 import { effect } from '../reactive/effect.js'
 
@@ -190,5 +190,53 @@ describe('createPlannerStore', () => {
     const store = createPlannerStore(repo)
     await store.hydrate([task('From bootstrap')])
     expect(store.agendaFor(DUE).map((p) => p.title)).toEqual(['From bootstrap'])
+  })
+
+  describe('repeatWorkoutsWeek', () => {
+    const ex = [{ name: 'Rows', sets: 2, target: { kind: 'reps' as const, amount: 10 } }]
+    const mon = DayKey.of('2026-12-14')
+    const workout = (title: string, day: DayKey, slot?: 'morning' | 'midday') => new PlannedWorkout({ title, day, ...(slot ? { slot } : {}), exercises: ex })
+
+    it('fills the following weeks that have nothing planned, never before today, with one notification', async () => {
+      const { repo } = setup()
+      const store = createPlannerStore(repo)
+      for (const p of [workout('Y-T-W', mon, 'morning'), workout('Rows', mon.addDays(2), 'midday'), workout('Run', mon.addDays(14))]) await store.add(p)
+      let notified = 0
+      const stop = effect(() => { store.agendaFor(mon); notified++ })
+      notified = 0
+      // From Thursday of the next week: its Monday and Wednesday are already past.
+      const r = await store.repeatWorkoutsWeek(mon.addDays(3), 3, mon.addDays(10))
+      stop()
+      expect(r).toEqual({ added: 2, total: 2, plannedWeeks: 1, pastWeeks: 1 }) // next week: both copy days already gone
+      expect(notified).toBe(1)
+      const days = (title: string) => store.peek().all().filter((p) => p.title === title).map((p) => p.due!.value).sort()
+      expect(days('Y-T-W')).toEqual(['2026-12-14', '2027-01-04'])
+      expect(days('Rows')).toEqual(['2026-12-16', '2027-01-06'])
+      expect(await store.repeatWorkoutsWeek(mon, 3, mon.addDays(10))).toMatchObject({ added: 0, total: 0, plannedWeeks: 2 })
+    })
+
+    it('survives a refresh mid-run that already loaded a copy (another tab\'s write)', async () => {
+      const { repo } = setup()
+      let saves = 0
+      // After the first copy is saved, a refresh re-reads the repo — the copy included.
+      const racing = { list: () => repo.list(), saveMany: (x: Plan[]) => repo.saveMany(x), delete: (id: Id) => repo.delete(id),
+        save: async (p: Plan) => { const r = await repo.save(p); if (++saves === 2) await store.hydrate(); return r } } as unknown as PlansRepo
+      const store = createPlannerStore(racing)
+      await store.add(workout('Rows', mon))
+      expect(await store.repeatWorkoutsWeek(mon, 2, mon)).toMatchObject({ added: 2, total: 2 })
+      expect(store.peek().all()).toHaveLength(3)
+    })
+
+    it('reports a failed save without throwing, keeping and counting what was saved before it', async () => {
+      const { repo } = setup()
+      const store = createPlannerStore(repo)
+      await store.add(workout('Rows', mon))
+      let saves = 0
+      const flaky = { ...repo, save: async (p: Plan) => { if (++saves === 2) throw new Error('quota'); return repo.save(p) } } as PlansRepo
+      const store2 = createPlannerStore(flaky)
+      await store2.hydrate(store.peek().all())
+      expect(await store2.repeatWorkoutsWeek(mon, 3, mon)).toMatchObject({ added: 1, total: 3, error: 'quota' })
+      expect(store2.peek().all().map((p) => p.due!.value).sort()).toEqual(['2026-12-14', '2026-12-21'])
+    })
   })
 })

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Deploy the committed HEAD to production from a developer machine: the static app (www) and
-# the PHP API (api). CI runs the same scripts/deploy/publish-*.sh; this wrapper only
-# resolves config, checks the tree, builds, and delegates.
+# Deploy the committed HEAD's static app (www) to production from a developer machine. CI runs
+# the same scripts/deploy/publish-*.sh; this wrapper only resolves config, checks the tree,
+# builds, and delegates. The PHP API is not deployed from this repo: a separate deploy repository
+# builds it at a pinned commit and ships it (`--only api` says so and stops).
 #
 # Config comes from env vars or OYL_PROD_* keys in the UNTRACKED root .env —
 # never hard-code host/user/paths here: this file is git-tracked.
 #
-# Usage: pnpm deploy:prod [--dry-run] [--only www|api]
+# Usage: pnpm deploy:prod [--dry-run] [--only www]
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -47,7 +48,6 @@ export PROD_WWW_ROOT="$(env_key OYL_PROD_WWW_ROOT)"
 export PROD_API_ROOT="$(env_key OYL_PROD_API_ROOT)"
 export PROD_API_BASE="$(env_key OYL_PROD_API_BASE)"
 export PROD_SITE_URL="$(env_key OYL_PROD_SITE_URL)"
-export PROD_API_URL="$(env_key OYL_PROD_API_URL)"
 export PROD_CSP_HEADER="$(env_key OYL_PROD_CSP_HEADER)"
 
 if [[ -z "$PROD_SSH" ]]; then
@@ -60,14 +60,15 @@ Add these lines to the untracked root .env (or export them in your shell):
   OYL_PROD_API_BASE=https://<api-domain>/api   # injected into index.html + CSP connect-src
   # optional:
   OYL_PROD_SITE_URL=https://<app-domain>       # enables the www health checks
-  OYL_PROD_API_URL=https://<api-domain>        # enables the api health check
   OYL_PROD_CSP_HEADER=Content-Security-Policy-Report-Only   # first deploy only
 EOF
   exit 1
 fi
 
-DO_WWW=1; DO_API=1
-case "$ONLY" in www) DO_API=0 ;; api) DO_WWW=0 ;; esac
+if [[ "$ONLY" == api ]]; then
+  echo "deploy-prod: the PHP API is not deployed from this repo; a separate deploy repository ships it." >&2
+  exit 1
+fi
 
 cd "$REPO_ROOT"
 
@@ -79,24 +80,11 @@ fi
 FLAGS=()
 [[ $DRY_RUN -eq 1 ]] && FLAGS+=(--dry-run)
 
-# Build everything first (a build failure publishes nothing), then publish api before www, as
-# CI does: an additive api change is safe for the old frontend, and a failed api publish
-# (e.g. the remote schema check) stops the frontend from shipping.
-if [[ $DO_API -eq 1 ]]; then
-  echo "==> Building laravel/ from HEAD"
-  pnpm php-app build >/dev/null
-fi
-if [[ $DO_WWW -eq 1 ]]; then
-  echo "==> Building the Stencil app (all-of-oyl + ui-oyl + www)"
-  pnpm stencil build
-fi
+# Build first (a build failure publishes nothing), then publish.
+echo "==> Building the Stencil app (all-of-oyl + ui-oyl + www)"
+pnpm stencil build
 
 # PROD_API_ROOT is exported above, so publish-www also gets it (its root-overlap guard).
-if [[ $DO_API -eq 1 ]]; then
-  bash "$REPO_ROOT/scripts/deploy/publish-api.sh" "${FLAGS[@]+"${FLAGS[@]}"}"
-fi
-if [[ $DO_WWW -eq 1 ]]; then
-  bash "$REPO_ROOT/scripts/deploy/publish-www.sh" "${FLAGS[@]+"${FLAGS[@]}"}"
-fi
+bash "$REPO_ROOT/scripts/deploy/publish-www.sh" "${FLAGS[@]+"${FLAGS[@]}"}"
 
 echo "==> Done ($(git rev-parse --short HEAD))."

@@ -113,31 +113,27 @@ describe(".github/workflows/deploy.yml", () => {
     expect(i("run: pnpm strapi-app build")).toBeLessThan(i("run: pnpm test"))
     expect(i("run: pnpm test")).toBeLessThan(i("run: pnpm typecheck"))
     expect(i("run: pnpm typecheck")).toBeLessThan(i("webfactory/ssh-agent"))
-    expect(i("webfactory/ssh-agent")).toBeLessThan(i("bash scripts/deploy/publish-api.sh"))
+    expect(i("webfactory/ssh-agent")).toBeLessThan(i("bash scripts/deploy/publish-www.sh"))
   })
-  it("builds both targets after the gate and before the deploy key is loaded (no build code runs with the key in the agent)", () => {
+  it("builds www after the gate and before the deploy key is loaded (no build code runs with the key in the agent)", () => {
     const i = (s: string) => { const k = yml.indexOf(s); expect(k, s).toBeGreaterThan(-1); return k }
-    expect(i("run: pnpm typecheck")).toBeLessThan(i("run: pnpm php-app build"))
-    expect(i("run: pnpm php-app build")).toBeLessThan(i("run: pnpm stencil build"))
-    expect(i("run: pnpm php-app build")).toBeLessThan(i("webfactory/ssh-agent"))
+    expect(i("run: pnpm typecheck")).toBeLessThan(i("run: pnpm stencil build"))
     expect(i("run: pnpm stencil build")).toBeLessThan(i("webfactory/ssh-agent"))
     expect(i("webfactory/ssh-agent")).toBeLessThan(i("name: Pin the production host key"))
-    expect(i("name: Pin the production host key")).toBeLessThan(i("name: Publish api"))
-    expect(i("name: Publish api")).toBeLessThan(i("name: Publish www"))
-    // The publish steps only publish: no build re-runs after the key is loaded.
+    expect(i("name: Pin the production host key")).toBeLessThan(i("name: Publish www"))
+    // The publish step only publishes: no build re-runs after the key is loaded.
     const afterKey = yml.slice(i("webfactory/ssh-agent"))
-    expect(afterKey).not.toContain("pnpm php-app build")
     expect(afterKey).not.toContain("pnpm stencil build")
-    expect(afterKey).toContain("run: bash scripts/deploy/publish-api.sh")
     expect(afterKey).toContain("run: bash scripts/deploy/publish-www.sh")
   })
   it("does not persist the checkout token into .git/config, and bounds the job", () => {
     expect(yml).toMatch(/uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+persist-credentials: false\n/)
     expect(yml).toMatch(/^    timeout-minutes: 30$/m)
   })
-  it("deploys both targets on every run, api before www", () => {
-    const i = (s: string) => { const k = yml.indexOf(s); expect(k, s).toBeGreaterThan(-1); return k }
-    expect(i("bash scripts/deploy/publish-api.sh")).toBeLessThan(i("bash scripts/deploy/publish-www.sh"))
+  it("deploys www on every run and never the api, which ships from a separate deploy repository", () => {
+    expect(yml).toContain("bash scripts/deploy/publish-www.sh")
+    expect(yml).not.toContain("publish-api")
+    expect(yml).not.toContain("pnpm php-app build")
     expect(yml).not.toContain("steps.targets")
     expect(yml).not.toContain("paths-filter")
   })
@@ -149,7 +145,7 @@ describe(".github/workflows/deploy.yml", () => {
     expect(runBlockLeaksSecret(yml)).toBe(false)
   })
   it("maps every PROD_* input the publish scripts read", () => {
-    for (const v of ["PROD_SSH", "PROD_WWW_ROOT", "PROD_API_ROOT", "PROD_API_BASE", "PROD_SITE_URL", "PROD_API_URL", "PROD_CSP_HEADER"]) {
+    for (const v of ["PROD_SSH", "PROD_WWW_ROOT", "PROD_API_ROOT", "PROD_API_BASE", "PROD_SITE_URL", "PROD_CSP_HEADER"]) {
       expect(yml, v).toMatch(new RegExp(`${v}: \\$\\{\\{ (secrets|vars)\\.${v} \\}\\}`))
     }
     expect(yml).not.toMatch(/OYL_PROD_/)

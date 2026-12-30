@@ -41,7 +41,7 @@ pnpm e2e                           # Playwright, all servers auto-start; use --w
 E2E_BACKEND=php pnpm e2e           # same suite against the PHP backend
 pnpm test | lint | typecheck       # every package (--if-present); does NOT build all-of-oyl dist first
 pnpm oyl-data:fetch                # food DB → .cache/oyl-data (pinned, verified); or OYL_DATA_SQLITE=<sibling oyl-data>/dist/oyl-data.sqlite (build it with OYL_DATA_RELEASE=dev — no meta.release = unavailable)
-pnpm deploy:prod                   # manual deploy of HEAD (OYL_PROD_* in untracked .env; --dry-run, --only www|api)
+pnpm deploy:prod                   # manual deploy of HEAD's www app (OYL_PROD_* in untracked .env; --dry-run); the api ships from a separate deploy repository
 docker compose up -d --build postgres strapi-app stencil   # composed stack: app :3344, backend :3340
 ```
 
