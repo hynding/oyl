@@ -1,7 +1,9 @@
 import { Component, Element, Event, Prop, State, Watch, h, type EventEmitter } from '@stencil/core'
-import { PlannedWorkout, WorkoutRoutine, progressExercise, toSlug, NAME_MAX, type DayKey, type Exercise, type Id, type Plan, type Units } from '@oyl/all-of-oyl'
+import { PlannedWorkout, WorkoutRoutine, WORKOUT_SLOTS, progressExercise, toSlug, NAME_MAX, type DayKey, type Exercise, type Id, type Plan, type Units, type WorkoutSlot } from '@oyl/all-of-oyl'
 import { effect } from '@oyl/all-of-oyl/client'
-import { formatDayHeading } from '@oyl/all-of-oyl/format'
+import { formatDayHeading, slotLabel } from '@oyl/all-of-oyl/format'
+
+const SLOT_OPTIONS = [{ value: '', label: slotLabel(undefined) }, ...WORKOUT_SLOTS.map((s) => ({ value: s, label: slotLabel(s) }))]
 
 export interface RoutinesStore {
   all(): readonly WorkoutRoutine[]
@@ -37,6 +39,8 @@ export class OylWorkoutPlanner {
   @State() routineId = ''
   @State() exercises: Exercise[] = []
   @State() title = ''
+  /** Time of day for the planned workout ('' = any time); kept across picks and days. */
+  @State() slot: WorkoutSlot | '' = ''
   @State() error = ''
   @State() status = ''
 
@@ -82,6 +86,11 @@ export class OylWorkoutPlanner {
     this.status = ''
   }
 
+  private onSlot = (e: CustomEvent<{ value: string }>) => {
+    e.stopPropagation()
+    this.slot = (WORKOUT_SLOTS as readonly string[]).includes(e.detail.value) ? e.detail.value as WorkoutSlot : ''
+  }
+
   private onExercises = (e: CustomEvent<Exercise[]>) => {
     e.stopPropagation()
     this.exercises = e.detail
@@ -111,6 +120,7 @@ export class OylWorkoutPlanner {
       await this.planner.add(new PlannedWorkout({
         title, day: this.day, exercises: this.exercises,
         ...(this.selected ? { routineId: this.selected.id } : {}),
+        ...(this.slot !== '' ? { slot: this.slot } : {}),
       }))
       this.status = `Planned for ${formatDayHeading(this.day)}`
       this.planned.emit()
@@ -162,6 +172,7 @@ export class OylWorkoutPlanner {
               <ui-select name="routine" label="Routine" options={options} value={this.routineId} onUiChange={this.onRoutine} />
               {selected?.description && <p class="description" data-role="description">{selected.description}</p>}
               <ui-field name="title" label="Title" value={this.title} />
+              <ui-select name="slot" label="Time of day" options={SLOT_OPTIONS} value={this.slot} onUiChange={this.onSlot} />
             </div>
           )}
           {this.exercises.length > 0 && (

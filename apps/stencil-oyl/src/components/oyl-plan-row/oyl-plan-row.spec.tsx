@@ -1,5 +1,5 @@
 import { render, h, describe, it, expect, vi } from '@stencil/vitest'
-import { Task, Appointment, Cadence, DayKey } from '@oyl/all-of-oyl'
+import { Task, Appointment, Cadence, DayKey, PlannedWorkout } from '@oyl/all-of-oyl'
 import { appointmentTime } from '@oyl/all-of-oyl/format'
 
 const q = (root: HTMLElement, sel: string) => root.shadowRoot!.querySelector(sel)
@@ -9,6 +9,12 @@ const day = DayKey.of('2026-10-08')
 const listen = (root: HTMLElement, name: string) => { const fn = vi.fn(); root.addEventListener(name, (e) => fn((e as CustomEvent).detail)); return fn }
 
 describe('oyl-plan-row', () => {
+  it('a planned workout\'s title carries its time of day', async () => {
+    const plan = new PlannedWorkout({ title: 'Snack: Rows', day, slot: 'midday', exercises: [{ name: 'Rows', sets: 2, target: { kind: 'reps', amount: 10 } }] })
+    const { root } = await render(<oyl-plan-row plan={plan} />)
+    expect(q(root, '.title')).toHaveTextContent('Midday · Snack: Rows')
+  })
+
   it('renders an open task with an unchecked check, Cancel and Delete', async () => {
     const plan = new Task({ title: 'Water the plants', due: day })
     const { root } = await render(<oyl-plan-row plan={plan} />)

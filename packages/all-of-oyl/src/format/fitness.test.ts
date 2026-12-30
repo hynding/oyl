@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exercise } from '../fitness/exercise.js'
-import { exerciseLine, exerciseSummary, formatSeconds, stepExercise, stepperUnit } from './fitness.js'
+import { exerciseLine, exerciseSummary, exerciseTarget, formatSeconds, slotLabel, workoutLabel, stepExercise, stepperUnit } from './fitness.js'
 
 const squat: Exercise = { name: 'Back squat', sets: 3, target: { kind: 'reps', amount: 8 }, load: 40, restSeconds: 90 }
 const run: Exercise = { name: 'Run', sets: 1, target: { kind: 'distance', amount: 5 } }
@@ -13,6 +13,18 @@ describe('exercise formatting', () => {
     expect(exerciseSummary(run, 'imperial')).toBe('1 × 3.11 mi')
     expect(exerciseSummary(plank)).toBe('3 × 30 s')
     expect(formatSeconds(120)).toBe('2 min')
+  })
+
+  it('says "per side" when the target counts once per side', () => {
+    expect(exerciseSummary({ ...plank, sets: 2, target: { kind: 'seconds', amount: 20 }, perSide: true })).toBe('2 × 20 s per side')
+    expect(exerciseTarget({ ...squat, perSide: true })).toBe('8 reps per side')
+  })
+
+  it('names a slot and labels a planned workout with it', () => {
+    expect(slotLabel('morning')).toBe('Morning')
+    expect(slotLabel(undefined)).toBe('Any time')
+    expect(workoutLabel({ title: 'Y-T-W raises', slot: 'midday' })).toBe('Midday · Y-T-W raises')
+    expect(workoutLabel({ title: 'Easy run' })).toBe('Easy run')
   })
 })
 
